@@ -1,7 +1,8 @@
 import pandas as pd
 
 from execution.paper_engine import (
-    guardar_estado
+    guardar_estado,
+    exigir_estado_activo,
 )
 
 
@@ -30,6 +31,7 @@ def crear_orden_pendiente(
     exposicion_objetivo: float
 ):
 
+    exigir_estado_activo(estado)
     existente = obtener_orden_pendiente(
         estado
     )
@@ -95,6 +97,7 @@ def eliminar_orden_pendiente(
     estado: dict
 ):
 
+    exigir_estado_activo(estado)
     estado[
         "orden_pendiente"
     ] = None

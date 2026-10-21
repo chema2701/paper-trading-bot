@@ -12,6 +12,8 @@ from monitoring.equity_tracker import registrar_equity
 
 from execution.paper_engine import (
     cargar_estado,
+    proteger_ciclo_contable,
+    exigir_estado_activo,
     aplicar_rendimiento_cash,
     calcular_valor_portafolio,
     calcular_orden,
@@ -111,6 +113,7 @@ def procesar_orden_pendiente(
     estado
 ):
 
+    exigir_estado_activo(estado)
     orden_pendiente = obtener_orden_pendiente(
         estado
     )
@@ -487,6 +490,7 @@ def procesar_orden_pendiente(
 # MAIN
 # ============================================================
 
+@proteger_ciclo_contable
 def main():
 
     print("=" * 60)

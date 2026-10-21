@@ -1,5 +1,8 @@
 # Estado JSON: escritura atómica y carga estricta (C1/C4)
 
+> Este documento conserva el contrato base C1/C4. En la entrega C5, las llamadas de lectura/modificación requieren el ciclo protegido descrito en [bloqueo_contable.md](bloqueo_contable.md).
+
+
 Este cambio está preparado en una copia independiente. No cambia estrategia,
 ejecución de órdenes, intereses, métricas ni backtests. No corrige C2/C3/C5 ni
 las escrituras CSV de equity. No utiliza dependencias externas.

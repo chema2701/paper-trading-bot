@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from execution import state_store as store
+from execution.accounting_lock import contexto_datos, ContextoContableError
 
 
 def estado_sintetico(cash=123.45678901):
@@ -37,7 +38,18 @@ class AlmacenamientoTests(unittest.TestCase):
         self.path.write_text(json.dumps(estado, ensure_ascii=False), encoding="utf-8")
 
     def cargar(self, historicos=()):
-        return store.cargar_estado_estricto(self.path, lambda: estado_sintetico(10000), historicos)
+        with contexto_datos(self.path.parent):
+            return store.cargar_estado_estricto(self.path, lambda: estado_sintetico(10000), historicos)
+
+    def guardar(self, ruta, estado, historicos=()):
+        # Fixture: decidir el nuevo payload solo después de la lectura protegida.
+        with contexto_datos(Path(ruta).parent):
+            if not Path(ruta).exists():
+                return store.cargar_estado_estricto(ruta, lambda: estado, historicos)
+            actual = store.cargar_estado_estricto(ruta, lambda: None, historicos)
+            actual.clear()
+            actual.update(estado)
+            return store.guardar_estado_atomico(ruta, actual, historicos)
 
     def assert_anterior_intacto(self, anterior, respaldo=None):
         self.assertEqual(self.path.read_bytes(), anterior)
@@ -48,7 +60,7 @@ class AlmacenamientoTests(unittest.TestCase):
     def test_roundtrip_conserva_numeros_y_no_muta_entrada(self):
         self.old["extension"] = {"dato": [1, True, "á", None]}
         original = copy.deepcopy(self.old)
-        store.guardar_estado_atomico(self.path, self.old)
+        self.guardar(self.path, self.old)
         self.assertEqual(self.cargar(), original)
         self.assertEqual(self.old, original)
         self.assertIs(type(self.cargar()["posiciones"]["QQQ"]), int)
@@ -119,7 +131,7 @@ class AlmacenamientoTests(unittest.TestCase):
         orden = {"ticker": "SPY", "semana": "2026-10-16", "fecha_senal": "2026-10-16",
                  "exposicion_objetivo": 0.5, "creada_en": "2026-10-19T09:30:00-04:00"}
         self.old["orden_pendiente"] = orden
-        store.guardar_estado_atomico(self.path, self.old)
+        self.guardar(self.path, self.old)
         self.assertEqual(self.cargar(), self.old)
         for campo in orden:
             with self.subTest(ausente=campo):
@@ -141,7 +153,7 @@ class AlmacenamientoTests(unittest.TestCase):
             with self.subTest(extension=repr(extension)):
                 dato = dict(self.old, extension=extension)
                 with self.assertRaises(store.EstadoInvalidoError):
-                    store.guardar_estado_atomico(self.path, dato)
+                    self.guardar(self.path, dato)
                 self.assertFalse(self.path.exists())
         circular = dict(self.old)
         circular["extension"] = circular
@@ -188,7 +200,7 @@ class AlmacenamientoTests(unittest.TestCase):
         historico = self.path.parent / "paper_trades.csv"
         historico.touch()
         with self.assertRaises(store.EstadoInvalidoError):
-            store.guardar_estado_atomico(self.path, self.old, (historico,))
+            self.guardar(self.path, self.old, (historico,))
         self.assertFalse(self.path.exists())
 
     def test_guardado_invalido_preserva_destino_y_backup(self):
@@ -196,7 +208,7 @@ class AlmacenamientoTests(unittest.TestCase):
         self.backup.write_text(json.dumps(estado_sintetico(90)), encoding="utf-8")
         anterior, previo = self.path.read_bytes(), self.backup.read_bytes()
         with self.assertRaises(store.EstadoInvalidoError):
-            store.guardar_estado_atomico(self.path, dict(self.new, cash=-1))
+            self.guardar(self.path, dict(self.new, cash=-1))
         self.assert_anterior_intacto(anterior, previo)
 
     def test_destino_corrupto_no_contamina_respaldo_valido(self):
@@ -204,7 +216,7 @@ class AlmacenamientoTests(unittest.TestCase):
         self.backup.write_text(json.dumps(self.old), encoding="utf-8")
         previo = self.backup.read_bytes()
         with self.assertRaises(store.EstadoInvalidoError):
-            store.guardar_estado_atomico(self.path, self.new)
+            self.guardar(self.path, self.new)
         self.assertEqual(self.path.read_text(encoding="utf-8"), "{corrupto")
         self.assertEqual(self.backup.read_bytes(), previo)
         with self.assertRaises(store.EstadoInvalidoError):
@@ -213,11 +225,12 @@ class AlmacenamientoTests(unittest.TestCase):
     def test_respaldo_anterior_valido_y_recuperable(self):
         self.escribir(self.old)
         anterior = self.path.read_bytes()
-        store.guardar_estado_atomico(self.path, self.new)
+        self.guardar(self.path, self.new)
         self.assertEqual(self.cargar(), self.new)
         self.assertEqual(self.backup.read_bytes(), anterior)
-        self.assertEqual(store.cargar_estado_estricto(self.backup, lambda: None), self.old)
-        store.guardar_estado_atomico(self.path, estado_sintetico(345))
+        with contexto_datos(self.backup.parent):
+            self.assertEqual(store.cargar_estado_estricto(self.backup, lambda: None), self.old)
+        self.guardar(self.path, estado_sintetico(345))
         self.assertEqual(json.loads(self.backup.read_bytes()), self.new)
 
     def test_fallo_escritura_parcial_preserva_ultimo_valido(self):
@@ -228,7 +241,7 @@ class AlmacenamientoTests(unittest.TestCase):
             raise OSError("disco lleno simulado")
         with patch.object(store, "_escribir_y_sincronizar", side_effect=fallo):
             with self.assertRaisesRegex(store.PersistenciaEstadoError, "disco lleno"):
-                store.guardar_estado_atomico(self.path, self.new)
+                self.guardar(self.path, self.new)
         self.assert_anterior_intacto(anterior)
         self.assertFalse(list(self.path.parent.glob("*.tmp")))
 
@@ -246,7 +259,7 @@ class AlmacenamientoTests(unittest.TestCase):
                 return real(fd)
             with self.subTest(temporal=numero), patch.object(store.os, "fsync", side_effect=fallo):
                 with self.assertRaisesRegex(store.PersistenciaEstadoError, "fsync"):
-                    store.guardar_estado_atomico(self.path, self.new)
+                    self.guardar(self.path, self.new)
             self.assert_anterior_intacto(anterior)
 
     def test_fallo_replace_en_backup_y_destino_preserva_destino(self):
@@ -260,7 +273,7 @@ class AlmacenamientoTests(unittest.TestCase):
                 return real(src, dst)
             with self.subTest(destino=destino.name), patch.object(store.os, "replace", side_effect=fallo):
                 with self.assertRaisesRegex(store.PersistenciaEstadoError, "bloqueado"):
-                    store.guardar_estado_atomico(self.path, self.new)
+                    self.guardar(self.path, self.new)
             self.assert_anterior_intacto(anterior)
         self.assertEqual(self.backup.read_bytes(), anterior)
 
@@ -274,7 +287,7 @@ class AlmacenamientoTests(unittest.TestCase):
             return real(src, dst)
         with patch.object(store.os, "replace", side_effect=interrupcion):
             with self.assertRaises(KeyboardInterrupt):
-                store.guardar_estado_atomico(self.path, self.new)
+                self.guardar(self.path, self.new)
         self.assert_anterior_intacto(anterior, anterior)
 
     def test_temporales_mismo_directorio_sincronizados_y_validados(self):
@@ -287,7 +300,7 @@ class AlmacenamientoTests(unittest.TestCase):
             destinos.append(Path(dst))
             return real_replace(src, dst)
         with patch.object(store.os, "replace", side_effect=observar), patch.object(store.os, "fsync", wraps=os.fsync) as sync:
-            store.guardar_estado_atomico(self.path, self.new)
+            self.guardar(self.path, self.new)
         self.assertEqual(sync.call_count, 2)
         self.assertEqual(destinos, [self.backup, self.path])
 
@@ -299,7 +312,7 @@ class AlmacenamientoTests(unittest.TestCase):
             real(archivo, b"{incompleto")
         with patch.object(store, "_escribir_y_sincronizar", side_effect=corromper):
             with self.assertRaises(store.EstadoInvalidoError):
-                store.guardar_estado_atomico(self.path, self.new)
+                self.guardar(self.path, self.new)
         self.assert_anterior_intacto(anterior)
 
     def test_temporal_valido_pero_distinto_tambien_se_rechaza(self):
@@ -310,7 +323,7 @@ class AlmacenamientoTests(unittest.TestCase):
             real(archivo, json.dumps(estado_sintetico(999)).encode())
         with patch.object(store, "_escribir_y_sincronizar", side_effect=cambiar):
             with self.assertRaisesRegex(store.EstadoInvalidoError, "no coincide"):
-                store.guardar_estado_atomico(self.path, self.new)
+                self.guardar(self.path, self.new)
         self.assert_anterior_intacto(anterior)
 
     def test_error_lectura_no_se_interpreta_como_instalacion_nueva(self):
@@ -342,7 +355,7 @@ class AlmacenamientoTests(unittest.TestCase):
         self.escribir(self.old)
         anterior = self.path.read_bytes()
         self.backup.write_text("corrupto", encoding="utf-8")
-        store.guardar_estado_atomico(self.path, self.new)
+        self.guardar(self.path, self.new)
         self.assertEqual(self.backup.read_bytes(), anterior)
         self.assertEqual(self.cargar(), self.new)
 
@@ -357,7 +370,7 @@ class AlmacenamientoTests(unittest.TestCase):
         with patch.object(store.os, "fsync", side_effect=OSError("fsync original")), \
                 patch.object(Path, "unlink", fallo_limpieza):
             with self.assertRaisesRegex(store.PersistenciaEstadoError, "fsync original") as caught:
-                store.guardar_estado_atomico(self.path, self.new)
+                self.guardar(self.path, self.new)
         self.assertIn("limpieza bloqueada", " ".join(caught.exception.__notes__))
         self.assert_anterior_intacto(anterior)
 
@@ -367,7 +380,7 @@ class AlmacenamientoTests(unittest.TestCase):
         with self.assertRaises(store.EstadoInvalidoError):
             self.cargar()
         with self.assertRaises(store.EstadoInvalidoError):
-            store.guardar_estado_atomico(self.path, self.new)
+            self.guardar(self.path, self.new)
         self.assertFalse(self.path.exists())
         self.assertEqual(self.backup.read_bytes(), antes)
 
@@ -397,7 +410,7 @@ class AlmacenamientoTests(unittest.TestCase):
             raise ctypes.WinError(ctypes.get_last_error())
         try:
             with self.assertRaises(store.PersistenciaEstadoError):
-                store.guardar_estado_atomico(self.path, self.new)
+                self.guardar(self.path, self.new)
             self.assert_anterior_intacto(anterior, anterior)
         finally:
             cerrar(handle)
@@ -427,6 +440,9 @@ class IntegracionPaperEngineTests(unittest.TestCase):
         self.patcher = patch.multiple(self.engine, **patches)
         self.patcher.start()
         self.addCleanup(self.patcher.stop)
+        self.contexto = self.engine.ciclo_contable()
+        self.contexto.__enter__()
+        self.addCleanup(self.contexto.__exit__, None, None, None)
 
     def test_interfaces_existentes_inicializan_y_guardan_en_rutas_aisladas(self):
         inicial = self.engine.cargar_estado(10000)
@@ -443,7 +459,7 @@ class IntegracionPaperEngineTests(unittest.TestCase):
                 historico.touch()
                 with self.assertRaises(store.EstadoInvalidoError):
                     self.engine.cargar_estado()
-                with self.assertRaises(store.EstadoInvalidoError):
+                with self.assertRaises(ContextoContableError):
                     self.engine.guardar_estado(estado_sintetico())
                 self.assertFalse(self.path.exists())
                 historico.unlink()

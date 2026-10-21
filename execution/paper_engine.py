@@ -2,6 +2,12 @@ import csv
 import math
 
 from pathlib import Path
+from functools import wraps
+
+from execution.accounting_lock import (
+    contexto_datos, exigir_ciclo, exigir_estado, exigir_estado_cargado,
+    _vincular_derivado, identidad_datos, ContextoContableError, ESPERA_DEFAULT,
+)
 
 from execution.state_store import (
     cargar_estado_estricto,
@@ -12,6 +18,42 @@ from data.market_data import (
     obtener_tasa_tbill,
     obtener_tasas_tbill_desde
 )
+
+
+
+
+def ciclo_contable(timeout=ESPERA_DEFAULT):
+    """Mantener desde antes de cargar hasta la última escritura relacionada."""
+    return contexto_datos(LOGS_DIR, timeout=timeout)
+
+
+def proteger_ciclo_contable(funcion):
+    @wraps(funcion)
+    def protegido(*args, **kwargs):
+        with ciclo_contable():
+            return funcion(*args, **kwargs)
+    return protegido
+
+
+def _verificar_rutas_contables():
+    exigir_ciclo(LOGS_DIR)
+    for ruta in (ESTADO_PATH, TRADES_PATH, CASH_INTEREST_PATH):
+        if identidad_datos(ruta.resolve().parent) != identidad_datos(LOGS_DIR):
+            raise ContextoContableError("Las rutas contables deben compartir el directorio protegido.")
+
+
+def exigir_estado_activo(estado):
+    _verificar_rutas_contables()
+    exigir_estado(ESTADO_PATH, estado)
+
+
+def _vincular_valoracion(cartera, estado):
+    try:
+        exigir_ciclo(LOGS_DIR)
+    except ContextoContableError:
+        return cartera  # Válida para lectura, no para registrar patrimonio.
+    exigir_estado_activo(estado)
+    return _vincular_derivado(ESTADO_PATH, cartera, estado)
 
 
 # ============================================================
@@ -60,6 +102,7 @@ CASH_INTEREST_PATH = (
 
 def preparar_logs():
 
+    _verificar_rutas_contables()
     LOGS_DIR.mkdir(
         parents=True,
         exist_ok=True
@@ -113,6 +156,7 @@ def _historicos_contables():
 
 def guardar_estado(estado):
     """Guarda el JSON validado de forma atómica; propaga cualquier fallo."""
+    exigir_estado_activo(estado)
     guardar_estado_atomico(
         ESTADO_PATH, estado, historicos=_historicos_contables()
     )
@@ -120,6 +164,7 @@ def guardar_estado(estado):
 
 def cargar_estado(capital_inicial=CAPITAL_INICIAL_DEFAULT):
     """Carga sin reparar saldos; solo inicializa instalaciones sin históricos."""
+    _verificar_rutas_contables()
     return cargar_estado_estricto(
         ESTADO_PATH,
         lambda: crear_estado_inicial(capital_inicial),
@@ -141,6 +186,8 @@ def registrar_interes_cash(
     cash_final
 ):
 
+    _verificar_rutas_contables()
+    exigir_estado_cargado(ESTADO_PATH)
     preparar_logs()
 
     fecha = str(
@@ -272,6 +319,7 @@ def aplicar_rendimiento_cash(
     estado
 ):
 
+    exigir_estado_activo(estado)
     ultima_fecha = estado.get(
         "ultima_fecha_rendimiento_cash"
     )
@@ -591,7 +639,7 @@ def calcular_valor_portafolio(
         else 0
     )
 
-    return {
+    cartera = {
 
         "cash":
             cash,
@@ -608,6 +656,8 @@ def calcular_valor_portafolio(
         "exposicion":
             exposicion
     }
+
+    return _vincular_valoracion(cartera, estado)
 
 
 # ============================================================
@@ -688,6 +738,8 @@ def registrar_trade(
     acciones_finales
 ):
 
+    _verificar_rutas_contables()
+    exigir_estado_cargado(ESTADO_PATH)
     preparar_logs()
 
     existe = (
@@ -746,6 +798,7 @@ def marcar_semana_procesada(
     fecha
 ):
 
+    exigir_estado_activo(estado)
     estado[
         "ultima_semana_rebalanceada"
     ] = str(
@@ -781,6 +834,7 @@ def ejecutar_orden_paper(
     fecha
 ):
 
+    exigir_estado_activo(estado)
     orden = calcular_orden(
         estado,
         ticker,

@@ -1,9 +1,32 @@
 import csv
 from pathlib import Path
+from functools import wraps
+
+from execution.accounting_lock import (
+    contexto_datos, exigir_ciclo, exigir_derivado, identidad_datos, ContextoContableError,
+)
 
 import pandas as pd
 
 from data.market_data import obtener_datos
+
+
+
+
+def _exigir_rutas_equity():
+    exigir_ciclo(LOGS_DIR)
+    for ruta in (HISTORIAL_PATH, TRADES_PATH, CASH_INTEREST_PATH):
+        if identidad_datos(ruta.resolve().parent) != identidad_datos(LOGS_DIR):
+            raise ContextoContableError("Equity debe compartir el directorio contable protegido.")
+
+
+def _backfill_protegido(funcion):
+    @wraps(funcion)
+    def protegido(*args, **kwargs):
+        with contexto_datos(LOGS_DIR):
+            _exigir_rutas_equity()
+            return funcion(*args, **kwargs)
+    return protegido
 
 
 # ============================================================
@@ -217,6 +240,7 @@ def cargar_intereses_backfill():
 # RECONSTRUIR SESIONES FALTANTES
 # ============================================================
 
+@_backfill_protegido
 def rellenar_equity_faltante(
     ticker
 ):
@@ -803,6 +827,8 @@ def registrar_equity(
     exposicion_objetivo
 ):
 
+    _exigir_rutas_equity()
+    exigir_derivado(LOGS_DIR / "paper_portfolio.json", cartera)
     LOGS_DIR.mkdir(
         parents=True,
         exist_ok=True

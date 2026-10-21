@@ -1,4 +1,4 @@
-"""Persistencia estricta del estado paper; no implementa transacciones ni locks."""
+"""Persistencia estricta del estado paper; requiere un ciclo protegido; no implementa transacciones."""
 
 import json
 import math
@@ -6,6 +6,8 @@ import os
 import tempfile
 from datetime import date, datetime
 from pathlib import Path
+
+from execution.accounting_lock import exigir_ciclo, exigir_estado, _vincular_estado
 
 
 class EstadoInvalidoError(ValueError):
@@ -215,9 +217,10 @@ def _temporal_verificado(ruta, contenido, temporales):
 def guardar_estado_atomico(ruta, estado, historicos=()):
     """Confirma el JSON por replace y preserva el anterior válido en .json.bak.
 
-    No recupera automáticamente un estado corrupto/ausente ni coordina escritores.
+    No recupera automáticamente un estado corrupto/ausente. El contexto externo coordina escritores.
     Todo error previo al replace final deja el destino anterior intacto.
     """
+    exigir_estado(ruta, estado)
     ruta = Path(ruta)
     validado = validar_estado(estado)
     try:
@@ -260,13 +263,14 @@ def guardar_estado_atomico(ruta, estado, historicos=()):
 
 def cargar_estado_estricto(ruta, crear_inicial, historicos=()):
     """Lee sin reparar ni persistir defaults; solo inicializa si no hay evidencia previa."""
+    exigir_ciclo(Path(ruta).parent)
     ruta = Path(ruta)
     try:
         if _existe(ruta):
-            return _decodificar(ruta.read_bytes(), ruta)
+            return _vincular_estado(ruta, _decodificar(ruta.read_bytes(), ruta))
         _comprobar_instalacion_nueva(ruta, historicos)
     except OSError as error:
         raise PersistenciaEstadoError(f"No se pudo cargar el estado {ruta}: {error}") from error
-    estado = validar_estado(crear_inicial())
+    estado = _vincular_estado(ruta, validar_estado(crear_inicial()))
     guardar_estado_atomico(ruta, estado, historicos)
     return estado
