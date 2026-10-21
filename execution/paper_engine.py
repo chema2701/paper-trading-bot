@@ -1,8 +1,12 @@
 import csv
-import json
 import math
 
 from pathlib import Path
+
+from execution.state_store import (
+    cargar_estado_estricto,
+    guardar_estado_atomico,
+)
 
 from data.market_data import (
     obtener_tasa_tbill,
@@ -99,107 +103,28 @@ def crear_estado_inicial(
 # GUARDAR ESTADO
 # ============================================================
 
-def guardar_estado(
-    estado
-):
+def _historicos_contables():
+    return (
+        TRADES_PATH,
+        CASH_INTEREST_PATH,
+        LOGS_DIR / "equity_history.csv",
+    )
 
-    preparar_logs()
 
-    with open(
+def guardar_estado(estado):
+    """Guarda el JSON validado de forma atómica; propaga cualquier fallo."""
+    guardar_estado_atomico(
+        ESTADO_PATH, estado, historicos=_historicos_contables()
+    )
+
+
+def cargar_estado(capital_inicial=CAPITAL_INICIAL_DEFAULT):
+    """Carga sin reparar saldos; solo inicializa instalaciones sin históricos."""
+    return cargar_estado_estricto(
         ESTADO_PATH,
-        "w",
-        encoding="utf-8"
-    ) as archivo:
-
-        json.dump(
-            estado,
-            archivo,
-            indent=4,
-            ensure_ascii=False
-        )
-
-
-# ============================================================
-# CARGAR ESTADO
-# ============================================================
-
-def cargar_estado(
-    capital_inicial=CAPITAL_INICIAL_DEFAULT
-):
-
-    preparar_logs()
-
-    if not ESTADO_PATH.exists():
-
-        estado = crear_estado_inicial(
-            capital_inicial
-        )
-
-        guardar_estado(
-            estado
-        )
-
-        return estado
-
-
-    with open(
-        ESTADO_PATH,
-        "r",
-        encoding="utf-8"
-    ) as archivo:
-
-        estado = json.load(
-            archivo
-        )
-
-
-    estado_modificado = False
-
-
-    valores_default = {
-
-        "cash":
-            float(capital_inicial),
-
-        "posiciones":
-            {},
-
-        "ultima_actualizacion":
-            None,
-
-        "ultima_semana_rebalanceada":
-            None,
-
-        "ultima_exposicion_objetivo":
-            None,
-
-        "orden_pendiente":
-            None,
-
-        "ultima_fecha_rendimiento_cash":
-            None
-    }
-
-
-    for clave, valor in valores_default.items():
-
-        if clave not in estado:
-
-            estado[
-                clave
-            ] = valor
-
-            estado_modificado = True
-
-
-    if estado_modificado:
-
-        guardar_estado(
-            estado
-        )
-
-
-    return estado
+        lambda: crear_estado_inicial(capital_inicial),
+        historicos=_historicos_contables(),
+    )
 
 
 # ============================================================
