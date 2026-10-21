@@ -12,6 +12,7 @@ from monitoring.equity_tracker import registrar_equity
 
 from execution.paper_engine import (
     cargar_estado,
+    obtener_resultado_orden,
     proteger_ciclo_contable,
     exigir_estado_activo,
     aplicar_rendimiento_cash,
@@ -123,6 +124,9 @@ def procesar_orden_pendiente(
 
         return False
 
+    if obtener_resultado_orden(orden_pendiente["order_id"]) is not None:
+        return True
+
 
     print("\n")
     print("=" * 60)
@@ -176,17 +180,12 @@ def procesar_orden_pendiente(
         )
 
         print(
-            "Se elimina la orden pendiente "
-            "sin volver a operar."
+            "La orden permanece bloqueada "
+            "hasta revisar la inconsistencia."
         )
 
 
-        eliminar_orden_pendiente(
-            estado
-        )
-
-
-        return True
+        raise RuntimeError("Pendiente de semana procesada: conflicto de autoridad; revisión requerida")
 
 
     # ========================================================
@@ -288,7 +287,7 @@ def procesar_orden_pendiente(
             ],
 
         permitir_fracciones=
-            PERMITIR_FRACCIONES
+            orden_pendiente["permitir_fracciones"]
     )
 
 
@@ -366,109 +365,16 @@ def procesar_orden_pendiente(
     # EJECUTAR
     # ========================================================
 
-    if orden[
-        "accion"
-    ] == "MANTENER":
-
-        print("\n")
-
-        print(
-            "No es necesario comprar ni vender."
-        )
-
-
-    else:
-
-        resultado = ejecutar_orden_paper(
-
-            estado=estado,
-
-            ticker=
-                orden_pendiente[
-                    "ticker"
-                ],
-
-            precio=
-                precio,
-
-            acciones_objetivo=
-                objetivo[
-                    "acciones_objetivo"
-                ],
-
-            fecha=
-                timestamp
-        )
-
-
-        print("\n")
-        print("=" * 60)
-        print("OPERACIÓN PAPER EJECUTADA")
-        print("=" * 60)
-
-
-        print(
-            f"Acción: "
-            f"{resultado['accion']}"
-        )
-
-
-        print(
-            f"Cantidad: "
-            f"{resultado['cantidad']:.4f}"
-        )
-
-
-        print(
-            f"Precio: "
-            f"${resultado['precio']:.2f}"
-        )
-
-
-        print(
-            f"Costo: "
-            f"${resultado['costo']:.2f}"
-        )
-
-
-        print(
-            f"Acciones finales: "
-            f"{resultado['acciones_finales']:.4f}"
-        )
-
-
-        print(
-            f"Cash final: "
-            f"${resultado['cash_final']:,.2f}"
-        )
-
-
-    # ========================================================
-    # MARCAR SEMANA PROCESADA
-    # ========================================================
-
-    marcar_semana_procesada(
-
-        estado=estado,
-
-        clave_semana=
-            orden_pendiente[
-                "semana"
-            ],
-
-        exposicion_objetivo=
-            orden_pendiente[
-                "exposicion_objetivo"
-            ],
-
-        fecha=
-            timestamp
+    resultado = ejecutar_orden_paper(
+        estado=estado, ticker=orden_pendiente["ticker"], precio=precio,
+        acciones_objetivo=objetivo["acciones_objetivo"], fecha=timestamp,
+        order_id=orden_pendiente["order_id"],
     )
-
-
-    eliminar_orden_pendiente(
-        estado
-    )
+    print(f"\nResultado paper confirmado: {resultado['accion']}")
+    print(f"Cantidad: {resultado['cantidad']:.4f}")
+    print(f"Costo: ${resultado['costo']:.2f}")
+    print(f"Acciones finales: {resultado['acciones_finales']:.4f}")
+    print(f"Cash final: ${resultado['cash_final']:,.2f}")
 
 
     print(
@@ -978,7 +884,8 @@ def main():
             ],
 
         exposicion_objetivo=
-            exposicion
+            exposicion,
+        permitir_fracciones=PERMITIR_FRACCIONES
     )
 
 

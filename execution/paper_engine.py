@@ -1,4 +1,6 @@
 import csv
+import json
+from contextlib import closing
 import math
 
 from pathlib import Path
@@ -53,6 +55,7 @@ def _vincular_valoracion(cartera, estado):
     except ContextoContableError:
         return cartera  # Válida para lectura, no para registrar patrimonio.
     exigir_estado_activo(estado)
+    _libro().exigir_igual(estado)
     return _vincular_derivado(ESTADO_PATH, cartera, estado)
 
 
@@ -155,432 +158,47 @@ def _historicos_contables():
 
 
 def guardar_estado(estado):
-    """Guarda el JSON validado de forma atómica; propaga cualquier fallo."""
+    """Compatibilidad: solo proyecta un estado idéntico al autoritativo; no guarda saldos libres."""
     exigir_estado_activo(estado)
-    guardar_estado_atomico(
-        ESTADO_PATH, estado, historicos=_historicos_contables()
-    )
+    libro = _libro(); libro.exigir_igual(estado)
+    libro.asegurar_proyecciones(force_json=True)
 
 
 def cargar_estado(capital_inicial=CAPITAL_INICIAL_DEFAULT):
-    """Carga sin reparar saldos; solo inicializa instalaciones sin históricos."""
-    _verificar_rutas_contables()
-    return cargar_estado_estricto(
-        ESTADO_PATH,
-        lambda: crear_estado_inicial(capital_inicial),
-        historicos=_historicos_contables(),
-    )
+    """Carga SQLite existente; nunca inicializa ni restaura desde JSON."""
+    from execution.accounting_lock import _vincular_estado
+    return _vincular_estado(ESTADO_PATH, _libro().leer_estado())
 
 
 # ============================================================
 # REGISTRAR INTERÉS DEL CASH
 # ============================================================
 
-def registrar_interes_cash(
-    fecha,
-    fecha_tasa_usada,
-    tasa_irx,
-    tasa_diaria,
-    cash_anterior,
-    interes,
-    cash_final
-):
-
-    _verificar_rutas_contables()
-    exigir_estado_cargado(ESTADO_PATH)
-    preparar_logs()
-
-    fecha = str(
-        fecha
-    )
-
-    fecha_tasa_usada = str(
-        fecha_tasa_usada
-    )
-
-    columnas = [
-        "fecha",
-        "fecha_tasa_usada",
-        "tasa_irx",
-        "tasa_diaria",
-        "cash_anterior",
-        "interes",
-        "cash_final"
-    ]
-
-    nueva_fila = {
-
-        "fecha":
-            fecha,
-
-        "fecha_tasa_usada":
-            fecha_tasa_usada,
-
-        "tasa_irx":
-            float(tasa_irx),
-
-        "tasa_diaria":
-            float(tasa_diaria),
-
-        "cash_anterior":
-            float(cash_anterior),
-
-        "interes":
-            float(interes),
-
-        "cash_final":
-            float(cash_final)
-    }
-
-
-    # ========================================================
-    # CREAR ARCHIVO SI NO EXISTE
-    # ========================================================
-
-    if not CASH_INTEREST_PATH.exists():
-
-        with open(
-            CASH_INTEREST_PATH,
-            "w",
-            newline="",
-            encoding="utf-8"
-        ) as archivo:
-
-            writer = csv.DictWriter(
-                archivo,
-                fieldnames=columnas
-            )
-
-            writer.writeheader()
-
-            writer.writerow(
-                nueva_fila
-            )
-
-        return True
-
-
-    # ========================================================
-    # PROTECCIÓN EXTRA CONTRA DUPLICADOS
-    # ========================================================
-
-    with open(
-        CASH_INTEREST_PATH,
-        "r",
-        newline="",
-        encoding="utf-8"
-    ) as archivo:
-
-        reader = csv.DictReader(
-            archivo
-        )
-
-        for fila in reader:
-
-            if str(
-                fila.get(
-                    "fecha",
-                    ""
-                )
-            ) == fecha:
-
-                return False
-
-
-    # ========================================================
-    # AGREGAR NUEVA ACREDITACIÓN
-    # ========================================================
-
-    with open(
-        CASH_INTEREST_PATH,
-        "a",
-        newline="",
-        encoding="utf-8"
-    ) as archivo:
-
-        writer = csv.DictWriter(
-            archivo,
-            fieldnames=columnas
-        )
-
-        writer.writerow(
-            nueva_fila
-        )
-
-
-    return True
+def registrar_interes_cash(fecha, fecha_tasa_usada, tasa_irx, tasa_diaria, cash_anterior, interes, cash_final):
+    _verificar_rutas_contables(); exigir_estado_cargado(ESTADO_PATH)
+    from execution.ledger import AutoridadError
+    raise AutoridadError("Un registro suelto no acredita intereses. Use Libro.acreditar_dias bajo ciclo_contable.")
 
 
 # ============================================================
 # APLICAR RENDIMIENTO AL CASH
 # ============================================================
 
-def aplicar_rendimiento_cash(
-    estado
-):
-
+def aplicar_rendimiento_cash(estado):
     exigir_estado_activo(estado)
-    ultima_fecha = estado.get(
-        "ultima_fecha_rendimiento_cash"
-    )
-
-    # ========================================================
-    # PRIMERA EJECUCIÓN
-    # ========================================================
-
-    if ultima_fecha is None:
-
-        datos_tbill = obtener_tasa_tbill()
-
-        fecha_tasa = str(
-            datos_tbill["fecha"]
-        )
-
-        tasa_irx = float(
-            datos_tbill["tasa_irx"]
-        )
-
-        tasa_diaria = float(
-            datos_tbill["tasa_diaria"]
-        )
-
-        cash_anterior = float(
-            estado["cash"]
-        )
-
-        interes = (
-            cash_anterior
-            * tasa_diaria
-        )
-
-        cash_final = (
-            cash_anterior
-            + interes
-        )
-
-
-        # Primero registramos el interés.
-        # El registro tiene protección contra duplicados.
-        registrar_interes_cash(
-            fecha=fecha_tasa,
-            fecha_tasa_usada=fecha_tasa,
-            tasa_irx=tasa_irx,
-            tasa_diaria=tasa_diaria,
-            cash_anterior=cash_anterior,
-            interes=interes,
-            cash_final=cash_final
-        )
-
-
-        estado["cash"] = round(
-            cash_final,
-            8
-        )
-
-        estado[
-            "ultima_fecha_rendimiento_cash"
-        ] = fecha_tasa
-
-        guardar_estado(
-            estado
-        )
-
-
-        return {
-            "aplicado": True,
-            "dias_aplicados": 1,
-            "fecha_tasa": fecha_tasa,
-            "ultima_fecha_aplicada": fecha_tasa,
-            "tasa_diaria": tasa_diaria,
-            "interes": interes,
-            "interes_total": interes,
-            "cash_anterior": cash_anterior,
-            "cash_final": cash_final,
-            "detalle": [
-                {
-                    "fecha": fecha_tasa,
-                    "fecha_tasa_usada": fecha_tasa,
-                    "tasa_irx": tasa_irx,
-                    "tasa_diaria": tasa_diaria,
-                    "cash_anterior": cash_anterior,
-                    "interes": interes,
-                    "cash_final": cash_final
-                }
-            ]
-        }
-
-
-    # ========================================================
-    # BUSCAR DÍAS PENDIENTES
-    # ========================================================
-
-    tasas_pendientes = obtener_tasas_tbill_desde(
-        ultima_fecha
-    )
-
-
-    # ========================================================
-    # NO HAY NADA NUEVO
-    # ========================================================
-
-    if not tasas_pendientes:
-
-        cash_actual = float(
-            estado["cash"]
-        )
-
-        return {
-            "aplicado": False,
-            "dias_aplicados": 0,
-            "fecha_tasa": str(
-                ultima_fecha
-            ),
-            "ultima_fecha_aplicada": str(
-                ultima_fecha
-            ),
-            "tasa_diaria": 0.0,
-            "interes": 0.0,
-            "interes_total": 0.0,
-            "cash_anterior": cash_actual,
-            "cash_final": cash_actual,
-            "detalle": []
-        }
-
-
-    # ========================================================
-    # ACUMULAR TODOS LOS DÍAS PENDIENTES
-    # ========================================================
-
-    cash_inicial = float(
-        estado["cash"]
-    )
-
-    cash_actual = cash_inicial
-
-    interes_total = 0.0
-
-    detalle = []
-
-
-    for dato in tasas_pendientes:
-
-        tasa_irx = float(
-            dato["tasa_irx"]
-        )
-
-        tasa_diaria = float(
-            dato["tasa_diaria"]
-        )
-
-        cash_anterior_dia = cash_actual
-
-        interes_dia = (
-            cash_anterior_dia
-            * tasa_diaria
-        )
-
-        cash_actual = (
-            cash_anterior_dia
-            + interes_dia
-        )
-
-        interes_total += interes_dia
-
-        fecha_dia = str(
-            dato["fecha"]
-        )
-
-        fecha_tasa_usada = str(
-            dato[
-                "fecha_tasa_usada"
-            ]
-        )
-
-
-        # Guardamos cada día por separado.
-        registrar_interes_cash(
-            fecha=fecha_dia,
-            fecha_tasa_usada=fecha_tasa_usada,
-            tasa_irx=tasa_irx,
-            tasa_diaria=tasa_diaria,
-            cash_anterior=cash_anterior_dia,
-            interes=interes_dia,
-            cash_final=cash_actual
-        )
-
-
-        detalle.append(
-            {
-                "fecha":
-                    fecha_dia,
-
-                "fecha_tasa_usada":
-                    fecha_tasa_usada,
-
-                "tasa_irx":
-                    tasa_irx,
-
-                "tasa_diaria":
-                    tasa_diaria,
-
-                "cash_anterior":
-                    cash_anterior_dia,
-
-                "interes":
-                    interes_dia,
-
-                "cash_final":
-                    cash_actual
-            }
-        )
-
-
-    ultima_tasa = (
-        tasas_pendientes[-1]
-    )
-
-    ultima_fecha_aplicada = str(
-        ultima_tasa["fecha"]
-    )
-
-
-    # ========================================================
-    # ACTUALIZAR ESTADO
-    # ========================================================
-
-    estado["cash"] = round(
-        cash_actual,
-        8
-    )
-
-    estado[
-        "ultima_fecha_rendimiento_cash"
-    ] = ultima_fecha_aplicada
-
-
-    guardar_estado(
-        estado
-    )
-
-
-    return {
-        "aplicado": True,
-        "dias_aplicados": len(
-            tasas_pendientes
-        ),
-        "fecha_tasa": ultima_fecha_aplicada,
-        "ultima_fecha_aplicada": ultima_fecha_aplicada,
-        "tasa_diaria": float(
-            ultima_tasa[
-                "tasa_diaria"
-            ]
-        ),
-        "interes": interes_total,
-        "interes_total": interes_total,
-        "cash_anterior": cash_inicial,
-        "cash_final": cash_actual,
-        "detalle": detalle
-    }
+    libro = _libro(); libro.exigir_igual(estado)
+    ultima = estado["ultima_fecha_rendimiento_cash"]
+    if ultima is None:
+        dato = obtener_tasa_tbill()
+        filas = [dict(fecha=str(dato["fecha"]), fecha_tasa_usada=str(dato["fecha"]),
+                      tasa_irx=float(dato["tasa_irx"]), tasa_diaria=float(dato["tasa_diaria"]))]
+    else:
+        filas = [dict(fecha=str(r["fecha"]), fecha_tasa_usada=str(r["fecha_tasa_usada"]),
+                      tasa_irx=float(r["tasa_irx"]), tasa_diaria=float(r["tasa_diaria"]))
+                 for r in obtener_tasas_tbill_desde(ultima)]
+    result = libro.acreditar_dias(filas)
+    _sincronizar(estado)
+    return result
 
 
 # ============================================================
@@ -727,349 +345,56 @@ def calcular_orden(
 # REGISTRAR TRADE
 # ============================================================
 
-def registrar_trade(
-    fecha,
-    ticker,
-    accion,
-    cantidad,
-    precio,
-    costo,
-    cash_final,
-    acciones_finales
-):
-
-    _verificar_rutas_contables()
-    exigir_estado_cargado(ESTADO_PATH)
-    preparar_logs()
-
-    existe = (
-        TRADES_PATH.exists()
-    )
-
-    with open(
-        TRADES_PATH,
-        "a",
-        newline="",
-        encoding="utf-8"
-    ) as archivo:
-
-        writer = csv.writer(
-            archivo
-        )
-
-        if not existe:
-
-            writer.writerow(
-                [
-                    "fecha",
-                    "ticker",
-                    "accion",
-                    "cantidad",
-                    "precio",
-                    "costo",
-                    "cash_final",
-                    "acciones_finales"
-                ]
-            )
-
-
-        writer.writerow(
-            [
-                fecha,
-                ticker,
-                accion,
-                cantidad,
-                precio,
-                costo,
-                cash_final,
-                acciones_finales
-            ]
-        )
+def registrar_trade(fecha, ticker, accion, cantidad, precio, costo, cash_final, acciones_finales):
+    _verificar_rutas_contables(); exigir_estado_cargado(ESTADO_PATH)
+    from execution.ledger import AutoridadError
+    raise AutoridadError("Un trade suelto no confirma una orden. Use ejecutar_orden_paper con su identidad persistida.")
 
 
 # ============================================================
 # MARCAR SEMANA COMO PROCESADA
 # ============================================================
 
-def marcar_semana_procesada(
-    estado,
-    clave_semana,
-    exposicion_objetivo,
-    fecha
-):
-
+def marcar_semana_procesada(estado, clave_semana, exposicion_objetivo, fecha):
     exigir_estado_activo(estado)
-    estado[
-        "ultima_semana_rebalanceada"
-    ] = str(
-        clave_semana
-    )
-
-    estado[
-        "ultima_exposicion_objetivo"
-    ] = float(
-        exposicion_objetivo
-    )
-
-    estado[
-        "ultima_actualizacion"
-    ] = str(
-        fecha
-    )
-
-    guardar_estado(
-        estado
-    )
+    libro = _libro(); libro.exigir_igual(estado)
+    libro.marcar_semana(str(clave_semana), float(exposicion_objetivo), str(fecha))
+    _sincronizar(estado)
 
 
 # ============================================================
 # EJECUTAR ORDEN PAPER
 # ============================================================
 
-def ejecutar_orden_paper(
-    estado,
-    ticker,
-    precio,
-    acciones_objetivo,
-    fecha
-):
-
+def ejecutar_orden_paper(estado, ticker, precio, acciones_objetivo, fecha, order_id=None):
     exigir_estado_activo(estado)
-    orden = calcular_orden(
-        estado,
-        ticker,
-        acciones_objetivo
-    )
-
-    accion = orden[
-        "accion"
-    ]
-
-    cantidad = orden[
-        "cantidad"
-    ]
-
-    acciones_actuales = orden[
-        "acciones_actuales"
-    ]
-
-    cash = float(
-        estado["cash"]
-    )
-
-    costo = 0.0
-
-
-    # ========================================================
-    # MANTENER
-    # ========================================================
-
-    if accion == "MANTENER":
-
-        return {
-
-            **orden,
-
-            "precio":
-                precio,
-
-            "costo":
-                0.0,
-
-            "cash_final":
-                cash,
-
-            "acciones_finales":
-                acciones_actuales
-        }
-
-
-    # ========================================================
-    # COMPRAR
-    # ========================================================
-
-    if accion == "COMPRAR":
-
-        maximo_comprable = (
-            cash
-            /
-            (
-                precio
-                *
-                (
-                    1
-                    +
-                    COSTO_TRANSACCION
-                )
-            )
-        )
-
-
-        cantidad = min(
-            cantidad,
-            maximo_comprable
-        )
-
-
-        # Redondeamos hacia ABAJO para nunca
-        # gastar más cash del disponible.
-
-        cantidad = (
-            math.floor(
-                cantidad
-                * 10000
-            )
-            /
-            10000
-        )
-
-
-        valor = (
-            cantidad
-            * precio
-        )
-
-
-        costo = (
-            valor
-            * COSTO_TRANSACCION
-        )
-
-
-        cash -= (
-            valor
-            +
-            costo
-        )
-
-
-        acciones_finales = (
-            acciones_actuales
-            +
-            cantidad
-        )
-
-
-    # ========================================================
-    # VENDER
-    # ========================================================
-
-    else:
-
-        cantidad = min(
-            cantidad,
-            acciones_actuales
-        )
-
-
-        cantidad = round(
-            cantidad,
-            4
-        )
-
-
-        valor = (
-            cantidad
-            * precio
-        )
-
-
-        costo = (
-            valor
-            * COSTO_TRANSACCION
-        )
-
-
-        cash += (
-            valor
-            -
-            costo
-        )
-
-
-        acciones_finales = (
-            acciones_actuales
-            -
-            cantidad
-        )
-
-
-    if abs(
-        acciones_finales
-    ) < 0.0001:
-
-        acciones_finales = 0.0
-
-
-    if abs(
-        cash
-    ) < 0.01:
-
-        cash = 0.0
-
-
-    estado[
-        "cash"
-    ] = round(
-        cash,
-        8
-    )
-
-
-    estado[
-        "posiciones"
-    ][
-        ticker
-    ] = round(
-        acciones_finales,
-        4
-    )
-
-
-    estado[
-        "ultima_actualizacion"
-    ] = str(
-        fecha
-    )
-
-
-    guardar_estado(
-        estado
-    )
-
-
-    registrar_trade(
-        fecha=fecha,
-        ticker=ticker,
-        accion=accion,
-        cantidad=cantidad,
-        precio=precio,
-        costo=costo,
-        cash_final=cash,
-        acciones_finales=acciones_finales
-    )
-
-
-    return {
-
-        "accion":
-            accion,
-
-        "cantidad":
-            cantidad,
-
-        "precio":
-            precio,
-
-        "costo":
-            costo,
-
-        "cash_final":
-            cash,
-
-        "acciones_finales":
-            acciones_finales,
-
-        "acciones_objetivo":
-            acciones_objetivo
-    }
+    libro = _libro()
+    pending = estado["orden_pendiente"]
+    identity = order_id or (pending or {}).get("order_id")
+    from execution.ledger import ConflictoIdentidadError
+    if not identity: raise ConflictoIdentidadError("Se requiere una orden persistida antes de ejecutar")
+    with closing(libro._connect()) as connection:
+        row = connection.execute("SELECT request FROM orders WHERE id=?", (identity,)).fetchone()
+        if row is None or json.loads(row[0])["ticker"] != ticker: raise ConflictoIdentidadError("Ticker/identidad incompatible")
+    result = libro.confirmar_orden(identity, precio, str(fecha), expected=pending if pending else None,
+                                   objetivo_esperado=acciones_objetivo)
+    _sincronizar(estado)
+    return result
+
+
+def _libro():
+    _verificar_rutas_contables()
+    from execution.ledger import Libro
+    return Libro(LOGS_DIR)
+
+
+def _sincronizar(estado):
+    actual = _libro().leer_estado(proyectar=False)
+    estado.clear(); estado.update(actual)
+
+
+def obtener_resultado_orden(order_id):
+    libro = _libro()
+    result = libro.resultado_orden(order_id)
+    if result is not None: libro.asegurar_proyecciones()
+    return result

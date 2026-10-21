@@ -222,6 +222,7 @@ def guardar_estado_atomico(ruta, estado, historicos=()):
     """
     exigir_estado(ruta, estado)
     ruta = Path(ruta)
+    _exigir_backend_heredado(ruta)
     validado = validar_estado(estado)
     try:
         contenido = json.dumps(validado, indent=4, ensure_ascii=False, allow_nan=False).encode("utf-8")
@@ -265,6 +266,7 @@ def cargar_estado_estricto(ruta, crear_inicial, historicos=()):
     """Lee sin reparar ni persistir defaults; solo inicializa si no hay evidencia previa."""
     exigir_ciclo(Path(ruta).parent)
     ruta = Path(ruta)
+    _exigir_backend_heredado(ruta)
     try:
         if _existe(ruta):
             return _vincular_estado(ruta, _decodificar(ruta.read_bytes(), ruta))
@@ -274,3 +276,13 @@ def cargar_estado_estricto(ruta, crear_inicial, historicos=()):
     estado = _vincular_estado(ruta, validar_estado(crear_inicial()))
     guardar_estado_atomico(ruta, estado, historicos)
     return estado
+
+
+def _exigir_backend_heredado(ruta):
+    # Una API antigua no puede convertir una cache en autoridad ni recrear saldos.
+    for nombre in ("paper_accounting.sqlite3", ".paper-authority.json"):
+        try:
+            (ruta.parent / nombre).lstat()
+        except FileNotFoundError:
+            continue
+        raise EstadoInvalidoError("Este directorio utiliza SQLite; use Libro bajo contexto_datos, sin fallback JSON.")

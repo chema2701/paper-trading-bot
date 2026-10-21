@@ -1,4 +1,4 @@
-"""Auxiliar sintético; nunca importa main, yfinance ni funciones de trading."""
+"""Auxiliar sintético: contabilidad local, sin main, mercados ni red."""
 import csv
 import json
 import os
@@ -75,8 +75,38 @@ elif modo == "backfill":
     equity.CASH_INTEREST_PATH = datos / "cash_interest.csv"
     equity.contexto_datos = lambda directorio: contexto_datos(directorio, timeout=0.15)
     try:
-        emitir("backfill", rows=equity.rellenar_equity_faltante("SYNTH"))
+        with contexto_datos(datos, timeout=0.15):
+            from execution.ledger import Libro
+            if not (datos / "paper_accounting.sqlite3").exists(): Libro(datos).inicializar(1000)
+            emitir("backfill", rows=equity.rellenar_equity_faltante("SYNTH"))
     except BloqueoOcupadoError:
         emitir("busy")
+elif modo == "transaction":
+    from execution import ledger
+    request = json.loads((datos / "worker_request.json").read_text(encoding="utf-8"))
+    def fault(name):
+        if name == request.get("fault"):
+            emitir("fault", point=name)
+            esperar("EXIT")
+            os._exit(17)
+    ledger._punto = fault
+    emitir("ready")
+    esperar("GO")
+    try:
+        with contexto_datos(datos):
+            libro = ledger.Libro(datos)
+            action = request["action"]
+            if action == "confirm":
+                result = libro.confirmar_orden(request["id"], request.get("price", 100), "2026-10-19T10:00:00-04:00", expected=request.get("expected"))
+            elif action == "interest": result = libro.acreditar_dias(request["rows"], request.get("batch"))
+            elif action == "inspect":
+                libro.asegurar_proyecciones(); result = None
+            elif action == "import":
+                from execution.legacy_import import importar_heredado
+                result = importar_heredado(request["source"], datos)
+            else: raise ValueError("Acción de prueba no autorizada")
+            emitir("done", result=result, info=libro.inspeccionar())
+    except ledger.ConflictoIdentidadError as error:
+        emitir("conflict", message=str(error))
 else:
     raise RuntimeError("Modo no autorizado")

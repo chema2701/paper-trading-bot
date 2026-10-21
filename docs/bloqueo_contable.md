@@ -1,3 +1,5 @@
+> En C2/C3 este documento describe el contrato histórico de su etapa. La autoridad actual es SQLite; consulte [transacciones_contables.md](transacciones_contables.md) para carga, escritura, migración y reversión vigentes.
+
 # C5: ciclo contable protegido
 
 Parte del commit C1/C4 `63ecd41c4a926ff51f80593c084824b1c4937c28`.

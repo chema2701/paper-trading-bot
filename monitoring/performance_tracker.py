@@ -1,3 +1,20 @@
+
+
+def _lectura_autoritativa(funcion):
+    from functools import wraps
+    @wraps(funcion)
+    def protegido(*args, **kwargs):
+        from execution.accounting_lock import contexto_datos, identidad_datos, ContextoContableError
+        from execution.ledger import Libro
+        with contexto_datos(LOGS_DIR):
+            for ruta in (HISTORIAL_PATH, TRADES_PATH, CASH_INTEREST_PATH):
+                if identidad_datos(ruta.resolve().parent) != identidad_datos(LOGS_DIR):
+                    raise ContextoContableError("Los reportes deben leer el mismo directorio contable protegido.")
+            Libro(LOGS_DIR).asegurar_proyecciones()
+            return funcion(*args, **kwargs)
+    return protegido
+
+
 from pathlib import Path
 import math
 
@@ -48,6 +65,7 @@ MIN_REGISTROS_RIESGO = 3
 # CARGAR HISTORIAL DE EQUITY
 # ============================================================
 
+@_lectura_autoritativa
 def cargar_historial_equity():
 
     if not HISTORIAL_PATH.exists():
@@ -161,6 +179,7 @@ def cargar_historial_equity():
 # CARGAR HISTORIAL DE TRADES
 # ============================================================
 
+@_lectura_autoritativa
 def cargar_historial_trades():
 
     columnas = [
@@ -266,6 +285,7 @@ def cargar_historial_trades():
 # CARGAR HISTORIAL CASH / T-BILLS
 # ============================================================
 
+@_lectura_autoritativa
 def cargar_historial_cash_interest():
 
     columnas = [
@@ -1242,6 +1262,7 @@ def calcular_benchmark_spy(
 # COMPARACIÓN BOT VS SPY
 # ============================================================
 
+@_lectura_autoritativa
 def calcular_comparacion(
     capital_inicial=CAPITAL_INICIAL_DEFAULT
 ):

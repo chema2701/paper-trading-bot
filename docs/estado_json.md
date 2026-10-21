@@ -1,3 +1,5 @@
+> En C2/C3 este documento describe el contrato histórico de su etapa. La autoridad actual es SQLite; consulte [transacciones_contables.md](transacciones_contables.md) para carga, escritura, migración y reversión vigentes.
+
 # Estado JSON: escritura atómica y carga estricta (C1/C4)
 
 > Este documento conserva el contrato base C1/C4. En la entrega C5, las llamadas de lectura/modificación requieren el ciclo protegido descrito en [bloqueo_contable.md](bloqueo_contable.md).

@@ -44,7 +44,15 @@ def instalar_aislamiento(worktree, raiz, permitir_auxiliares=False):
             raise PermissionError(f"Escritura fuera del sandbox sintético: {normal}")
 
     def auditar(evento, args):
-        if evento == "open":
+        if evento == "sqlite3.connect":
+            db = os.fsdecode(args[0])
+            if db != ":memory:":
+                if db.startswith("file:"):
+                    from urllib.parse import urlparse, unquote
+                    db = unquote(urlparse(db).path)
+                    if os.name == "nt" and len(db)>2 and db[0]=="/" and db[2]==":": db=db[1:]
+                ruta_permitida(db)
+        elif evento == "open":
             ruta, modo, flags = args
             if (modo and any(c in modo for c in "wax+")) or flags & (
                 os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
@@ -63,7 +71,7 @@ def instalar_aislamiento(worktree, raiz, permitir_auxiliares=False):
                          and Path(argv[3]).resolve() == auxiliar
                          and Path(argv[4]).resolve() == worktree
                          and Path(argv[5]).resolve() == raiz
-                         and argv[7] in {"hold", "increment", "probe", "abrupt", "backfill"}
+                         and argv[7] in {"hold", "increment", "probe", "abrupt", "backfill", "transaction"}
                          and Path(cwd).resolve() == raiz
                          and env is not None
                          and set(env).issubset({"SystemRoot", "TEMP", "TMP", "PYTHONUTF8"}))

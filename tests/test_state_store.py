@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from execution import state_store as store
+from execution.ledger import Libro, AutoridadError
 from execution.accounting_lock import contexto_datos, ContextoContableError
 
 
@@ -443,6 +444,8 @@ class IntegracionPaperEngineTests(unittest.TestCase):
         self.contexto = self.engine.ciclo_contable()
         self.contexto.__enter__()
         self.addCleanup(self.contexto.__exit__, None, None, None)
+        if self._testMethodName not in {"test_capital_inicial_invalido_no_crea_archivos", "test_los_tres_historiales_impiden_recrear_cash"}:
+            Libro(self.logs).inicializar(10000)
 
     def test_interfaces_existentes_inicializan_y_guardan_en_rutas_aisladas(self):
         inicial = self.engine.cargar_estado(10000)
@@ -457,7 +460,7 @@ class IntegracionPaperEngineTests(unittest.TestCase):
                 self.logs.mkdir(exist_ok=True)
                 historico = self.logs / nombre
                 historico.touch()
-                with self.assertRaises(store.EstadoInvalidoError):
+                with self.assertRaises(AutoridadError):
                     self.engine.cargar_estado()
                 with self.assertRaises(ContextoContableError):
                     self.engine.guardar_estado(estado_sintetico())
@@ -468,7 +471,7 @@ class IntegracionPaperEngineTests(unittest.TestCase):
         for capital in [-1, float("nan"), float("inf")]:
             with self.subTest(capital=capital):
                 with self.assertRaises(store.EstadoInvalidoError):
-                    self.engine.cargar_estado(capital)
+                    Libro(self.logs).inicializar(capital)
                 self.assertFalse(self.path.exists())
 
 

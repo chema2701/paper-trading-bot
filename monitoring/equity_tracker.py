@@ -13,6 +13,42 @@ from data.market_data import obtener_datos
 
 
 
+
+
+def _persistir_equity(funcion):
+    @wraps(funcion)
+    def protegido(*args, **kwargs):
+        from execution.ledger import Libro
+        if funcion.__name__ == "registrar_equity":
+            _exigir_rutas_equity()
+            cartera = kwargs.get("cartera", args[4] if len(args)>4 else None)
+            exigir_derivado(LOGS_DIR / "paper_portfolio.json", cartera)
+        with contexto_datos(LOGS_DIR):
+            _exigir_rutas_equity()
+            libro = Libro(LOGS_DIR)
+            if funcion.__name__ == "registrar_equity":
+                actual = libro.leer_estado(proyectar=False)
+                ticker = kwargs.get("ticker", args[0] if args else None)
+                if cartera["cash"] != actual["cash"] or cartera["acciones"] != actual["posiciones"].get(ticker, 0):
+                    raise ContextoContableError("La valoración quedó obsoleta respecto a SQLite; vuelva a cargar y valorar.")
+            libro.asegurar_proyecciones()
+            result = funcion(*args, **kwargs)
+            libro.adoptar_equity_derivado()
+            return result
+    return protegido
+
+
+def _leer_equity(funcion):
+    @wraps(funcion)
+    def protegido(*args, **kwargs):
+        from execution.ledger import Libro
+        with contexto_datos(LOGS_DIR):
+            _exigir_rutas_equity()
+            Libro(LOGS_DIR).asegurar_proyecciones()
+            return funcion(*args, **kwargs)
+    return protegido
+
+
 def _exigir_rutas_equity():
     exigir_ciclo(LOGS_DIR)
     for ruta in (HISTORIAL_PATH, TRADES_PATH, CASH_INTEREST_PATH):
@@ -82,6 +118,7 @@ COLUMNAS = [
 # CARGAR TRADES PARA BACKFILL
 # ============================================================
 
+@_leer_equity
 def cargar_trades_backfill():
 
     if not TRADES_PATH.exists():
@@ -167,6 +204,7 @@ def cargar_trades_backfill():
 # CARGAR INTERESES PARA BACKFILL
 # ============================================================
 
+@_leer_equity
 def cargar_intereses_backfill():
 
     if not CASH_INTEREST_PATH.exists():
@@ -240,6 +278,7 @@ def cargar_intereses_backfill():
 # RECONSTRUIR SESIONES FALTANTES
 # ============================================================
 
+@_persistir_equity
 @_backfill_protegido
 def rellenar_equity_faltante(
     ticker
@@ -817,6 +856,7 @@ def rellenar_equity_faltante(
 # GUARDAR SNAPSHOT
 # ============================================================
 
+@_persistir_equity
 def registrar_equity(
     ticker,
     precio,

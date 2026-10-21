@@ -267,6 +267,8 @@ class IntegracionC5Tests(unittest.TestCase):
             ajustes["ESTADO_PATH" if module is self.engine else "HISTORIAL_PATH"] = (
                 self.path if module is self.engine else self.root / "equity_history.csv")
             p = patch.multiple(module, **ajustes); p.start(); self.addCleanup(p.stop)
+        from execution.ledger import Libro
+        with self.engine.ciclo_contable(): Libro(self.root).inicializar(10000)
 
     def test_mutadores_de_estado_rechazan_contexto_ausente_y_estado_obsoleto(self):
         with self.engine.ciclo_contable(): estado = self.engine.cargar_estado()
@@ -328,7 +330,7 @@ class IntegracionC5Tests(unittest.TestCase):
             lock.exigir_ciclo(self.root); comprobaciones.append(True); return real()
         with patch.object(self.equity, "_exigir_rutas_equity", side_effect=observar):
             self.assertEqual(self.equity.rellenar_equity_faltante("SYNTH"), 0)
-        self.assertEqual(comprobaciones, [True])
+        self.assertEqual(comprobaciones, [True, True])  # Proyección y backfill, ambas bajo C5.
 
     def test_main_se_integra_sin_ejecutarlo_y_componente_pendiente_aislado(self):
         tree = ast.parse((test_isolation.WORKTREE / "main.py").read_text(encoding="utf-8-sig"))
@@ -345,3 +347,87 @@ class IntegracionC5Tests(unittest.TestCase):
             estado = self.engine.cargar_estado()
             self.assertFalse(namespace["procesar_orden_pendiente"](estado))
         componente()
+
+    def test_adaptadores_confirman_y_recargan_estado_sin_escrituras_libres(self):
+        from execution.ledger import Libro, ConflictoIdentidadError, AutoridadError
+        with self.engine.ciclo_contable():
+            state = self.engine.cargar_estado()
+            pending = self.orders.crear_orden_pendiente(state, "SYNTH", "2026-10-16", "2026-10-16", .5)
+            result = self.engine.ejecutar_orden_paper(state, "SYNTH", 100, 50, "2026-10-19", pending["order_id"])
+            self.assertEqual(state["cash"], 4997.5); self.assertEqual(state["posiciones"], {"SYNTH":50})
+            self.assertIsNone(state["orden_pendiente"])
+            self.assertEqual(self.engine.ejecutar_orden_paper(state, "SYNTH", 999, 12345, "2026-10-20", pending["order_id"]), result)
+            self.assertEqual(Libro(self.root).inspeccionar()["counts"]["movements"], 1)
+            with self.assertRaises(AutoridadError): self.engine.registrar_trade("2026-10-20", "SYNTH", "COMPRAR", 1, 100, .05, 4897.45, 51)
+            state["cash"] += 1
+            with self.assertRaises(ConflictoIdentidadError): self.engine.guardar_estado(state)
+            with self.assertRaises(ConflictoIdentidadError): self.engine.calcular_valor_portafolio(state,"SYNTH",100)
+
+    def test_adaptador_intereses_con_tasas_simuladas_conserva_calendario_y_redondeo(self):
+        from test_transactions import rates
+        rows = rates()
+        with self.engine.ciclo_contable():
+            state = self.engine.cargar_estado()
+            first = dict(rows[0]); first["fecha"] = first["fecha_tasa_usada"]
+            with patch.object(self.engine,"obtener_tasa_tbill",return_value=first):
+                result = self.engine.aplicar_rendimiento_cash(state)
+            expected = round(10000*(1+first["tasa_diaria"]),8)
+            self.assertEqual(state["cash"], expected); self.assertEqual(result["dias_aplicados"], 1)
+            with patch.object(self.engine,"obtener_tasas_tbill_desde",return_value=rows) as supplied:
+                result = self.engine.aplicar_rendimiento_cash(state)
+            supplied.assert_called_once_with("2026-10-16")
+            for row in rows: expected += expected*row["tasa_diaria"]
+            self.assertEqual(state["cash"], round(expected,8)); self.assertEqual(result["dias_aplicados"],3)
+            before = state["cash"]
+            with patch.object(self.engine,"obtener_tasas_tbill_desde",return_value=[]):
+                self.assertFalse(self.engine.aplicar_rendimiento_cash(state)["aplicado"])
+            self.assertEqual(state["cash"], before)
+
+    def test_componente_pendiente_confirma_atomicamente_sin_main_ni_cotizacion_real(self):
+        from risk.risk_manager import calcular_posicion_objetivo
+        tree = ast.parse((test_isolation.WORKTREE/"main.py").read_text(encoding="utf-8-sig"))
+        function = next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=="procesar_orden_pendiente")
+        namespace = {"EJECUTAR_PAPER": True, "print": lambda *a, **k: None,
+            "obtener_orden_pendiente": self.orders.obtener_orden_pendiente,
+            "calcular_posicion_objetivo": calcular_posicion_objetivo}
+        for name in ("exigir_estado_activo","obtener_resultado_orden","calcular_valor_portafolio","calcular_orden","ejecutar_orden_paper"):
+            namespace[name] = getattr(self.engine,name)
+        quote = unittest.mock.Mock(return_value=dict(precio_actual=103.25, apertura_sesion=102, timestamp="2026-10-19T10:00:00-04:00"))
+        namespace["obtener_cotizacion_actual"] = quote
+        exec(compile(ast.Module(body=[function],type_ignores=[]),"pendiente_sintetico","exec"),namespace)
+        with self.engine.ciclo_contable():
+            state = self.engine.cargar_estado()
+            pending = self.orders.crear_orden_pendiente(state,"SYNTH","2026-10-16","2026-10-16",.5, permitir_fracciones=True)
+            self.assertTrue(namespace["procesar_orden_pendiente"](state))
+            self.assertFalse(namespace["procesar_orden_pendiente"](state))
+            quote.assert_called_once_with("SYNTH")
+            self.assertIsNone(state["orden_pendiente"])
+            self.assertEqual(state["ultima_semana_rebalanceada"],"2026-10-16")
+            result = self.engine.obtener_resultado_orden(pending["order_id"])
+            self.assertEqual(result["cantidad"], round(5000/103.25,4))
+
+    def test_lector_directo_de_backfill_repara_derivados_antes_de_consumir(self):
+        with self.engine.ciclo_contable():
+            state=self.engine.cargar_estado()
+            self.orders.crear_orden_pendiente(state,"SYNTH","2026-10-16","2026-10-16",.5)
+            self.engine.ejecutar_orden_paper(state,"SYNTH",100,50,"2026-10-19")
+        path=self.root/"paper_trades.csv"; path.write_bytes(b"obsoleto")
+        sentinel=types.SimpleNamespace(empty=True)
+        def leer(actual):
+            lock.exigir_ciclo(self.root)
+            self.assertEqual(actual,path)
+            with path.open() as file: self.assertEqual(len(list(csv.DictReader(file))),1)
+            return sentinel
+        with patch.object(self.equity.pd,"read_csv",side_effect=leer,create=True):
+            self.assertIs(self.equity.cargar_trades_backfill(),sentinel)
+
+    def test_snapshot_obsoleto_por_mutacion_sqlite_directa_es_rechazado(self):
+        from execution.ledger import Libro
+        from test_transactions import rates
+        with self.engine.ciclo_contable():
+            state=self.engine.cargar_estado()
+            value=self.engine.calcular_valor_portafolio(state,"SYNTH",100)
+            Libro(self.root).acreditar_dias(rates()[:1])
+            with self.assertRaises(lock.ContextoContableError):
+                self.equity.registrar_equity("SYNTH",100,"SINTETICO","2026-10-19",value,"TEST",0)
+        self.assertFalse((self.root/"equity_history.csv").exists())

@@ -1,4 +1,4 @@
-"""Runner C1/C4+C5: sin red; solo auxiliares de prueba con política heredada."""
+"""Runner C1/C4/C5/C2/C3: sin red, escrituras sintéticas y auxiliares autorizados."""
 import ast
 import json
 import sys
@@ -18,13 +18,19 @@ test_isolation.SANDBOX = test_root
 
 for relative in ("execution/__init__.py", "data/__init__.py", "monitoring/__init__.py",
                  "execution/accounting_lock.py", "execution/state_store.py", "execution/paper_engine.py",
-                 "execution/order_manager.py", "monitoring/equity_tracker.py", "data/market_data.py"):
+                 "execution/order_manager.py", "monitoring/equity_tracker.py", "data/market_data.py",
+                 "execution/ledger.py", "execution/legacy_import.py", "execution/ledger_backup.py",
+                 "execution/trade_math.py", "monitoring/performance_tracker.py", "risk/risk_manager.py"):
     tree = ast.parse((worktree / relative).read_text(encoding="utf-8-sig"), filename=relative)
     if relative.endswith("__init__.py") and tree.body:
         raise RuntimeError(f"Paquete con efectos no revisados: {relative}")
     if relative in {"execution/paper_engine.py", "execution/order_manager.py",
                     "monitoring/equity_tracker.py", "data/market_data.py"}:
         if any(not isinstance(n, (ast.Import, ast.ImportFrom, ast.Assign, ast.FunctionDef)) for n in tree.body):
+            raise RuntimeError(f"Efectos superiores no revisados: {relative}")
+    if relative in {"execution/ledger.py", "execution/legacy_import.py", "execution/ledger_backup.py", "execution/trade_math.py"}:
+        if any(not isinstance(n, (ast.Import, ast.ImportFrom, ast.Assign, ast.FunctionDef, ast.ClassDef))
+               and not (isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant)) for n in tree.body):
             raise RuntimeError(f"Efectos superiores no revisados: {relative}")
 
 suite = unittest.defaultTestLoader.discover(str(worktree / "tests"), pattern="test_*.py")
