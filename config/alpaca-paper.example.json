@@ -1,0 +1,7 @@
+{
+  "mode": "alpaca_paper",
+  "base_url": "https://paper-api.alpaca.markets",
+  "account_id": "<UUID-DE-LA-CUENTA-PAPER>",
+  "key_id": "",
+  "secret": ""
+}

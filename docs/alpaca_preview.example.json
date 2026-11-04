@@ -1,0 +1,20 @@
+{
+  "example_only": true,
+  "account_id": "00000000-0000-4000-8000-000000000001",
+  "account_description": "UUID sintetico para documentacion; ninguna cuenta conectada",
+  "mode": "alpaca_paper",
+  "endpoint": "https://paper-api.alpaca.markets",
+  "intent_key": "demo-spy-10-20261104",
+  "parameters": {
+    "symbol": "SPY",
+    "side": "buy",
+    "notional": "10.00",
+    "type": "market",
+    "time_in_force": "day",
+    "extended_hours": false,
+    "client_order_id": "tb-3136a0564993520fa6bb54ff61b40c39"
+  },
+  "credentials": "[OCULTAS]",
+  "network_performed": false,
+  "order_sent": false
+}

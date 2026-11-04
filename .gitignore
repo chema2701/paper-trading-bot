@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+*.local.json
+config/local/
+runtime/
+test-output/
+*.sqlite3*
+*.bundle
