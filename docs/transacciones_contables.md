@@ -284,3 +284,64 @@ ensayo completo con pandas/yfinance reales. Se conservaron cálculos originales
 de reportes/backtests y no se repararon diferencias históricas ni calendario.
 Las copias con la misma identidad de cartera no deben ponerse activas a la vez:
 C5 coordina un directorio, no dos ramas independientes en directorios distintos.
+
+## Correccion de precision heredada (2026-11-04)
+
+La fila de 2026-09-24 almacena `0.0001598412649972`: 16 posiciones
+decimales. El calculo binario IRX/100/252 es `0.00015984126499720983`.
+La representacion fija `format(calculada, ".16f")` produce exactamente el
+valor almacenado. Esto acredita compatibilidad de representacion; no acredita
+que el productor original utilizara ese formato.
+
+Se aceptan dos representaciones: igualdad binaria con la formula, o exactamente
+el float de su formato decimal fijo a 16 posiciones (redondeo al par de Python).
+La segunda opcion tiene error decimal maximo de 5e-17 unidades de tasa diaria,
+mas la conversion habitual decimal a binary64 (hasta media ULP). Se rechaza
+redondear una tasa positiva a cero. No se usa isclose ni una tolerancia relativa
+o monetaria. Los floats vecinos, otros redondeos y cambios materiales se rechazan.
+
+Esta excepcion se limita a la importacion explicita y a fechas con legacy=1 ya
+persistidas. Las acreditaciones nuevas exigen igualdad exacta. request guarda
+la tasa diaria calculada para reconocer ambos reintentos bajo la misma identidad
+y el mismo hash de lote; data guarda la tasa e importes originales. legacy_files
+conserva todos los bytes/hashes. IRX y ambas fechas permanecen exactos, y los
+importes explicitos de reintentos se comparan exactamente, incluso a una ULP.
+No se recalculan ni reemplazan intereses, saldos, posiciones ni snapshots.
+Las validaciones de conciliacion financiera de la importacion no se modifican.
+
+Los temporales de bytes y JSON usan prefijos constantes .pa- y .ps- en el
+directorio destino. Se conserva flush/fsync, lectura de verificacion, cierre
+previo y os.replace en el mismo sistema de archivos. La evidencia conserva su
+nombre completo .corrupt-SHA256; un fallo al archivarla impide reemplazar la cache.
+El respaldo JSON valido permanece intacto al recuperar una cache corrupta.
+Esto elimina la amplificacion del nombre temporal que produjo 265 caracteres;
+no promete soporte de rutas destino que el propio SO no pueda abrir.
+
+La guarda de instalacion nueva reconoce los prefijos cortos .pa- y .ps- y los
+previos basados en el nombre JSON. Un huerfano sigue bloqueando la recreacion
+de capital; no se borra ni se ignora como consecuencia del nuevo nombre.
+
+## Reproduccion del ensayo corregido
+
+En un proceso nuevo por comando, con destinos inexistentes dentro de la nueva
+entrega (nunca los logs activos):
+
+```powershell
+$work = 'RUTA_A_LA_NUEVA_COPIA\worktree'
+$out = 'RUTA_A_LA_NUEVA_COPIA\validacion'
+$py = 'C:\Users\jmns2\AppData\Local\Programs\Python\Python313\python.exe'
+$pandasPy = 'C:\Users\jmns2\trading-bot\.venv\Scripts\python.exe'
+& $py -I -B -X utf8 "$work\tests\run_isolated_tests.py" $work "$out\suite-nueva"
+& $pandasPy -I -B -X utf8 "$work\tests\pandas_integration.py" $work "$out\pandas-nuevo"
+& $py -I -B -X utf8 "$work\tests\rehearse_c23.py" $work 'CAPTURA_CONSERVADA\logs' "$out\ensayo-nuevo"
+```
+
+La suite stdlib conserva las 94 pruebas previas y agrega 12 regresiones. La
+integracion separada usa pandas real ya instalado, tres pruebas con posiciones,
+comisiones e intereses sinteticos, snapshots y backfill, lectores de los tres
+reportes, metricas, reparacion de caches y fallo de reparacion. Un proveedor
+simulado sustituye data.market_data antes de importar los adaptadores; no se
+carga yfinance. El auditor bloquea red, otros procesos y escrituras fuera del
+directorio nuevo. El ensayo guarda resultado.json, entrada-copia, autoridades
+importada/restaurada y backups API. La continuidad con un movimiento sintetico
+se ensaya en otra rama desechable; los snapshots heredados no se reparan.

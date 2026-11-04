@@ -207,7 +207,7 @@ class Libro:
                           (wallet, _json(validar_estado(state)), fingerprint, _json(receipt)))
                 for name, content in archivos.items(): c.execute("INSERT INTO legacy_files VALUES(?,?,?)", (name, content, _sha(content)))
                 for row in interest_rows:
-                    c.execute("INSERT INTO interests VALUES(?,?,?,1)", (row["fecha"], _json(_rate_request(row)), _json(row)))
+                    c.execute("INSERT INTO interests VALUES(?,?,?,1)", (row["fecha"], _json(_rate_request(row, compatibilidad_heredada=True)), _json(row)))
                 for row in equity_rows:
                     c.execute("INSERT INTO equity_versions(date,data,origin) VALUES(?,?,'legacy')", (row["fecha"], _json(row)))
                 _punto("initial:before_commit"); c.commit()
@@ -299,12 +299,14 @@ class Libro:
 
     def acreditar_dias(self, filas, batch_id=None):
         if not filas: return self._sin_interes()
-        solicitudes = [_rate_request(row) for row in filas]
-        if [r["fecha"] for r in solicitudes] != sorted({r["fecha"] for r in solicitudes}): raise ValueError("Fechas duplicadas o fuera de orden")
-        pedido = _json(solicitudes)
-        if batch_id is None: batch_id = _sha(pedido.encode())
-        if not isinstance(batch_id, str) or not batch_id: raise ValueError("Identidad de lote inválida")
         with self._transaction() as c:
+            # Only already imported dates accept the legacy decimal representation.
+            heredadas = {r[0] for r in c.execute("SELECT date FROM interests WHERE legacy=1")}
+            solicitudes = [_rate_request(row, compatibilidad_heredada=str(row["fecha"]) in heredadas) for row in filas]
+            if [r["fecha"] for r in solicitudes] != sorted({r["fecha"] for r in solicitudes}): raise ValueError("Fechas duplicadas o fuera de orden")
+            pedido = _json(solicitudes)
+            if batch_id is None: batch_id = _sha(pedido.encode())
+            if not isinstance(batch_id, str) or not batch_id: raise ValueError("Identidad de lote inválida")
             receipt = c.execute("SELECT * FROM batches WHERE id=?", (batch_id,)).fetchone()
             if receipt:
                 if receipt["request"] != pedido: raise ConflictoIdentidadError("Identidad de lote con otro contenido")
@@ -423,14 +425,24 @@ def _same_intent(a, b):
         raise ConflictoIdentidadError("Misma identidad con otra intención")
 
 
-def _rate_request(row):
+def _rate_request(row, *, compatibilidad_heredada=False):
     from execution.state_store import _fecha
     result = {k: row[k] for k in ("fecha", "fecha_tasa_usada", "tasa_irx", "tasa_diaria")}
     for k in ("fecha", "fecha_tasa_usada"): result[k] = str(result[k]); _fecha(result[k], k)
     for k in ("tasa_irx", "tasa_diaria"): _numero(result[k], k); result[k] = float(result[k])
     if result["fecha_tasa_usada"] > result["fecha"]: raise ValueError("Tasa futura")
-    if result["tasa_diaria"] != result["tasa_irx"] / 100 / 252:
-        raise ValueError("Tasa diaria incompatible con la fórmula heredada IRX/100/252")
+    calculada = result["tasa_irx"] / 100 / 252
+    if result["tasa_diaria"] != calculada:
+        # Format compatibility, not a general financial isclose: only the fixed
+        # decimal rendering at 16 places, rounded half-even by Python.
+        # Decimal error <= 0.5e-16; a positive rate must not disappear to zero.
+        # Import and existing legacy dates only. Canonicalize request identity,
+        # preserving original data/bytes and exact amount comparisons.
+        decimal_heredado = float(format(calculada, ".16f"))
+        if not (compatibilidad_heredada and decimal_heredado != 0
+                and result["tasa_diaria"] == decimal_heredado):
+            raise ValueError("Tasa diaria incompatible con la fórmula heredada IRX/100/252")
+    result["tasa_diaria"] = calculada
     return result
 
 
@@ -468,7 +480,7 @@ def _append_csv(original, fields, rows):
 def _atomic_bytes(path, payload):
     temporary = None
     try:
-        with tempfile.NamedTemporaryFile(dir=path.parent, prefix="."+path.name+".", suffix=".tmp", delete=False) as f:
+        with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".pa-", suffix=".tmp", delete=False) as f:
             temporary = Path(f.name)
             if f.write(payload) != len(payload): raise OSError("Escritura incompleta")
             f.flush(); os.fsync(f.fileno())

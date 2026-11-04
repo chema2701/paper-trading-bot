@@ -181,7 +181,7 @@ def _comprobar_instalacion_nueva(ruta, historicos):
     try:
         with os.scandir(ruta.parent) as entradas:
             for entrada in entradas:
-                if entrada.name.startswith(f".{ruta.name}.") and entrada.name.endswith(".tmp"):
+                if entrada.name.startswith((f".{ruta.name}.", ".ps-", ".pa-")) and entrada.name.endswith(".tmp"):
                     sospechosos.append(Path(entrada.path))
     except FileNotFoundError:
         pass  # El directorio todavía no existe en una instalación nueva.
@@ -201,7 +201,7 @@ def _escribir_y_sincronizar(archivo, contenido):
 
 def _temporal_verificado(ruta, contenido, temporales):
     with tempfile.NamedTemporaryFile(
-        mode="wb", dir=ruta.parent, prefix=f".{ruta.name}.", suffix=".tmp", delete=False,
+        mode="wb", dir=ruta.parent, prefix=".ps-", suffix=".tmp", delete=False,
     ) as archivo:
         temporal = Path(archivo.name)
         temporales.append(temporal)

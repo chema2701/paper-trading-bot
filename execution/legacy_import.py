@@ -24,7 +24,7 @@ def importar_heredado(origen, destino, capital_inicial=10000):
         for row in raw_interest:
             converted = dict(row)
             for k in INTEREST_FIELDS[2:]: converted[k] = float(row[k]); _numero(converted[k], k)
-            _rate_request(converted)
+            _rate_request(converted, compatibilidad_heredada=True)
             if abs(converted["cash_anterior"]*converted["tasa_diaria"]-converted["interes"]) > 1e-12:
                 raise ImportacionAmbiguaError("Fórmula de interés heredada incompatible")
             if abs(converted["cash_anterior"]+converted["interes"]-converted["cash_final"]) > 1e-10:
