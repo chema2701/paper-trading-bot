@@ -1,0 +1,11 @@
+{
+  "user_authorized": false,
+  "task_disabled_verified": false,
+  "no_writers_verified": false,
+  "operator": "RELLENAR EN LA VENTANA AUTORIZADA",
+  "authorization_reference": "AUTORIZACION EXPLICITA PENDIENTE",
+  "checked_at_utc": "RELLENAR UTC",
+  "task_name": "\\Trading Bot Paper",
+  "task_xml_path": "RUTA XML RECIEN EXPORTADO",
+  "process_evidence_path": "RUTA INVENTARIO RECIENTE"
+}

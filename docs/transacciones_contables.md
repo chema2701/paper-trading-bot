@@ -1,3 +1,5 @@
+> Para el lanzador de la candidata y su futura activación, consulte [activacion_candidata.md](activacion_candidata.md). Las referencias al wrapper intacto corresponden a la etapa C2/C3 previa.
+
 # C2/C3: autoridad transaccional de contabilidad paper
 
 Base C5: `cfb35272be8ca3390dec880e578f0bd93cdc8dc9`. Esta entrega se prepara
