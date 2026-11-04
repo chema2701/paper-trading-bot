@@ -28,7 +28,8 @@ def build(repository, destination, expected_commit):
     destination.mkdir()
     hashes = {}
     for name in selected:
-        data = git("show",head+":"+name)
+        blob = git("show",head+":"+name)
+        data = blob
         # Recreate the validated representation, even after a fresh Git checkout
         # applies its own CRLF policy. A recorded SHA must match exactly.
         if name in reference:
@@ -37,11 +38,9 @@ def build(repository, destination, expected_commit):
             data = next((v for v in variants if hashlib.sha256(v).hexdigest()==reference[name]), None)
             if data is None:
                 raise ValueError("Cannot reproduce validated bytes: "+name)
-        # Canonical Git content must still match the exact selected commit.
-        expected_blob = git("rev-parse",head+":"+name).decode().strip()
-        actual_blob = subprocess.run(["git","hash-object","--path",name,"--stdin"],
-            input=data,cwd=repository,check=True,capture_output=True).stdout.decode().strip()
-        if actual_blob != expected_blob:
+        # Older commits may already contain CRLF blobs. Only the recorded,
+        # hash-verified EOL representation may differ from that tree content.
+        if data.replace(b"\r\n",b"\n") != blob.replace(b"\r\n",b"\n"):
             raise ValueError("Export differs from commit: "+name)
         target=destination/name
         target.parent.mkdir(parents=True,exist_ok=True)
