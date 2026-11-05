@@ -90,15 +90,16 @@ function renderTable(){
   const term=$('search').value.trim().toLocaleLowerCase('es'),filter=$('decision-filter').value;
   let rows=state.ranking.length?state.ranking:state.universe.map(symbol=>({symbol,score:null,decision:null,reasons:['Sin observación verificada'],metrics:{}}));
   rows=rows.filter(r=>(filter==='all'||r.decision===filter)&&`${r.symbol} ${names[r.symbol]||''}`.toLocaleLowerCase('es').includes(term));
-  rows.sort((a,b)=>((a.score??-1)-(b.score??-1))*(descending?-1:1)||a.symbol.localeCompare(b.symbol));
+  rows.sort((a,b)=>{const av=a.score!==null&&a.score_calculated!==false,bv=b.score!==null&&b.score_calculated!==false;if(av!==bv)return av?-1:1;return ((a.score??-1)-(b.score??-1))*(descending?-1:1)||a.symbol.localeCompare(b.symbol);});
   $('sort-score').textContent='Puntuación '+(descending?'↓':'↑');
   const fragment=document.createDocumentFragment();
   for(const row of rows){
-    const tr=element('tr',row.symbol===selected?'selected':'');tr.tabIndex=0;tr.setAttribute('aria-label',`${row.symbol}, ${labels[row.decision]||'sin datos'}, puntuación ${row.score??'no disponible'}`);tr.setAttribute('aria-selected',String(row.symbol===selected));
+    const calculated=row.score!==null&&row.score_calculated!==false;
+    const tr=element('tr',row.symbol===selected?'selected':'');tr.tabIndex=0;tr.setAttribute('aria-label',`${row.symbol}, ${labels[row.decision]||'sin datos'}, puntuación ${calculated?row.score:'no calculada'}`);tr.setAttribute('aria-selected',String(row.symbol===selected));
     const nameCell=element('td'),ticker=element('div','ticker-cell');ticker.append(element('span','ticker-icon',row.symbol.slice(0,2)));
     const label=element('div');label.append(element('div','ticker-label',row.symbol),element('div','ticker-name',names[row.symbol]||'Acción o ETF'));ticker.append(label);nameCell.append(ticker);
-    const scoreCell=element('td'),score=element('div','score-cell',row.score===null?'—':row.score.toFixed(2));
-    if(row.score!==null){const meter=element('meter','score-meter');meter.min=0;meter.max=100;meter.value=row.score;meter.setAttribute('aria-label',`Puntuación ${row.score}`);score.append(meter);}scoreCell.append(score);
+    const scoreCell=element('td'),score=element('div','score-cell',calculated?row.score.toFixed(2):'—');
+    if(calculated){const meter=element('meter','score-meter');meter.min=0;meter.max=100;meter.value=row.score;meter.setAttribute('aria-label',`Puntuación ${row.score}`);score.append(meter);}scoreCell.append(score);
     const decision=element('td');decision.append(decisionBadge(row.decision));
     const reason=element('td','reason-col');const text=element('div','reason-text',mainReason(row));text.title=row.reasons.join('; ');reason.append(text);
     tr.append(nameCell,scoreCell,decision,reason);
@@ -114,7 +115,7 @@ function renderDetail(){
   const badge=decisionBadge(row?.decision);badge.id='selected-decision';$('selected-decision').replaceWith(badge);
   $('selected-price').textContent=money(row?.metrics?.ask);$('selected-source').textContent=state.origin==='simulation'?'SIMULADO':state.source||'Sin datos';
   $('price-label').textContent=state.origin==='simulation'?'Ask simulado':'Ask en la observación';
-  $('selected-score').textContent=row?row.score.toFixed(2)+' / 100':'—';
+  $('selected-score').textContent=row&&row.score_calculated!==false?row.score.toFixed(2)+' / 100':'—';
   const list=[];
   for(const reason of row?.reasons||['No hay una observación verificada para este activo.']){
     const fail=reason.includes('no cumple')||reason.includes('inferior')||reason.includes('antigua');

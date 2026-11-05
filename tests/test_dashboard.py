@@ -5,6 +5,7 @@ import json
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -239,6 +240,30 @@ class DashboardTests(unittest.TestCase):
             text=(root/name).read_text(encoding='utf-8')
             self.assertNotIn('APCA-API',text);self.assertNotIn('paper-api.alpaca',text)
             self.assertNotIn('cdn.',text);self.assertNotIn('localStorage',text)
+
+    def test_uncomputed_score_stays_distinct_from_a_real_zero(self):
+        raw=dict(at=NOW.isoformat(),ranking=copy.deepcopy(self.data['analysis']['ranking']))
+        raw['ranking'][0].update(score=0,metrics={},reasons=['Cotización antigua o futura'])
+        raw['ranking'][1]['score']=0
+        clean=clean_analysis(raw,self.settings.universe)
+        self.assertFalse(clean['ranking'][0]['score_calculated'])
+        self.assertTrue(clean['ranking'][1]['score_calculated'])
+
+    def test_cli_configure_auth_creates_only_local_hash(self):
+        from dashboard.__main__ import main
+        path=self.root/'cli-auth.local.json'
+        with patch('dashboard.__main__.getpass.getpass',side_effect=[PASSWORD,PASSWORD]):
+            self.assertEqual(main(['configure-auth','--auth-file',str(path)]),0)
+        self.assertNotIn(PASSWORD,path.read_text())
+        self.assertIsNotNone(Auth(path).login(PASSWORD,'client'))
+
+    def test_live_source_does_not_read_credentials_until_refresh(self):
+        from dashboard.sources import LiveSource
+        source=LiveSource(self.root/'absent-paper.local.json',self.settings,self.root)
+        service=self.service(source)
+        self.assertFalse(service.state()['refresh']['enabled'])
+        self.assertFalse(service.refresh_once())
+        self.assertFalse((self.root/'absent-paper.local.json').exists())
 
 
 class FinanceFake:

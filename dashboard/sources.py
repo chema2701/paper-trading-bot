@@ -44,7 +44,8 @@ def clean_analysis(raw, universe):
         if any(not math.isfinite(v) for v in metrics.values()):
             raise PaperError('Métricas no finitas')
         reasons = [str(r)[:400] for r in row['reasons'][:12]]
-        rows.append(dict(symbol=row['symbol'], score=score, decision=row['decision'], reasons=reasons,
+        rows.append(dict(symbol=row['symbol'], score=score, score_calculated=bool(metrics),
+                         decision=row['decision'], reasons=reasons,
                          metrics=metrics, quote_timestamp=row.get('quote_timestamp'),
                          bar_date=row.get('bar_date'), evaluated_at=row.get('observed_at')))
     if {r['symbol'] for r in rows} != set(universe):
