@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "environment": "paper",
+  "reviewed": false,
+  "feed": "iex",
+  "interval": 120,
+  "quote_max_age": 60,
+  "requests_per_minute": 150,
+  "protection": "native_bracket",
+  "universe": ["SPY", "QQQ", "DIA", "IWM", "VTI", "VOO", "IVV", "RSP", "XLK", "XLF", "XLE", "XLV", "XLI", "XLP", "XLY", "XLU", "XLB", "XLRE", "XLC", "TLT", "IEF", "SHY", "BND", "GLD", "IAU", "SLV", "USO", "AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "BRK.B", "JPM", "V", "MA", "UNH", "JNJ", "PG", "HD", "COST", "WMT", "KO", "PEP"],
+  "rules": {
+    "version": "trend-momentum-v1", "fast": 50, "slow": 200, "momentum": 20,
+    "min_momentum": 0.01, "max_volatility": 0.45, "min_dollar_volume": 500000,
+    "min_price": 5, "max_spread_bps": 30, "min_score": 60
+  },
+  "limits": {
+    "total_capital": null, "per_trade": null, "max_positions": null,
+    "max_exposure": null, "daily_loss": null, "stop_loss": null, "take_profit": null
+  }
+}
