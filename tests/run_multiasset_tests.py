@@ -10,7 +10,7 @@ sys.path[:0] = [str(worktree), str(worktree / 'tests')]
 from test_isolation import instalar_aislamiento
 instalar_aislamiento(worktree, test_root)
 suite = (unittest.defaultTestLoader.loadTestsFromNames(sys.argv[3:]) if len(sys.argv) > 3 else
-         unittest.defaultTestLoader.discover(str(worktree / 'tests'), pattern='test_multiasset.py'))
+         unittest.defaultTestLoader.discover(str(worktree / 'tests'), pattern='test_multiasset*.py'))
 result = unittest.TextTestRunner(verbosity=2, stream=sys.stdout).run(suite)
 assert 'main' not in sys.modules
 print(f'RESULTADO: tests={result.testsRun}, fallos={len(result.failures)}, errores={len(result.errors)}; red bloqueada')

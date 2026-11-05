@@ -6,8 +6,9 @@ a future API, without opening any server or remote access.
 """
 import json
 import threading
+import time
 import uuid
-from contextlib import closing
+from contextlib import closing, nullcontext
 from datetime import datetime, timezone
 from decimal import Decimal, ROUND_DOWN, ROUND_UP
 
@@ -15,7 +16,9 @@ from broker.alpaca_paper import APIError, PaperError, UncertainResponse, number
 from execution.accounting_lock import contexto_datos, BloqueoOcupadoError
 from execution.alpaca_ledger import TERMINAL
 from multiasset.ledger import Ledger, identity, stamp
+from multiasset.evidence import PendingEvidence, ReadDeadline, SnapshotMismatch
 from multiasset.provider import instant, eastern_day
+from multiasset.settings import encoded
 from multiasset.strategy import rank, quote_info
 
 ACTIVE_PROTECTION = {'new', 'accepted', 'partially_filled'}
@@ -23,14 +26,30 @@ _owners = set()
 _owners_guard = threading.Lock()
 
 
-def analyze(provider, settings, at=None):
-    at = at or datetime.now(timezone.utc)
+def analyze(provider, settings, at=None, clock=None):
+    """`at` labels the start only; freshness always uses the evaluation clock."""
+    clock = clock or (lambda: datetime.now(timezone.utc))
+    started = at if at is not None else clock()
     provider.account()  # Fail closed on wrong account, even for analysis.
-    market = provider.market(at)
+    market = provider.market(clock=clock)
     assets = provider.assets()
     bars, quotes = provider.data(list(settings.universe), market)
-    ranking = rank(settings, assets, bars, quotes, market, at)
-    return dict(at=at.isoformat(), market=market, ranking=ranking,
+    received = clock()
+    # Refresh after all downloads: distinguish elapsed download time from clock skew.
+    remote_clock = provider.clock()
+    evaluated = clock()
+    observed = instant(remote_clock['timestamp'])
+    if abs((evaluated - observed).total_seconds()) > 30 or evaluated < received or received < started:
+        raise PaperError('Reloj del proveedor desajustado o reloj local retrocedió durante análisis')
+    if eastern_day(observed) != market['session']:
+        raise PaperError('Cambió la sesión durante descarga; repetir análisis sin órdenes')
+    market = dict(market, clock=remote_clock, clock_received_at=evaluated.isoformat())
+    ranking = rank(settings, assets, bars, quotes, market, clock=clock)
+    finished = clock()
+    if finished < evaluated:
+        raise PaperError('Reloj local retrocedió durante evaluación; repetir análisis sin órdenes')
+    return dict(at=finished.isoformat(), started_at=started.isoformat(), received_at=received.isoformat(),
+                evaluated_at=evaluated.isoformat(), finished_at=finished.isoformat(), market=market, ranking=ranking,
                 configuration=settings.fingerprint, strategy=settings.rules['version'],
                 decision='candidatos' if any(r['decision'] == 'candidato' for r in ranking) else 'no_operar',
                 orders_sent=False, disclaimer='Puntuaciones de reglas comparativas; no garantizan rentabilidad')
@@ -59,14 +78,20 @@ def protection_issues(report):
 
 
 class Engine:
-    def __init__(self, provider, settings, clock=None):
+    def __init__(self, provider, settings, clock=None, monotonic=None,
+                 read_attempts=3, read_timeout=20):
         settings.validate()
+        if type(read_attempts) is not int or not 1 <= read_attempts <= 5 or not 0 < read_timeout <= 30:
+            raise PaperError('Ventana de recuperación GET inválida')
         if (settings.environment == 'synthetic') != (getattr(provider, 'synthetic', False) is True):
             raise PaperError('Entornos sintético y conectado no pueden mezclarse')
         self.provider, self.settings = provider, settings
         self.config = provider.config
         self.book = Ledger(self.config)
         self.clock = clock or (lambda: datetime.now(timezone.utc))
+        self.monotonic = monotonic or time.monotonic
+        self.read_attempts, self.read_timeout = read_attempts, read_timeout
+        self.sync_status = dict(state='unobserved', attempts=0)
         self.session = None
         self.owner_lock = None
         self.entries = False
@@ -152,48 +177,128 @@ class Engine:
                     with _owners_guard:
                         _owners.discard(str(self.book.path))
 
-    def _sync(self):
-        """Canonical REST + unique FILL IDs; events/POST responses never book fills."""
-        self.provider.account()
+    def _capture(self, remaining):
+        """GET only. Capture everything before opening an accounting transaction."""
+        def get(method, *args):
+            if remaining() <= 0:
+                raise ReadDeadline('Se agotó la ventana GET; entradas pausadas')
+            value = method(*args)
+            if remaining() <= 0:
+                raise ReadDeadline('La respuesta excedió la ventana GET; no adoptar observación')
+            return value
+
+        get(self.provider.account)  # Validate key/account before order evidence.
         originals = self.book.orders()
         snapshots = {}
-        try:
-            for row in originals:
-                if row['parent'] is not None:
+        for row in originals:
+            if row['parent'] is not None:
+                continue
+            order = get(self.provider.find, row['client_order_id'])
+            if order is None:
+                if row['status'] == 'prepared' or (row['status'] == 'canceled' and not row['broker_id']):
                     continue
-                order = self.provider.find(row['client_order_id'])
-                if order is None:
-                    # Local abandonment of an unattempted ma intention is also safe.
-                    if row['status'] == 'prepared' or (row['status'] == 'canceled' and not row['broker_id']):
-                        continue
-                    if row['status'] in {'submitting', 'uncertain'}:
-                        raise UncertainResponse('Orden intentada aún no localizada: no reenviar ni crear otra identidad')
-                    raise PaperError('Orden persistida desapareció de Alpaca')
-                self.book.discover_legs(row, order)
-                snapshots[row['client_order_id']] = order
-                for leg in order.get('legs') or []:
-                    snapshots[leg['client_order_id']] = leg
-            rows = self.book.orders()
-            # If the parent endpoint stops nesting closed legs, retrieve by broker ID.
-            for row in rows:
-                if row['parent'] and row['client_order_id'] not in snapshots:
-                    snapshots[row['client_order_id']] = self.provider.order(row['broker_id'])
-            activities = self.provider.activities()
+                if row['status'] in {'submitting', 'uncertain'}:
+                    raise PendingEvidence('Orden intentada aún no localizada: conservar identidad, nunca repetir POST')
+                raise SnapshotMismatch('Orden previamente visible ausente en esta observación')
+            snapshots[row['client_order_id']] = order
+            for leg in order.get('legs') or []:
+                snapshots[leg['client_order_id']] = leg
+        for row in originals:
+            if row['parent'] and row['client_order_id'] not in snapshots:
+                snapshots[row['client_order_id']] = get(self.provider.order, row['broker_id'])
+        return dict(orders=snapshots, activities=get(self.provider.activities), snapshot=get(self.provider.snapshot))
+
+    @staticmethod
+    def _evidence_key(cohort):
+        """Stable financial evidence only; clock/mark-to-market changes are irrelevant."""
+        def fields(row, names):
+            numeric = {'qty', 'filled_qty', 'filled_avg_price', 'price', 'cash'}
+            return [str(number(row[k]).normalize()) if k in numeric and row.get(k) is not None else row.get(k) for k in names]
+        snap = cohort['snapshot']
+        return encoded(dict(
+            orders=sorted((fields(o, ['id', 'client_order_id', 'symbol', 'side', 'status', 'qty', 'filled_qty', 'filled_avg_price'])
+                           for o in cohort['orders'].values()), key=encoded),
+            fills=sorted((fields(f, ['id', 'order_id', 'symbol', 'side', 'qty', 'price', 'transaction_time'])
+                          for f in cohort['activities']), key=encoded),
+            account=fields(snap['account'], ['id', 'cash']),
+            positions=sorted((fields(p, ['symbol', 'qty']) for p in snap['positions']), key=encoded),
+            open_orders=sorted((fields(o, ['id', 'client_order_id', 'symbol', 'status', 'qty', 'filled_qty'])
+                                for o in snap['open_orders']), key=encoded)))
+
+    def _adopt(self, cohort):
+        """Atomic application: any unresolved skew rolls back this ENTIRE cohort."""
+        snapshots, activities = cohort['orders'], cohort['activities']
+        with self.book.observation():
+            for row in self.book.orders():
+                if row['parent'] is None and row['client_order_id'] in snapshots:
+                    self.book.discover_legs(row, snapshots[row['client_order_id']])
             own_ids = {o['id'] for o in snapshots.values()}
             if any(f.get('order_id') not in own_ids for f in activities):
-                raise PaperError('Ejecuciones de órdenes ajenas; no adoptar ni corregir silenciosamente')
-            # Record entries before exits, irrespective of arrival order of broker activity pages.
-            for row in rows:
+                raise SnapshotMismatch('FILL de orden no localizada; confirmar mediante GET, sin adoptar movimiento ajeno')
+            # Entries precede exits; no fill is inferred from account/position deltas.
+            for row in self.book.orders():
                 if row['client_order_id'] in snapshots:
                     order = snapshots[row['client_order_id']]
                     self.book.record(row, order, [f for f in activities if f.get('order_id') == order['id']])
-            snap = self.provider.snapshot()
-            self.book.reconcile(snap)
-            self.last_snapshot = snap
-            return snap
+            self.book.reconcile(cohort['snapshot'])
+
+    def _pause_evidence(self, attempt, reason):
+        self.entries = False
+        self.last_snapshot = None
+        self.sync_status = dict(state='recovering', attempts=attempt, reason=reason)
+        with self.book.tx() as c:
+            c.execute('UPDATE ma_meta SET paused=1')
+        self.book.event('sync_recovering', self.sync_status)
+
+    def _sync(self):
+        """Bounded GET recovery. Never retry POST or clear a persistent block.
+
+        Quantity/average/status skew stays pending, even if the read budget ends.
+        A financial snapshot mismatch is confirmed only by three consecutive,
+        identical complete cohorts whose own order/FILL evidence agrees.
+        Immutable identity/parameter/FILL conflicts remain immediately blocking.
+        """
+        deadline = self.monotonic() + self.read_timeout
+        remaining = lambda: deadline - self.monotonic()
+        previous, confirmations = None, 0
+        self.last_snapshot = None
+        try:
+            for attempt in range(1, self.read_attempts + 1):
+                cohort = None
+                try:
+                    window = getattr(self.provider, 'read_window', lambda _: nullcontext())
+                    with window(remaining):
+                        cohort = self._capture(remaining)
+                    if remaining() <= 0:
+                        raise ReadDeadline('Ventana GET agotada antes de adoptar evidencia')
+                    self._adopt(cohort)
+                except PendingEvidence as error:
+                    self._pause_evidence(attempt, str(error))
+                    if isinstance(error, SnapshotMismatch) and cohort is not None:
+                        key = self._evidence_key(cohort)
+                        confirmations = confirmations + 1 if key == previous else 1
+                        previous = key
+                        if confirmations >= 3:
+                            raise PaperError('Discrepancia financiera confirmada en tres observaciones completas estables')
+                    else:
+                        previous, confirmations = None, 0
+                    if attempt < self.read_attempts and remaining() > 0:
+                        continue
+                    self.sync_status['state'] = 'pending'
+                    raise PendingEvidence('Evidencia aún pendiente tras GET acotados; entradas pausadas, sin bloquear ni reenviar') from None
+                self.last_snapshot = cohort['snapshot']
+                self.sync_status = dict(state='coherent', attempts=attempt, recovered=attempt > 1)
+                if attempt > 1:
+                    self.book.event('sync_recovered', dict(self.sync_status, entries_enabled=False))
+                return self.last_snapshot
         except (UncertainResponse, APIError):
-            raise  # A transport interruption is recoverable by GET; outbox remains durable.
+            if self.sync_status.get('state') != 'pending':
+                self._pause_evidence(attempt, 'Lectura interrumpida; conservar identidades y recuperar por GET')
+                self.sync_status['state'] = 'pending'
+            raise
         except PaperError:
+            self.entries = False
+            self.sync_status = dict(state='blocked', attempts=attempt)
             self.book.block('Evidencia externa incompatible o conciliación fallida; revisar órdenes y FILL')
             raise
 
@@ -290,8 +395,10 @@ class Engine:
         if not self.entries or self._control()['paused'] or not self.session:
             raise PaperError('Nuevas entradas pausadas')
         snap = self._sync()
+        if not self.entries or self._control()['paused']:
+            raise PaperError('Entradas pausadas durante recuperación; no preparar ni enviar otra orden')
         # Recheck the provider calendar immediately before preparing each POST.
-        market = self.provider.market(self.clock())
+        market = self.provider.market(clock=self.clock)
         if market['clock'].get('is_open') is not True or snap['clock'].get('is_open') is not True:
             raise PaperError('Mercado cerrado; no enviar ni encolar órdenes nuevas')
         if market['session'] not in key:
@@ -355,7 +462,7 @@ class Engine:
                 raise PaperError('Motor detenido; iniciar explícitamente')
             try:
                 snap = self._sync()
-                result = analyze(self.provider, self.settings, self.clock())
+                result = analyze(self.provider, self.settings, clock=self.clock)
                 result['execution'] = []
                 self.book.analysis(result)
                 control = self._control()
@@ -404,4 +511,5 @@ class Engine:
                         entries_enabled=running and not bool(self._control()['paused']),
                         pending_limits=self.settings.pending, reviewed=self.settings.reviewed,
                         protection_issues=protection_issues(report), last_error=self.last_error,
+                        synchronization=self.sync_status,
                         notice='Pausar/detener no cancela entradas GTC pendientes ni protecciones, ni liquida posiciones. Stops nativos operan en sesión regular, sin garantizar precio.')

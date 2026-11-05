@@ -1,5 +1,8 @@
 # Motor autónomo multiactivo v1 — Alpaca Paper
 
+Corrección posterior a `46f5c77`: véase
+[recuperación de lecturas y frescura al recibir datos](correccion_46f5c77.md).
+
 Base: `26afbcd74925362a2eba5c3787e750ea63d02fba`. Solo acciones y ETF estadounidenses,
 posiciones largas, USD, sin margen. No hay dashboard, API pública ni acceso remoto.
 No se inicia ningún servicio al importar módulos. No se modifica `main.py`,
@@ -108,6 +111,10 @@ SIP requiere suscripción apropiada. No hay fallback silencioso. Se muestran
 `quote_timestamp`, `age_seconds` y fecha de observación. Cotizaciones de más
 de 60 s o más de 5 s futuras bloquean el activo. Desajuste de reloj >30 s
 bloquea entradas. Se vuelve a consultar cotización/reloj antes de cada envío.
+El análisis usa un reloj inyectable al recibir/evaluar cada activo, después de
+las descargas y esperas de cuota. Registra `started_at`, `received_at`,
+`evaluated_at` y `finished_at`; `at` refleja el fin. El parámetro Python `at`
+solo etiqueta el inicio y no congela la comprobación de frescura.
 
 Descarga en lotes de símbolos, paginación completa y límite compartido de 150
 solicitudes/minuto como máximo entre trading y datos; configurable hacia abajo.
@@ -161,8 +168,13 @@ resultado realizado. Se registran entradas y salidas bracket, parciales y
 ajustes de cantidad de su orden hermana; los precios medios remotos son una
 comprobación, nunca una ejecución inventada. Repetir consultas no duplica FILL.
 El libro se reproduce para detectar alteraciones. Conciliación de efectivo con
-tolerancia USD 0.01, cantidades 1e-9 y órdenes conocidas. Discrepancias o evidencia
-incompatible bloquean persistentemente; no existe desbloqueo automático.
+tolerancia USD 0.01, cantidades 1e-9 y órdenes conocidas. Un desfase entre GET
+pausa las entradas y recupera evidencia con hasta tres observaciones en una
+ventana GET de 20 s. Solo una observación coherente se incorpora, completa,
+en una transacción sin red. Si sigue siendo ambigua permanece pendiente y
+pausada. Discrepancias confirmadas o evidencia incompatible bloquean
+persistentemente; no existe desbloqueo automático. Véanse los criterios
+conservadores y límites de tiempo en `correccion_46f5c77.md`.
 Flujos externos, dividendos, splits, tarifas y órdenes manuales requieren
 conciliación autorizada aparte; esta v1 no inventa ajustes para adoptarlos.
 

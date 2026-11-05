@@ -80,7 +80,7 @@ class FakeProvider:
                     for s, q in self.quantities.items() if q],
                     open_orders=[copy.deepcopy(o) for o in self.orders.values() if o['status'] not in {'filled', 'canceled', 'expired', 'rejected'}] + self.extra_orders)
 
-    def market(self, at):
+    def market(self, at=None, clock=None):
         self.account()
         days = []
         current = date(2025, 10, 1)
@@ -184,6 +184,11 @@ class MultiassetTests(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.config = Config(ACCOUNT, root=self.root)
         self.provider = FakeProvider(self.config)
+        # The analysis clock is now sampled after GETs, including CLI tests.
+        time_patch = patch('multiasset.engine.datetime')
+        self.analysis_datetime = time_patch.start()
+        self.analysis_datetime.now.side_effect = lambda _: self.provider.now
+        self.addCleanup(time_patch.stop)
         self.engines = []
         old = PaperLedger(self.config)
         with contexto_datos(old.path.parent):

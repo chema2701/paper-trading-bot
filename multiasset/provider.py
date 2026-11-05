@@ -6,10 +6,12 @@ import ssl
 import threading
 import time
 from collections import deque
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode, urlsplit
 
 from broker.alpaca_paper import APIError, PaperError, UncertainResponse, number
+from multiasset.evidence import ReadDeadline
 
 UTC = timezone.utc
 
@@ -42,9 +44,12 @@ class Throttle:
         self.calls, self.lock = deque(), threading.Lock()
         self.blocked_until = 0
 
-    def acquire(self):
+    def acquire(self, remaining=None):
         with self.lock:
             while True:
+                budget = remaining() if remaining is not None else None
+                if budget is not None and budget <= 0:
+                    raise ReadDeadline('Ventana GET agotada durante espera de cuota')
                 now = self.clock()
                 while self.calls and now - self.calls[0] >= 60:
                     self.calls.popleft()
@@ -54,7 +59,7 @@ class Throttle:
                 if delay <= 0:
                     self.calls.append(now)
                     return
-                self.sleep(min(delay + 0.01, 1))
+                self.sleep(min(delay + 0.01, 1, budget) if budget is not None else min(delay + 0.01, 1))
 
     def cooldown(self, seconds):
         with self.lock:
@@ -89,7 +94,7 @@ class Transport:
         self.config = config
         self.gate = Throttle(settings.requests_per_minute)
 
-    def request(self, service, method, path, payload=None, guard=None):
+    def request(self, service, method, path, payload=None, guard=None, remaining=None):
         parsed = urlsplit(path)
         if parsed.scheme or parsed.netloc or parsed.fragment or '\\' in path or '..' in path:
             raise PaperError('Ruta rechazada')
@@ -104,11 +109,16 @@ class Transport:
             valid = True
         if not valid:
             raise PaperError('Operación fuera del motor paper')
-        self.gate.acquire()
+        if remaining is not None and method != 'GET':
+            raise PaperError('La ventana de recuperación solo admite GET')
+        self.gate.acquire(remaining=remaining)
+        timeout = 15 if remaining is None else min(15, remaining())
+        if timeout <= 0:
+            raise ReadDeadline('Ventana GET agotada antes de conectar')
         if guard is not None:
             guard()  # Last local gate AFTER rate-limit waits, immediately before network.
         host = 'paper-api.alpaca.markets' if service == 'trade' else 'data.alpaca.markets'
-        connection = http.client.HTTPSConnection(host, timeout=15, context=ssl.create_default_context())
+        connection = http.client.HTTPSConnection(host, timeout=timeout, context=ssl.create_default_context())
         try:
             body = None if payload is None else json.dumps(payload, allow_nan=False).encode()
             connection.request(method, path, body=body, headers={'APCA-API-KEY-ID': self.config.key_id,
@@ -123,6 +133,8 @@ class Transport:
             if not 200 <= response.status < 300:
                 raise APIError(response.status)
             raw = response.read(16 * 1024 * 1024 + 1)
+            if remaining is not None and remaining() <= 0:
+                raise ReadDeadline('Respuesta fuera de la ventana GET; no adoptar evidencia')
             if len(raw) > 16 * 1024 * 1024:
                 raise UncertainResponse('Respuesta demasiado grande; operativa bloqueada')
             try:
@@ -143,9 +155,20 @@ class Provider:
         if settings.environment != 'paper':
             raise PaperError('Provider conectado solo admite configuración paper')
         self.transport = transport or Transport(config, settings)
+        self._remaining = None
+
+    @contextmanager
+    def read_window(self, remaining):
+        previous = self._remaining
+        self._remaining = remaining
+        try:
+            yield
+        finally:
+            self._remaining = previous
 
     def get(self, path, service='trade', **params):
-        return self.transport.request(service, 'GET', path + ('?' + urlencode(params) if params else ''))
+        options = {} if self._remaining is None else dict(remaining=self._remaining)
+        return self.transport.request(service, 'GET', path + ('?' + urlencode(params) if params else ''), **options)
 
     def account(self):
         a = self.get('/v2/account')
@@ -205,18 +228,22 @@ class Provider:
         validate_entry(payload)
         return self.transport.request('trade', 'POST', '/v2/orders', payload, guard=guard)
 
-    def market(self, at):
-        clock = self.clock()
-        observed = instant(clock['timestamp'])
-        if abs((at - observed).total_seconds()) > 30:
+    def market(self, at=None, clock=None):
+        # Explicit `at` remains usable for a single deterministic observation.
+        # Connected callers pass a running clock: receipt follows GET/quota waits.
+        evaluate = clock or ((lambda: at) if at is not None else lambda: datetime.now(UTC))
+        remote_clock = self.clock()
+        received = evaluate()
+        observed = instant(remote_clock['timestamp'])
+        if abs((received - observed).total_seconds()) > 30:
             raise PaperError('Reloj del proveedor desactualizado o reloj local desajustado')
         end = eastern_day(observed)
         calendar = self.get('/v2/calendar', start=(observed - timedelta(days=550)).date().isoformat(), end=end)
         sessions = sorted({r['date'] for r in calendar if r['date'] < end})
-        if not sessions or (clock.get('is_open') is True and not any(r['date'] == end for r in calendar)):
+        if not sessions or (remote_clock.get('is_open') is True and not any(r['date'] == end for r in calendar)):
             raise PaperError('Calendario del proveedor incompleto')
-        return dict(clock=clock, session=end, last_complete=sessions[-1], sessions=sessions,
-                    observed_at=observed.isoformat(), source='Alpaca calendar/clock')
+        return dict(clock=remote_clock, session=end, last_complete=sessions[-1], sessions=sessions,
+                    observed_at=observed.isoformat(), clock_received_at=received.isoformat(), source='Alpaca calendar/clock')
 
     def assets(self):
         rows = self.get('/v2/assets', status='active', asset_class='us_equity')

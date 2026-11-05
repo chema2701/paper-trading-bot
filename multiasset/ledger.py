@@ -18,6 +18,7 @@ from execution.accounting_lock import exigir_ciclo, contexto_datos
 from execution.alpaca_ledger import APP_ID, BROKER_STATUSES, TERMINAL
 from multiasset.settings import encoded
 from multiasset.provider import instant
+from multiasset.evidence import PendingEvidence, SnapshotMismatch
 
 SUPPORTED_STATUSES = BROKER_STATUSES | {'held'}
 
@@ -134,6 +135,7 @@ def migrate_copy(source, config):
 class Ledger:
     def __init__(self, config):
         self.config, self.path = config, database(config)
+        self._observation = None
 
     def connect(self):
         exigir_ciclo(self.path.parent)
@@ -165,6 +167,10 @@ class Ledger:
 
     @contextmanager
     def tx(self):
+        if self._observation is not None:
+            exigir_ciclo(self.path.parent)
+            yield self._observation
+            return
         with closing(self.connect()) as c:
             c.execute('BEGIN IMMEDIATE')
             try:
@@ -173,6 +179,31 @@ class Ledger:
             except BaseException:
                 c.rollback()
                 raise
+
+    @contextmanager
+    def observation(self):
+        """One already-collected GET cohort, committed together or rolled back.
+
+        No network is allowed inside this context. In particular, a late/stale
+        account snapshot cannot leave half an observation in the ledger.
+        """
+        if self._observation is not None:
+            raise PaperError('Observación contable ya abierta')
+        with self.tx() as c:
+            self._observation = c
+            try:
+                yield
+            finally:
+                self._observation = None
+
+    @contextmanager
+    def read(self):
+        if self._observation is not None:
+            exigir_ciclo(self.path.parent)
+            yield self._observation
+        else:
+            with closing(self.connect()) as c:
+                yield c
 
     def state(self, c):
         initial = c.execute('SELECT initial_cash FROM binding').fetchone()[0]
@@ -201,12 +232,12 @@ class Ledger:
         self.event('blocked', dict(reason=reason))
 
     def ready(self):
-        with closing(self.connect()) as c:
+        with self.read() as c:
             if c.execute('SELECT blocked FROM binding').fetchone()[0]:
                 raise PaperError('Libro bloqueado persistentemente; revisar eventos y conciliación')
 
     def orders(self):
-        with closing(self.connect()) as c:
+        with self.read() as c:
             return [dict(r) for r in c.execute('SELECT * FROM ma_orders ORDER BY rowid')]
 
     def stage(self, key, payload):
@@ -271,8 +302,10 @@ class Ledger:
                     old_req = json.loads(old['request'])
                     if (old['parent'] != row['client_order_id'] or old['broker_id'] != leg['id']
                             or {k: v for k, v in old_req.items() if k != 'qty'} != {k: v for k, v in req.items() if k != 'qty'}
-                            or number(req['qty']) > number(old_req['qty'])):
+                            ):
                         raise PaperError('Identidad de protección reutilizada o modificada')
+                    if number(req['qty']) > number(old_req['qty']):
+                        raise PendingEvidence('Cantidad de protección anterior al ajuste ya observado')
                     c.execute('UPDATE ma_orders SET request=? WHERE client_order_id=?', (encoded(req), cid))
                 else:
                     c.execute('INSERT INTO ma_orders(client_order_id,intent_key,symbol,side,request,status,broker_id,parent,updated_at) VALUES(?,?,?,?,?,?,?,?,?)',
@@ -309,20 +342,23 @@ class Ledger:
             fills = list(c.execute('SELECT qty,price FROM ma_fills WHERE client_order_id=?', (row['client_order_id'],)))
             total = sum((number(f['qty']) for f in fills), Decimal(0))
             value = sum((number(f['qty']) * number(f['price']) for f in fills), Decimal(0))
+            if (('qty' in req and total > number(req['qty']))
+                    or ('notional' in req and value > number(req['notional']) + number('.01'))):
+                raise PaperError('FILL confirmados exceden los parámetros persistidos')
             if (total != number(order.get('filled_qty')) or total < number(row['filled_qty'])
                     or (total and abs(value - total * number(order.get('filled_avg_price'))) > number('.01'))
-                    or ('qty' in req and total > number(req['qty']))
-                    or ('notional' in req and value > number(req['notional']) + number('.01'))
                     or (order['status'] == 'filled' and (total <= 0 or ('qty' in req and total != number(req['qty']))))):
-                raise PaperError('FILL y resumen de orden no concuerdan; no inventar ejecuciones')
+                raise PendingEvidence('FILL y resumen de orden aún no concuerdan; recuperar evidencia mediante GET')
             if row['status'] in TERMINAL and order['status'] not in TERMINAL:
-                raise PaperError('Orden terminal reapareció activa; revisar evidencia')
+                raise PendingEvidence('Resumen anterior al estado terminal ya confirmado')
             c.execute('UPDATE ma_orders SET broker_id=?,status=?,filled_qty=?,snapshot=?,updated_at=? WHERE client_order_id=?',
                       (order['id'], order['status'], str(total), encoded({k: order.get(k) for k in ['id', 'status', 'type', 'qty', 'filled_qty', 'limit_price', 'stop_price']}), stamp(), row['client_order_id']))
             cash, positions = self.state(c)
             c.execute('UPDATE binding SET cash=?,qty=?', (str(cash), positions.get('SPY', {}).get('qty', '0')))
 
     def reconcile(self, snapshot):
+        if snapshot['account']['id'] != self.config.account_id:
+            raise PaperError('Snapshot de otra cuenta; no adoptar evidencia')
         with self.tx() as c:
             cash, positions = self.state(c)
             remote = {p['symbol']: number(p['qty']) for p in snapshot['positions']}
@@ -331,10 +367,60 @@ class Ledger:
                   and abs(number(snapshot['account']['cash']) - cash) <= number('.01')
                   and all(abs(remote.get(s, Decimal(0)) - number(positions.get(s, {}).get('qty', '0'))) <= number('.000000001') for s in set(remote) | set(positions))
                   and all(o.get('client_order_id') in own for o in snapshot['open_orders']))
-            c.execute('UPDATE binding SET last_reconciled=?', (stamp(),))
+            if ok:
+                c.execute('UPDATE binding SET last_reconciled=?', (stamp(),))
         if not ok:
-            self.block('Efectivo, posiciones u órdenes ajenas no concuerdan con el libro')
-            raise PaperError('Conciliación falló; no se corrigen saldos ni órdenes')
+            if self._may_be_temporal(snapshot):
+                raise PendingEvidence('Snapshot compatible con un desfase de FILL conocidos o pendientes; continuar solo mediante GET')
+            raise SnapshotMismatch('Efectivo, posiciones u órdenes ajenas requieren otra observación coherente')
+
+    def _may_be_temporal(self, snapshot):
+        """Classify possible lag only. Never book any hypothetical movement.
+
+        Repeated stale snapshots are not proof of a real discrepancy if their
+        components match known fill boundaries or an order can still execute.
+        Mixed account/positions endpoints may each lag by a different fill.
+        """
+        with self.read() as c:
+            rows = list(c.execute('SELECT * FROM ma_orders'))
+            own = {r['client_order_id'] for r in rows}
+            if any(o.get('client_order_id') not in own for o in snapshot['open_orders']):
+                return False
+            fills = list(c.execute('SELECT * FROM ma_fills'))
+            fills.sort(key=lambda f: (instant(f['transaction_time']), f['side'] != 'buy', f['id']))
+            cash = number(c.execute('SELECT initial_cash FROM binding').fetchone()[0])
+            cash_states, quantities, qty_states = [cash], {}, {}
+            for f in fills:
+                s, q, p = f['symbol'], number(f['qty']), number(f['price'])
+                sign = 1 if f['side'] == 'buy' else -1
+                cash -= sign*q*p
+                quantities[s] = quantities.get(s, Decimal(0)) + sign*q
+                cash_states.append(cash)
+                qty_states.setdefault(s, {Decimal(0)}).add(quantities[s])
+            remote_cash = number(snapshot['account']['cash'])
+            remote = {p['symbol']: number(p['qty']) for p in snapshot['positions']}
+            symbols = set(remote) | set(qty_states)
+            if (any(abs(remote_cash-v) <= number('.01') for v in cash_states)
+                    and all(remote.get(s, Decimal(0)) in qty_states.get(s, {Decimal(0)}) for s in symbols)):
+                return True
+            active = [r for r in rows if r['status'] not in TERMINAL and r['status'] != 'prepared']
+            changes = {s: remote.get(s, Decimal(0))-quantities.get(s, Decimal(0)) for s in symbols}
+            for symbol, delta in changes.items():
+                if not delta:
+                    continue
+                side = 'buy' if delta > 0 else 'sell'
+                capacity = Decimal(0)
+                for row in active:
+                    if row['symbol'] == symbol and row['side'] == side:
+                        req = json.loads(row['request'])
+                        if 'qty' not in req:  # A legacy notional entry also needs canonical GETs.
+                            return True
+                        capacity += max(Decimal(0), number(req['qty'])-number(row['filled_qty']))
+                if abs(delta) > capacity:
+                    return False
+            if any(changes.values()):
+                return True
+            return any((r['side'] == 'buy' and remote_cash < cash) or (r['side'] == 'sell' and remote_cash > cash) for r in active)
 
     def analysis(self, payload):
         with self.tx() as c:

@@ -20,11 +20,12 @@ def quote_info(quote, at, max_age):
                 spread_bps=float((ask - bid) / ((ask + bid) / 2) * 10000), timestamp=quote['t'])
 
 
-def rank(settings, assets, bars, quotes, market, at=None):
-    at = at or datetime.now(timezone.utc)
+def rank(settings, assets, bars, quotes, market, at=None, clock=None):
+    clock = clock or ((lambda: at) if at is not None else lambda: datetime.now(timezone.utc))
     rules = settings.rules
     rows = []
     for symbol in settings.universe:
+        at = clock()
         row = dict(symbol=symbol, decision='esperar', score=0, reasons=[], metrics={},
                    source='Alpaca/' + settings.feed, observed_at=at.isoformat(),
                    bar_date=None, bar_age_seconds=None, quote_timestamp=None, age_seconds=None,
@@ -49,6 +50,8 @@ def rank(settings, assets, bars, quotes, market, at=None):
             if any(c <= 0 or not math.isfinite(c) for c in closes) or any(v < 0 or not math.isfinite(v) for v in volumes):
                 raise PaperError('Precios/volúmenes inválidos')
             row['bar_date'] = dates[-1]
+            at = clock()  # Actual quote evaluation, after parsing the daily history.
+            row['observed_at'] = at.isoformat()
             row['bar_age_seconds'] = round((at - instant(observations[-1]['t'])).total_seconds(), 2)
             info = quote_info(quotes.get(symbol), at, settings.quote_max_age)
             row.update(quote_timestamp=info['timestamp'], age_seconds=info['age_seconds'])
