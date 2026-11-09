@@ -1,6 +1,6 @@
 # Investigación probabilística de un minuto, versión 1
 
-Resultados reales y l?mites: [RESULTADOS.md](RESULTADOS.md). La pol?tica validada qued? en no operar; no se conect? al ejecutor.
+Resultados reales y límites: [RESULTADOS.md](RESULTADOS.md). La política validada quedó en no operar; no se conectó al ejecutor.
 
 Esta copia permanente contiene un experimento offline independiente. El motor operativo,
 el dashboard activo, la cuenta, las posiciones y las tareas no se conectan a este paquete.
@@ -191,9 +191,9 @@ Una probabilidad puntual no expresa por sí sola incertidumbre estadística comp
 - `research/RESULTADOS.md`: interpretación de los resultados reales y límites.
 - `research/reports/`: recibo de datos, referencias educativas, pruebas y preservación.
 
-`research/.gitattributes` conserva los bytes exactos de esta entrega, incluidos sus saltos de l?nea:
-los hashes originales del modelo, fuente y metadatos no se reescribieron despu?s de abrir TE.
-La recuperaci?n se verifica cargando el artefacto desde otro checkout con autocrlf activado.
+`research/.gitattributes` conserva los bytes exactos de esta entrega, incluidos sus saltos de línea:
+los hashes originales del modelo, fuente y metadatos no se reescribieron después de abrir TE.
+La recuperación se verifica cargando el artefacto desde otro checkout con autocrlf activado.
 
 Los modelos joblib se cargan solo desde artefactos locales de confianza, con versión de
 paquetes, fuente y hash coincidentes. Un hash detecta cambios accidentales; no sustituye
@@ -225,16 +225,51 @@ una firma de autenticidad ni autoriza a cargar pickles desconocidos.
 6. Solo una revisión y autorización concreta posterior permitiría una sesión paper con órdenes.
    Este paquete no contiene esa conexión ni una ruta de activación.
 
-## Inferencia r?pida con un d?a de datos aut?nticos
+## Inferencia rápida con un día de datos auténticos
 
-Tambi?n se dej? una descarga aut?ntica peque?a en `research/data/alpaca-iex-prediction-day`.
-Solo se usa para comprobar inferencia al mismo corte hist?rico; no es un nuevo test ni modifica el entrenamiento.
+También se dejó una descarga auténtica pequeña en `research/data/alpaca-iex-prediction-day`.
+Solo se usa para comprobar inferencia al mismo corte histórico; no es un nuevo test ni modifica el entrenamiento.
 
 ```powershell
 & $ResearchPython -B -m research.predictive predict --data research/data/alpaca-iex-prediction-day --run $Run --asof '2026-11-06T15:31:01Z' --output research/predictions/one-day-reproduction.csv
-# Descarga equivalente a una carpeta nueva usando la configuraci?n del d?a:
+# Descarga equivalente a una carpeta nueva usando la configuración del día:
 & $ResearchPython -B -m research.predictive --config research/config.prediction-window.json download --credentials-file $PaperConfig --data research/data/prediction-day-redownload
 ```
 
-El hist?rico final del proveedor puede incluir correcciones tard?as. La disponibilidad a +1 segundo
-es un supuesto que deber? medirse en observaci?n conectada antes de usar pron?sticos en vivo.
+El histórico final del proveedor puede incluir correcciones tardías. La disponibilidad a +1 segundo
+es un supuesto que deberá medirse en observación conectada antes de usar pronósticos en vivo.
+
+## Cierre y restauración de la entrega completa (2026-11-09)
+
+La evidencia guardada confirma 282 pruebas de software aprobadas, una evaluación
+predictiva de 135662 ejemplos en 24 sesiones y cero operaciones. Cero operaciones no
+demuestra rentabilidad. La restauración previa reprodujo 26 probabilidades sin reentrenar.
+Este cierre solo corrige documentación y verifica archivos; no repite entrenamiento,
+evaluación financiera ni selección de parámetros.
+
+El respaldo actualizado se conserva junto con el anterior research-complete.bundle
+(commit 8e039c1). Para restaurar la entrega completa, usar un destino NUEVO:
+
+~~~powershell
+$ResearchHome = 'C:\Users\jmns2\Documents\Codex\2026-11-08\trading-bot-predictive-research-v1'
+$FinalBundle = Join-Path $ResearchHome 'respaldo\research-final-20261109.bundle'
+git -C (Join-Path $ResearchHome 'repositorio') bundle verify $FinalBundle
+git clone --branch research/minute-probability-v1 $FinalBundle (Join-Path $ResearchHome 'recuperacion-nueva')
+Set-Location -LiteralPath (Join-Path $ResearchHome 'recuperacion-nueva')
+$ResearchPython = Join-Path $ResearchHome '.venv-research\Scripts\python.exe'
+$Data = Join-Path $ResearchHome 'repositorio\research\data\alpaca-iex-v1'
+$PredictionData = Join-Path $ResearchHome 'repositorio\research\data\alpaca-iex-prediction-day'
+$Run = 'research/experiments/v1-iex-20261108'
+& $ResearchPython -B -m research.predictive predict --data $PredictionData --run $Run --asof '2026-11-06T15:31:01Z' --output research/predictions/restored-asof.csv
+~~~
+
+Las barras originales y los CSV grandes de evaluación están excluidos del bundle por
+tamaño y se conservan en la copia permanente con sus hashes. Para reproducción exacta,
+usar ese $Data; una nueva descarga podría incluir revisiones del proveedor. Los CSV
+completos de predicciones, eventos y patrimonio permanecen bajo
+research/experiments/v1-iex-20261108/evaluation/ de la copia permanente.
+El bundle Git sí contiene código, modelos, escaladores, calibradores, parámetros,
+contrato, informes, versiones y hashes. No incluye credenciales ni el entorno virtual;
+las versiones fijadas permiten crear un entorno de investigación separado si fuera necesario.
+Repetir entrenamiento o evaluación con estos datos reproduce un experimento ya consultado:
+no crea un nuevo test independiente ni permite elegir parámetros con TE.
