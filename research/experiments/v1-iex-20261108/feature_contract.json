@@ -1,0 +1,62 @@
+{
+  "adjustment": "raw",
+  "available_time": "signal_time + 1 second",
+  "bar_minutes": 1,
+  "costs": {
+    "fee_bps_per_side": 0.5,
+    "slippage_bps_per_side": 2.0,
+    "spread_bps": 8.0
+  },
+  "dtype": "float64",
+  "entry_time": "signal_time + 1 minute",
+  "feed": "iex",
+  "forecast_end": "signal_time + 5 minutes",
+  "formulas": {
+    "log_dollar_volume": "log1p(close*volume) for current closed bar",
+    "log_trades": "log1p(trade_count)",
+    "range_20": "mean((high-low)/close) over last 20 bars; not quoted spread",
+    "relative_return_5": "return_5 - spy_return_5",
+    "relative_volume_20": "volume / mean(last 20 volumes)",
+    "return_1": "log(close[t]/close[t-1])",
+    "return_20": "log(close[t]/close[t-20])",
+    "return_5": "log(close[t]/close[t-5])",
+    "sma_distance_20": "close / mean(last 20 closes) - 1",
+    "spy_return_1": "SPY return_1 at identical timestamp",
+    "spy_return_5": "SPY return_5 at identical timestamp",
+    "spy_volatility_20": "SPY volatility_20 at identical timestamp",
+    "time_cos": "cos(2*pi*minute_from_session_open/390)",
+    "time_sin": "sin(2*pi*minute_from_session_open/390)",
+    "volatility_20": "sample std(ddof=1) of last 20 one-minute log returns"
+  },
+  "holding_minutes": 4,
+  "horizon_minutes": 5,
+  "names": [
+    "return_1",
+    "return_5",
+    "return_20",
+    "volatility_20",
+    "range_20",
+    "sma_distance_20",
+    "log_dollar_volume",
+    "relative_volume_20",
+    "log_trades",
+    "spy_return_1",
+    "spy_return_5",
+    "spy_volatility_20",
+    "relative_return_5",
+    "time_sin",
+    "time_cos"
+  ],
+  "net_positive": "net executable return open[t+6]/open[t+2] after configured round-trip costs > 0",
+  "reference": "SPY",
+  "sha256": "afbec61281f34018a8fa2db681d3740fd226d1dd74f038386fff4fa0e6d167d9",
+  "signal_time": "bar_start + 1 minute (closed bar)",
+  "source_timestamp": "bar_start_UTC",
+  "target_observed_time": "forecast_end + 1 minute",
+  "tradable_exclusions": [
+    "SPY"
+  ],
+  "up_5m": "close[t+5] > close[t]; zero return is class 0",
+  "version": "minute-probability-v1",
+  "warmup": "21 consecutive regular-session bars for asset and SPY; reset at gaps/session boundaries"
+}

@@ -1,0 +1,383 @@
+{
+  "adjustment": "raw",
+  "coverage": [
+    {
+      "bars": 68218,
+      "coverage": 0.9995311355311355,
+      "expected_minutes": 68250,
+      "missing_minutes": 32,
+      "sessions": 175,
+      "symbol": "SPY"
+    },
+    {
+      "bars": 67482,
+      "coverage": 0.9887472527472527,
+      "expected_minutes": 68250,
+      "missing_minutes": 768,
+      "sessions": 175,
+      "symbol": "QQQ"
+    },
+    {
+      "bars": 42570,
+      "coverage": 0.6237362637362638,
+      "expected_minutes": 68250,
+      "missing_minutes": 25680,
+      "sessions": 175,
+      "symbol": "DIA"
+    },
+    {
+      "bars": 67643,
+      "coverage": 0.9911062271062271,
+      "expected_minutes": 68250,
+      "missing_minutes": 607,
+      "sessions": 175,
+      "symbol": "IWM"
+    },
+    {
+      "bars": 39981,
+      "coverage": 0.5858021978021978,
+      "expected_minutes": 68250,
+      "missing_minutes": 28269,
+      "sessions": 175,
+      "symbol": "VTI"
+    },
+    {
+      "bars": 36792,
+      "coverage": 0.5390769230769231,
+      "expected_minutes": 68250,
+      "missing_minutes": 31458,
+      "sessions": 175,
+      "symbol": "VOO"
+    },
+    {
+      "bars": 34999,
+      "coverage": 0.5128058608058608,
+      "expected_minutes": 68250,
+      "missing_minutes": 33251,
+      "sessions": 175,
+      "symbol": "IVV"
+    },
+    {
+      "bars": 58036,
+      "coverage": 0.8503443223443223,
+      "expected_minutes": 68250,
+      "missing_minutes": 10214,
+      "sessions": 175,
+      "symbol": "RSP"
+    },
+    {
+      "bars": 61515,
+      "coverage": 0.9013186813186813,
+      "expected_minutes": 68250,
+      "missing_minutes": 6735,
+      "sessions": 175,
+      "symbol": "XLK"
+    },
+    {
+      "bars": 66842,
+      "coverage": 0.9793699633699634,
+      "expected_minutes": 68250,
+      "missing_minutes": 1408,
+      "sessions": 175,
+      "symbol": "XLF"
+    },
+    {
+      "bars": 67563,
+      "coverage": 0.989934065934066,
+      "expected_minutes": 68250,
+      "missing_minutes": 687,
+      "sessions": 175,
+      "symbol": "XLE"
+    },
+    {
+      "bars": 63836,
+      "coverage": 0.9353260073260073,
+      "expected_minutes": 68250,
+      "missing_minutes": 4414,
+      "sessions": 175,
+      "symbol": "XLV"
+    },
+    {
+      "bars": 62531,
+      "coverage": 0.9162051282051282,
+      "expected_minutes": 68250,
+      "missing_minutes": 5719,
+      "sessions": 175,
+      "symbol": "XLI"
+    },
+    {
+      "bars": 63283,
+      "coverage": 0.9272234432234432,
+      "expected_minutes": 68250,
+      "missing_minutes": 4967,
+      "sessions": 175,
+      "symbol": "XLP"
+    },
+    {
+      "bars": 61402,
+      "coverage": 0.8996630036630037,
+      "expected_minutes": 68250,
+      "missing_minutes": 6848,
+      "sessions": 175,
+      "symbol": "XLY"
+    },
+    {
+      "bars": 64704,
+      "coverage": 0.9480439560439561,
+      "expected_minutes": 68250,
+      "missing_minutes": 3546,
+      "sessions": 175,
+      "symbol": "XLU"
+    },
+    {
+      "bars": 62333,
+      "coverage": 0.9133040293040293,
+      "expected_minutes": 68250,
+      "missing_minutes": 5917,
+      "sessions": 175,
+      "symbol": "XLB"
+    },
+    {
+      "bars": 46488,
+      "coverage": 0.6811428571428572,
+      "expected_minutes": 68250,
+      "missing_minutes": 21762,
+      "sessions": 175,
+      "symbol": "XLRE"
+    },
+    {
+      "bars": 59359,
+      "coverage": 0.8697289377289378,
+      "expected_minutes": 68250,
+      "missing_minutes": 8891,
+      "sessions": 175,
+      "symbol": "XLC"
+    },
+    {
+      "bars": 57886,
+      "coverage": 0.8481465201465201,
+      "expected_minutes": 68250,
+      "missing_minutes": 10364,
+      "sessions": 175,
+      "symbol": "TLT"
+    },
+    {
+      "bars": 35042,
+      "coverage": 0.5134358974358975,
+      "expected_minutes": 68250,
+      "missing_minutes": 33208,
+      "sessions": 175,
+      "symbol": "IEF"
+    },
+    {
+      "bars": 14404,
+      "coverage": 0.21104761904761904,
+      "expected_minutes": 68250,
+      "missing_minutes": 53846,
+      "sessions": 175,
+      "symbol": "SHY"
+    },
+    {
+      "bars": 34340,
+      "coverage": 0.5031501831501831,
+      "expected_minutes": 68250,
+      "missing_minutes": 33910,
+      "sessions": 175,
+      "symbol": "BND"
+    },
+    {
+      "bars": 56213,
+      "coverage": 0.8236336996336996,
+      "expected_minutes": 68250,
+      "missing_minutes": 12037,
+      "sessions": 175,
+      "symbol": "GLD"
+    },
+    {
+      "bars": 40929,
+      "coverage": 0.5996923076923077,
+      "expected_minutes": 68250,
+      "missing_minutes": 27321,
+      "sessions": 175,
+      "symbol": "IAU"
+    },
+    {
+      "bars": 59203,
+      "coverage": 0.8674432234432234,
+      "expected_minutes": 68250,
+      "missing_minutes": 9047,
+      "sessions": 175,
+      "symbol": "SLV"
+    },
+    {
+      "bars": 34902,
+      "coverage": 0.5113846153846154,
+      "expected_minutes": 68250,
+      "missing_minutes": 33348,
+      "sessions": 175,
+      "symbol": "USO"
+    },
+    {
+      "bars": 68173,
+      "coverage": 0.9988717948717949,
+      "expected_minutes": 68250,
+      "missing_minutes": 77,
+      "sessions": 175,
+      "symbol": "AAPL"
+    },
+    {
+      "bars": 68103,
+      "coverage": 0.9978461538461538,
+      "expected_minutes": 68250,
+      "missing_minutes": 147,
+      "sessions": 175,
+      "symbol": "MSFT"
+    },
+    {
+      "bars": 68245,
+      "coverage": 0.99992673992674,
+      "expected_minutes": 68250,
+      "missing_minutes": 5,
+      "sessions": 175,
+      "symbol": "NVDA"
+    },
+    {
+      "bars": 68005,
+      "coverage": 0.9964102564102564,
+      "expected_minutes": 68250,
+      "missing_minutes": 245,
+      "sessions": 175,
+      "symbol": "AMZN"
+    },
+    {
+      "bars": 67855,
+      "coverage": 0.9942124542124542,
+      "expected_minutes": 68250,
+      "missing_minutes": 395,
+      "sessions": 175,
+      "symbol": "GOOGL"
+    },
+    {
+      "bars": 67626,
+      "coverage": 0.9908571428571429,
+      "expected_minutes": 68250,
+      "missing_minutes": 624,
+      "sessions": 175,
+      "symbol": "META"
+    },
+    {
+      "bars": 53749,
+      "coverage": 0.7875311355311355,
+      "expected_minutes": 68250,
+      "missing_minutes": 14501,
+      "sessions": 175,
+      "symbol": "BRK.B"
+    },
+    {
+      "bars": 63945,
+      "coverage": 0.936923076923077,
+      "expected_minutes": 68250,
+      "missing_minutes": 4305,
+      "sessions": 175,
+      "symbol": "JPM"
+    },
+    {
+      "bars": 65430,
+      "coverage": 0.9586813186813187,
+      "expected_minutes": 68250,
+      "missing_minutes": 2820,
+      "sessions": 175,
+      "symbol": "V"
+    },
+    {
+      "bars": 59383,
+      "coverage": 0.870080586080586,
+      "expected_minutes": 68250,
+      "missing_minutes": 8867,
+      "sessions": 175,
+      "symbol": "MA"
+    },
+    {
+      "bars": 62783,
+      "coverage": 0.9198974358974359,
+      "expected_minutes": 68250,
+      "missing_minutes": 5467,
+      "sessions": 175,
+      "symbol": "UNH"
+    },
+    {
+      "bars": 54997,
+      "coverage": 0.8058168498168499,
+      "expected_minutes": 68250,
+      "missing_minutes": 13253,
+      "sessions": 175,
+      "symbol": "JNJ"
+    },
+    {
+      "bars": 59902,
+      "coverage": 0.8776849816849817,
+      "expected_minutes": 68250,
+      "missing_minutes": 8348,
+      "sessions": 175,
+      "symbol": "PG"
+    },
+    {
+      "bars": 60312,
+      "coverage": 0.8836923076923077,
+      "expected_minutes": 68250,
+      "missing_minutes": 7938,
+      "sessions": 175,
+      "symbol": "HD"
+    },
+    {
+      "bars": 43617,
+      "coverage": 0.6390769230769231,
+      "expected_minutes": 68250,
+      "missing_minutes": 24633,
+      "sessions": 175,
+      "symbol": "COST"
+    },
+    {
+      "bars": 67407,
+      "coverage": 0.9876483516483516,
+      "expected_minutes": 68250,
+      "missing_minutes": 843,
+      "sessions": 175,
+      "symbol": "WMT"
+    },
+    {
+      "bars": 67334,
+      "coverage": 0.9865787545787545,
+      "expected_minutes": 68250,
+      "missing_minutes": 916,
+      "sessions": 175,
+      "symbol": "KO"
+    },
+    {
+      "bars": 56165,
+      "coverage": 0.822930402930403,
+      "expected_minutes": 68250,
+      "missing_minutes": 12085,
+      "sessions": 175,
+      "symbol": "PEP"
+    }
+  ],
+  "currency": "USD",
+  "expected_sessions": 175,
+  "feed": "iex",
+  "first_session": "2026-03-02",
+  "gaps_filled": 0,
+  "input_rows": 2571478,
+  "last_session": "2026-11-06",
+  "notes": [
+    "Raw bars; no corporate-action adjustment. Features and trades stay inside each session.",
+    "Calendar XNYS includes holidays, DST and early closes. No forward/backward filling.",
+    "IEX is a single venue when selected. Sparse bars are not consolidated market coverage.",
+    "Current fixed universe is subject to survivorship/selection bias; not point-in-time membership."
+  ],
+  "outside_regular_session": 19951,
+  "regular_positive_rows": 2551527,
+  "source": "Alpaca historical stock bars",
+  "vwap_outside_bar": 0,
+  "zero_volume_or_trades_excluded": 0
+}

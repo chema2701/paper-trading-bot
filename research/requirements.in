@@ -1,0 +1,7 @@
+numpy
+pandas
+scikit-learn
+joblib
+exchange-calendars
+# Read-only educational reference extraction; not required by the predictor itself.
+pypdf

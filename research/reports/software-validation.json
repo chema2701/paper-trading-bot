@@ -1,0 +1,46 @@
+{
+  "checks": [
+    "closed bars",
+    "invalid data and duplicates",
+    "holidays DST early close",
+    "future alignment",
+    "no forward filling",
+    "features causal under future mutations",
+    "global split purge",
+    "train-only scaling",
+    "both classifiers and calibration",
+    "artifact serialization and tamper rejection",
+    "asof prediction and stale rejection",
+    "cash reservations and inherited/pending slots",
+    "SPY exclusion",
+    "delayed fills and delayed loss exit",
+    "cost sensitivity",
+    "realized labels never select entries",
+    "fixed market GET host/method and redacted errors"
+  ],
+  "existing_isolated_tests": 250,
+  "failures": 0,
+  "known_dependency_warning": "pandas Series.values timezone deprecation inside calendar dependency; tests and calendar gates pass",
+  "logs": {
+    "legacy-tests.txt": "122a81b1c4f3ff3a722d99bb2b8f7b96fe41ca1fe00b6d355c444e9b94b38d89",
+    "research-tests.txt": "76c75544a0b155c56b0270feaf7b02d855fd0a29b97a528552eb6d58efa93dea"
+  },
+  "new_research_tests": 32,
+  "operational_imports_in_research": false,
+  "predictive_evidence": false,
+  "software_only": true,
+  "total_passed": 282,
+  "versions": {
+    "device": "CPU",
+    "packages": {
+      "exchange-calendars": "4.13.2",
+      "joblib": "1.6.0",
+      "numpy": "2.5.4",
+      "pandas": "3.1.1",
+      "scikit-learn": "1.9.1",
+      "tzdata": "2026.6"
+    },
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.15"
+  }
+}

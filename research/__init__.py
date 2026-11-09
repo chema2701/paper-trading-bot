@@ -1,0 +1,1 @@
+"""Isolated research; no operational imports or execution adapters."""

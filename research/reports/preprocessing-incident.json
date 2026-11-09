@@ -1,0 +1,10 @@
+{
+  "action": "Stopped only isolated research training before any model/test result; vectorized grouped rolling and restarted.",
+  "equivalence": "mean values identical within numpy allclose; same pandas rolling formula",
+  "grouped_rolling_seconds": 1.2821613,
+  "measurement_rows": 250000,
+  "old_feature_source_sha256": "dbd7f245cb1e1c150890a917d273adade28672a68807cefaa682c8048f401365",
+  "original_seconds": 8.6084812,
+  "reason": "283458 discontinuous segments make Python rolling-transform callbacks slow",
+  "test_opened": false
+}

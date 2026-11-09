@@ -1,0 +1,6 @@
+/data/
+/predictions/
+/test-output/
+/experiments/**/evaluation/*/predictions.csv.gz
+/experiments/**/evaluation/*/equity.csv.gz
+/experiments/**/evaluation/*/events.csv.gz

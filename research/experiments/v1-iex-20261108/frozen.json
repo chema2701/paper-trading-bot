@@ -1,0 +1,3299 @@
+{
+  "bundle_sha256": "9a48f35926db02f190c5acb2df79ac661e00fca008e7ad5b961b238e6d1b8782",
+  "calibration": "regularized Platt logit fit on separate validation_calibrate; prior stays TR prevalence",
+  "champion": "mlp",
+  "config": {
+    "availability_delay_seconds": 1,
+    "bar_minutes": 1,
+    "costs": {
+      "fee_bps_per_side": 0.5,
+      "slippage_bps_per_side": 2.0,
+      "spread_bps": 8.0
+    },
+    "end": "2026-11-07T00:00:00Z",
+    "execution_delay_bars": 1,
+    "feed": "iex",
+    "horizon_minutes": 5,
+    "max_fit_rows": 100000,
+    "min_samples": [
+      20000,
+      3000,
+      2000,
+      2000,
+      4000
+    ],
+    "min_sessions": [
+      60,
+      15,
+      10,
+      10,
+      20
+    ],
+    "min_tradable_symbols": 3,
+    "notes": "Research-only cash is hypothetical, not the operational account. Spread and execution costs are assumptions, not observed quotes. SPY is never a new purchase.",
+    "seed": 20261108,
+    "simulation": {
+      "daily_loss_enabled": false,
+      "entry_usd": 10.0,
+      "existing_position_slots": 0,
+      "initial_cash_usd": 1000.0,
+      "max_positions": 10,
+      "stop_fraction": 0.02
+    },
+    "split_fractions": [
+      0.55,
+      0.12,
+      0.1,
+      0.1,
+      0.13
+    ],
+    "start": "2026-03-02T00:00:00Z",
+    "thresholds": [
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      1.01
+    ],
+    "training_min_spy_coverage": 0.9,
+    "training_min_symbol_coverage": 0.8,
+    "training_min_symbol_samples": 3000,
+    "universe": [
+      "SPY",
+      "QQQ",
+      "DIA",
+      "IWM",
+      "VTI",
+      "VOO",
+      "IVV",
+      "RSP",
+      "XLK",
+      "XLF",
+      "XLE",
+      "XLV",
+      "XLI",
+      "XLP",
+      "XLY",
+      "XLU",
+      "XLB",
+      "XLRE",
+      "XLC",
+      "TLT",
+      "IEF",
+      "SHY",
+      "BND",
+      "GLD",
+      "IAU",
+      "SLV",
+      "USO",
+      "AAPL",
+      "MSFT",
+      "NVDA",
+      "AMZN",
+      "GOOGL",
+      "META",
+      "BRK.B",
+      "JPM",
+      "V",
+      "MA",
+      "UNH",
+      "JNJ",
+      "PG",
+      "HD",
+      "COST",
+      "WMT",
+      "KO",
+      "PEP"
+    ],
+    "version": "minute-probability-v1"
+  },
+  "costs_are_assumptions": true,
+  "dataset_manifest_sha256": "98da2ab910c9661eb1bf7d1be35cf1d4a42e3ce1422c38746762b905cf2c72c8",
+  "dataset_sha256": "574810e8feea771ccef277d25f87e080c3c276fed18aa074dc2ecb0071a69380",
+  "duration_seconds": 385.3349836999987,
+  "eligible_symbols": [
+    "QQQ",
+    "IWM",
+    "RSP",
+    "XLK",
+    "XLF",
+    "XLE",
+    "XLV",
+    "XLI",
+    "XLP",
+    "XLY",
+    "XLU",
+    "XLB",
+    "XLC",
+    "TLT",
+    "GLD",
+    "SLV",
+    "AAPL",
+    "MSFT",
+    "NVDA",
+    "AMZN",
+    "GOOGL",
+    "META",
+    "JPM",
+    "V",
+    "MA",
+    "UNH",
+    "JNJ",
+    "PG",
+    "HD",
+    "WMT",
+    "KO"
+  ],
+  "experiments": [
+    {
+      "family": "logistic",
+      "folds": [
+        {
+          "fit_last_target": "2026-04-23 20:00:00+00:00",
+          "fit_rows": 100000,
+          "fold": 0,
+          "metrics": {
+            "net_positive": {
+              "accuracy_at_half": 0.8925733773536988,
+              "auc": 0.7233470614612225,
+              "brier": 0.08924290659304798,
+              "ece_10_bins": 0.0173670263323633,
+              "event_frequency": 0.10544933425243987,
+              "log_loss": 0.31064705223873745,
+              "mean_probability": 0.10698774507620082,
+              "reliability": [
+                {
+                  "bin": 0,
+                  "count": 69667,
+                  "observed": 0.05661216931976402,
+                  "predicted": 0.06684076642222295,
+                  "sessions": null
+                },
+                {
+                  "bin": 1,
+                  "count": 31281,
+                  "observed": 0.16131197851731083,
+                  "predicted": 0.13516791989562546,
+                  "sessions": null
+                },
+                {
+                  "bin": 2,
+                  "count": 5778,
+                  "observed": 0.24922118380062305,
+                  "predicted": 0.23974455507402667,
+                  "sessions": null
+                },
+                {
+                  "bin": 3,
+                  "count": 1951,
+                  "observed": 0.3193234238851871,
+                  "predicted": 0.3429562036778353,
+                  "sessions": null
+                },
+                {
+                  "bin": 4,
+                  "count": 787,
+                  "observed": 0.36594663278271916,
+                  "predicted": 0.4430351563451873,
+                  "sessions": null
+                },
+                {
+                  "bin": 5,
+                  "count": 351,
+                  "observed": 0.358974358974359,
+                  "predicted": 0.5478815352530838,
+                  "sessions": null
+                },
+                {
+                  "bin": 6,
+                  "count": 205,
+                  "observed": 0.33658536585365856,
+                  "predicted": 0.6495053432474146,
+                  "sessions": null
+                },
+                {
+                  "bin": 7,
+                  "count": 150,
+                  "observed": 0.4066666666666667,
+                  "predicted": 0.7444703554033231,
+                  "sessions": null
+                },
+                {
+                  "bin": 8,
+                  "count": 63,
+                  "observed": 0.31746031746031744,
+                  "predicted": 0.8387235562809199,
+                  "sessions": null
+                },
+                {
+                  "bin": 9,
+                  "count": 19,
+                  "observed": 0.47368421052631576,
+                  "predicted": 0.9391621745595164,
+                  "sessions": null
+                }
+              ],
+              "samples": 110252
+            },
+            "up_5m": {
+              "accuracy_at_half": 0.5043355222580996,
+              "auc": 0.5069124407221262,
+              "brier": 0.25022688524326,
+              "ece_10_bins": 0.013845578679263813,
+              "event_frequency": 0.5020952000870732,
+              "log_loss": 0.6936025751669115,
+              "mean_probability": 0.4902524678113947,
+              "reliability": [
+                {
+                  "bin": 3,
+                  "count": 2,
+                  "observed": 0.0,
+                  "predicted": 0.3835582633159294,
+                  "sessions": null
+                },
+                {
+                  "bin": 4,
+                  "count": 82765,
+                  "observed": 0.49851990575726457,
+                  "predicted": 0.48141358378577875,
+                  "sessions": null
+                },
+                {
+                  "bin": 5,
+                  "count": 27352,
+                  "observed": 0.5126498976308862,
+                  "predicted": 0.51637291888577,
+                  "sessions": null
+                },
+                {
+                  "bin": 6,
+                  "count": 132,
+                  "observed": 0.5606060606060606,
+                  "predicted": 0.619770582983528,
+                  "sessions": null
+                },
+                {
+                  "bin": 7,
+                  "count": 1,
+                  "observed": 1.0,
+                  "predicted": 0.7109082678681153,
+                  "sessions": null
+                }
+              ],
+              "samples": 110252
+            }
+          },
+          "valid_first_signal": "2026-04-24 13:51:00+00:00",
+          "valid_rows": 110252,
+          "warnings": []
+        },
+        {
+          "fit_last_target": "2026-05-20 20:00:00+00:00",
+          "fit_rows": 100000,
+          "fold": 1,
+          "metrics": {
+            "net_positive": {
+              "accuracy_at_half": 0.8869961572372033,
+              "auc": 0.714447896464443,
+              "brier": 0.09360764015830579,
+              "ece_10_bins": 0.016389897403159107,
+              "event_frequency": 0.1101592001730075,
+              "log_loss": 0.32255913609901876,
+              "mean_probability": 0.11844651035837792,
+              "reliability": [
+                {
+                  "bin": 0,
+                  "count": 68189,
+                  "observed": 0.05558081215445306,
+                  "predicted": 0.06718903145900433,
+                  "sessions": null
+                },
+                {
+                  "bin": 1,
+                  "count": 37369,
+                  "observed": 0.14999063394792475,
+                  "predicted": 0.13695654619007913,
+                  "sessions": null
+                },
+                {
+                  "bin": 2,
+                  "count": 8956,
+                  "observed": 0.23950424296560965,
+                  "predicted": 0.2410818203361906,
+                  "sessions": null
+                },
+                {
+                  "bin": 3,
+                  "count": 3246,
+                  "observed": 0.2914356130622304,
+                  "predicted": 0.34258748975953324,
+                  "sessions": null
+                },
+                {
+                  "bin": 4,
+                  "count": 1428,
+                  "observed": 0.28711484593837533,
+                  "predicted": 0.44154750682238625,
+                  "sessions": null
+                },
+                {
+                  "bin": 5,
+                  "count": 573,
+                  "observed": 0.3525305410122164,
+                  "predicted": 0.54240290366542,
+                  "sessions": null
+                },
+                {
+                  "bin": 6,
+                  "count": 290,
+                  "observed": 0.3103448275862069,
+                  "predicted": 0.6451751316045092,
+                  "sessions": null
+                },
+                {
+                  "bin": 7,
+                  "count": 100,
+                  "observed": 0.34,
+                  "predicted": 0.7434044268447205,
+                  "sessions": null
+                },
+                {
+                  "bin": 8,
+                  "count": 40,
+                  "observed": 0.2,
+                  "predicted": 0.8400594641086471,
+                  "sessions": null
+                },
+                {
+                  "bin": 9,
+                  "count": 35,
+                  "observed": 0.4,
+                  "predicted": 0.9522864561165871,
+                  "sessions": null
+                }
+              ],
+              "samples": 120226
+            },
+            "up_5m": {
+              "accuracy_at_half": 0.5078019729509424,
+              "auc": 0.5093215412536645,
+              "brier": 0.2500068471552304,
+              "ece_10_bins": 0.017463740329468985,
+              "event_frequency": 0.48311513316587096,
+              "log_loss": 0.6931637125150556,
+              "mean_probability": 0.5005788734953399,
+              "reliability": [
+                {
+                  "bin": 3,
+                  "count": 1,
+                  "observed": 0.0,
+                  "predicted": 0.39151028593753134,
+                  "sessions": null
+                },
+                {
+                  "bin": 4,
+                  "count": 67469,
+                  "observed": 0.4780121240866176,
+                  "predicted": 0.4887003300630565,
+                  "sessions": null
+                },
+                {
+                  "bin": 5,
+                  "count": 52666,
+                  "observed": 0.48972771807238064,
+                  "predicted": 0.5155851895854954,
+                  "sessions": null
+                },
+                {
+                  "bin": 6,
+                  "count": 88,
+                  "observed": 0.45454545454545453,
+                  "predicted": 0.6232179618270586,
+                  "sessions": null
+                },
+                {
+                  "bin": 7,
+                  "count": 2,
+                  "observed": 0.0,
+                  "predicted": 0.714395094979984,
+                  "sessions": null
+                }
+              ],
+              "samples": 120226
+            }
+          },
+          "valid_first_signal": "2026-05-21 13:51:00+00:00",
+          "valid_rows": 120226,
+          "warnings": []
+        },
+        {
+          "fit_last_target": "2026-06-17 20:00:00+00:00",
+          "fit_rows": 100000,
+          "fold": 2,
+          "metrics": {
+            "net_positive": {
+              "accuracy_at_half": 0.8825586360816353,
+              "auc": 0.7137135971598441,
+              "brier": 0.09715212389886559,
+              "ece_10_bins": 0.016524944361259085,
+              "event_frequency": 0.11590244374078461,
+              "log_loss": 0.3324134658778627,
+              "mean_probability": 0.11244452237127202,
+              "reliability": [
+                {
+                  "bin": 0,
+                  "count": 72666,
+                  "observed": 0.06147304103707373,
+                  "predicted": 0.06739350000471797,
+                  "sessions": null
+                },
+                {
+                  "bin": 1,
+                  "count": 38886,
+                  "observed": 0.1643522090212416,
+                  "predicted": 0.13608756268582756,
+                  "sessions": null
+                },
+                {
+                  "bin": 2,
+                  "count": 8215,
+                  "observed": 0.25599513085818626,
+                  "predicted": 0.23883534147014945,
+                  "sessions": null
+                },
+                {
+                  "bin": 3,
+                  "count": 2560,
+                  "observed": 0.3125,
+                  "predicted": 0.3415909825704289,
+                  "sessions": null
+                },
+                {
+                  "bin": 4,
+                  "count": 1017,
+                  "observed": 0.32940019665683384,
+                  "predicted": 0.4428619830576836,
+                  "sessions": null
+                },
+                {
+                  "bin": 5,
+                  "count": 388,
+                  "observed": 0.3788659793814433,
+                  "predicted": 0.5424484796356062,
+                  "sessions": null
+                },
+                {
+                  "bin": 6,
+                  "count": 228,
+                  "observed": 0.38596491228070173,
+                  "predicted": 0.6469264886388938,
+                  "sessions": null
+                },
+                {
+                  "bin": 7,
+                  "count": 90,
+                  "observed": 0.26666666666666666,
+                  "predicted": 0.7507682849829883,
+                  "sessions": null
+                },
+                {
+                  "bin": 8,
+                  "count": 53,
+                  "observed": 0.39622641509433965,
+                  "predicted": 0.8508762122494843,
+                  "sessions": null
+                },
+                {
+                  "bin": 9,
+                  "count": 10,
+                  "observed": 0.9,
+                  "predicted": 0.9179254388543022,
+                  "sessions": null
+                }
+              ],
+              "samples": 124113
+            },
+            "up_5m": {
+              "accuracy_at_half": 0.509463150516062,
+              "auc": 0.5091259915263869,
+              "brier": 0.24989560373020886,
+              "ece_10_bins": 0.0022405648960156085,
+              "event_frequency": 0.4920596553141089,
+              "log_loss": 0.6929384312943966,
+              "mean_probability": 0.4939836715854001,
+              "reliability": [
+                {
+                  "bin": 3,
+                  "count": 5,
+                  "observed": 0.4,
+                  "predicted": 0.374853547629714,
+                  "sessions": null
+                },
+                {
+                  "bin": 4,
+                  "count": 90543,
+                  "observed": 0.48807748804435463,
+                  "predicted": 0.4878650804526032,
+                  "sessions": null
+                },
+                {
+                  "bin": 5,
+                  "count": 33543,
+                  "observed": 0.5027576543541127,
+                  "predicted": 0.510428559268495,
+                  "sessions": null
+                },
+                {
+                  "bin": 6,
+                  "count": 21,
+                  "observed": 0.5714285714285714,
+                  "predicted": 0.6254365555164823,
+                  "sessions": null
+                },
+                {
+                  "bin": 7,
+                  "count": 1,
+                  "observed": 1.0,
+                  "predicted": 0.7138531115884578,
+                  "sessions": null
+                }
+              ],
+              "samples": 124113
+            }
+          },
+          "valid_first_signal": "2026-06-18 13:51:00+00:00",
+          "valid_rows": 124113,
+          "warnings": []
+        }
+      ],
+      "mean_expanding_log_loss": 0.5075540621986637,
+      "params": {
+        "C": 0.1
+      }
+    },
+    {
+      "family": "logistic",
+      "folds": [
+        {
+          "fit_last_target": "2026-04-23 20:00:00+00:00",
+          "fit_rows": 100000,
+          "fold": 0,
+          "metrics": {
+            "net_positive": {
+              "accuracy_at_half": 0.8925643072234517,
+              "auc": 0.7233090246430126,
+              "brier": 0.08924386739564542,
+              "ece_10_bins": 0.017308016243718295,
+              "event_frequency": 0.10544933425243987,
+              "log_loss": 0.31064919439978067,
+              "mean_probability": 0.10700317664341098,
+              "reliability": [
+                {
+                  "bin": 0,
+                  "count": 69661,
+                  "observed": 0.05661704540560716,
+                  "predicted": 0.06682953033415016,
+                  "sessions": null
+                },
+                {
+                  "bin": 1,
+                  "count": 31279,
+                  "observed": 0.16116244125451581,
+                  "predicted": 0.13518247595643615,
+                  "sessions": null
+                },
+                {
+                  "bin": 2,
+                  "count": 5782,
+                  "observed": 0.24939467312348668,
+                  "predicted": 0.23973759023730407,
+                  "sessions": null
+                },
+                {
+                  "bin": 3,
+                  "count": 1954,
+                  "observed": 0.3203684749232344,
+                  "predicted": 0.34298507958809965,
+                  "sessions": null
+                },
+                {
+                  "bin": 4,
+                  "count": 787,
+                  "observed": 0.36594663278271916,
+                  "predicted": 0.44309671572114506,
+                  "sessions": null
+                },
+                {
+                  "bin": 5,
+                  "count": 351,
+                  "observed": 0.358974358974359,
+                  "predicted": 0.5478009005875507,
+                  "sessions": null
+                },
+                {
+                  "bin": 6,
+                  "count": 206,
+                  "observed": 0.33495145631067963,
+                  "predicted": 0.6494566591156647,
+                  "sessions": null
+                },
+                {
+                  "bin": 7,
+                  "count": 150,
+                  "observed": 0.4066666666666667,
+                  "predicted": 0.7446470050786486,
+                  "sessions": null
+                },
+                {
+                  "bin": 8,
+                  "count": 63,
+                  "observed": 0.31746031746031744,
+                  "predicted": 0.8388742064415957,
+                  "sessions": null
+                },
+                {
+                  "bin": 9,
+                  "count": 19,
+                  "observed": 0.47368421052631576,
+                  "predicted": 0.9391911604889617,
+                  "sessions": null
+                }
+              ],
+              "samples": 110252
+            },
+            "up_5m": {
+              "accuracy_at_half": 0.5043718027790879,
+              "auc": 0.5069074190402331,
+              "brier": 0.25022725912859384,
+              "ece_10_bins": 0.013813724020000502,
+              "event_frequency": 0.5020952000870732,
+              "log_loss": 0.6936033275162953,
+              "mean_probability": 0.49025095150106995,
+              "reliability": [
+                {
+                  "bin": 3,
+                  "count": 2,
+                  "observed": 0.0,
+                  "predicted": 0.38349772980409175,
+                  "sessions": null
+                },
+                {
+                  "bin": 4,
+                  "count": 82765,
+                  "observed": 0.4984957409533015,
+                  "predicted": 0.48140962520979264,
+                  "sessions": null
+                },
+                {
+                  "bin": 5,
+                  "count": 27352,
+                  "observed": 0.5127230184264405,
+                  "predicted": 0.5163786483256236,
+                  "sessions": null
+                },
+                {
+                  "bin": 6,
+                  "count": 132,
+                  "observed": 0.5606060606060606,
+                  "predicted": 0.6197993811550626,
+                  "sessions": null
+                },
+                {
+                  "bin": 7,
+                  "count": 1,
+                  "observed": 1.0,
+                  "predicted": 0.710971632949666,
+                  "sessions": null
+                }
+              ],
+              "samples": 110252
+            }
+          },
+          "valid_first_signal": "2026-04-24 13:51:00+00:00",
+          "valid_rows": 110252,
+          "warnings": []
+        },
+        {
+          "fit_last_target": "2026-05-20 20:00:00+00:00",
+          "fit_rows": 100000,
+          "fold": 1,
+          "metrics": {
+            "net_positive": {
+              "accuracy_at_half": 0.8869795219004208,
+              "auc": 0.7144309922977754,
+              "brier": 0.09360940424718057,
+              "ece_10_bins": 0.01639531176141284,
+              "event_frequency": 0.1101592001730075,
+              "log_loss": 0.32256254355808167,
+              "mean_probability": 0.11845456346351474,
+              "reliability": [
+                {
+                  "bin": 0,
+                  "count": 68195,
+                  "observed": 0.05556125815675636,
+                  "predicted": 0.06717805819104082,
+                  "sessions": null
+                },
+                {
+                  "bin": 1,
+                  "count": 37363,
+                  "observed": 0.15001472044536038,
+                  "predicted": 0.13698278504318315,
+                  "sessions": null
+                },
+                {
+                  "bin": 2,
+                  "count": 8956,
+                  "observed": 0.2396158999553372,
+                  "predicted": 0.24114288708995066,
+                  "sessions": null
+                },
+                {
+                  "bin": 3,
+                  "count": 3246,
+                  "observed": 0.2917436845348121,
+                  "predicted": 0.34267865830804195,
+                  "sessions": null
+                },
+                {
+                  "bin": 4,
+                  "count": 1426,
+                  "observed": 0.2868162692847125,
+                  "predicted": 0.44159141814992586,
+                  "sessions": null
+                },
+                {
+                  "bin": 5,
+                  "count": 575,
+                  "observed": 0.35130434782608694,
+                  "predicted": 0.5423848026302228,
+                  "sessions": null
+                },
+                {
+                  "bin": 6,
+                  "count": 290,
+                  "observed": 0.3103448275862069,
+                  "predicted": 0.6452826723323772,
+                  "sessions": null
+                },
+                {
+                  "bin": 7,
+                  "count": 99,
+                  "observed": 0.3434343434343434,
+                  "predicted": 0.7429676568512179,
+                  "sessions": null
+                },
+                {
+                  "bin": 8,
+                  "count": 41,
+                  "observed": 0.1951219512195122,
+                  "predicted": 0.8393292996980811,
+                  "sessions": null
+                },
+                {
+                  "bin": 9,
+                  "count": 35,
+                  "observed": 0.4,
+                  "predicted": 0.952381466459631,
+                  "sessions": null
+                }
+              ],
+              "samples": 120226
+            },
+            "up_5m": {
+              "accuracy_at_half": 0.5078435612928984,
+              "auc": 0.509321180534074,
+              "brier": 0.2500069884969115,
+              "ece_10_bins": 0.01746527373198706,
+              "event_frequency": 0.48311513316587096,
+              "log_loss": 0.6931639959484996,
+              "mean_probability": 0.5005804068978579,
+              "reliability": [
+                {
+                  "bin": 3,
+                  "count": 1,
+                  "observed": 0.0,
+                  "predicted": 0.39145820531074216,
+                  "sessions": null
+                },
+                {
+                  "bin": 4,
+                  "count": 67466,
+                  "observed": 0.47797409065306967,
+                  "predicted": 0.4886976589109836,
+                  "sessions": null
+                },
+                {
+                  "bin": 5,
+                  "count": 52669,
+                  "observed": 0.4897757694279367,
+                  "predicted": 0.515590536100511,
+                  "sessions": null
+                },
+                {
+                  "bin": 6,
+                  "count": 88,
+                  "observed": 0.45454545454545453,
+                  "predicted": 0.6232444709845896,
+                  "sessions": null
+                },
+                {
+                  "bin": 7,
+                  "count": 2,
+                  "observed": 0.0,
+                  "predicted": 0.714413041843469,
+                  "sessions": null
+                }
+              ],
+              "samples": 120226
+            }
+          },
+          "valid_first_signal": "2026-05-21 13:51:00+00:00",
+          "valid_rows": 120226,
+          "warnings": []
+        },
+        {
+          "fit_last_target": "2026-06-17 20:00:00+00:00",
+          "fit_rows": 100000,
+          "fold": 2,
+          "metrics": {
+            "net_positive": {
+              "accuracy_at_half": 0.8825586360816353,
+              "auc": 0.7136811828215309,
+              "brier": 0.09715386597796442,
+              "ece_10_bins": 0.016551282523490696,
+              "event_frequency": 0.11590244374078461,
+              "log_loss": 0.3324179276654479,
+              "mean_probability": 0.11244674436186339,
+              "reliability": [
+                {
+                  "bin": 0,
+                  "count": 72668,
+                  "observed": 0.061430065503385256,
+                  "predicted": 0.06737613635130552,
+                  "sessions": null
+                },
+                {
+                  "bin": 1,
+                  "count": 38868,
+                  "observed": 0.16442832149840486,
+                  "predicted": 0.13607966468980853,
+                  "sessions": null
+                },
+                {
+                  "bin": 2,
+                  "count": 8226,
+                  "observed": 0.25577437393629954,
+                  "predicted": 0.23879070269991465,
+                  "sessions": null
+                },
+                {
+                  "bin": 3,
+                  "count": 2562,
+                  "observed": 0.312256049960968,
+                  "predicted": 0.3415253046471635,
+                  "sessions": null
+                },
+                {
+                  "bin": 4,
+                  "count": 1018,
+                  "observed": 0.3300589390962672,
+                  "predicted": 0.4427036087037347,
+                  "sessions": null
+                },
+                {
+                  "bin": 5,
+                  "count": 391,
+                  "observed": 0.37851662404092073,
+                  "predicted": 0.5424937650687479,
+                  "sessions": null
+                },
+                {
+                  "bin": 6,
+                  "count": 227,
+                  "observed": 0.3876651982378855,
+                  "predicted": 0.6472618653455958,
+                  "sessions": null
+                },
+                {
+                  "bin": 7,
+                  "count": 89,
+                  "observed": 0.2696629213483146,
+                  "predicted": 0.7503366155157344,
+                  "sessions": null
+                },
+                {
+                  "bin": 8,
+                  "count": 54,
+                  "observed": 0.3888888888888889,
+                  "predicted": 0.8502019320943872,
+                  "sessions": null
+                },
+                {
+                  "bin": 9,
+                  "count": 10,
+                  "observed": 0.9,
+                  "predicted": 0.9182506178544451,
+                  "sessions": null
+                }
+              ],
+              "samples": 124113
+            },
+            "up_5m": {
+              "accuracy_at_half": 0.5094550933423574,
+              "auc": 0.5091256733477078,
+              "brier": 0.24989566406420888,
+              "ece_10_bins": 0.0022509176388343286,
+              "event_frequency": 0.4920596553141089,
+              "log_loss": 0.6929385528079348,
+              "mean_probability": 0.4939834495154737,
+              "reliability": [
+                {
+                  "bin": 3,
+                  "count": 5,
+                  "observed": 0.4,
+                  "predicted": 0.374797783080388,
+                  "sessions": null
+                },
+                {
+                  "bin": 4,
+                  "count": 90538,
+                  "observed": 0.48808235216152335,
+                  "predicted": 0.48786268688469336,
+                  "sessions": null
+                },
+                {
+                  "bin": 5,
+                  "count": 33548,
+                  "observed": 0.5027423393346846,
+                  "predicted": 0.5104308338726515,
+                  "sessions": null
+                },
+                {
+                  "bin": 6,
+                  "count": 21,
+                  "observed": 0.5714285714285714,
+                  "predicted": 0.6254471691236113,
+                  "sessions": null
+                },
+                {
+                  "bin": 7,
+                  "count": 1,
+                  "observed": 1.0,
+                  "predicted": 0.7139303208967622,
+                  "sessions": null
+                }
+              ],
+              "samples": 124113
+            }
+          },
+          "valid_first_signal": "2026-06-18 13:51:00+00:00",
+          "valid_rows": 124113,
+          "warnings": []
+        }
+      ],
+      "mean_expanding_log_loss": 0.50755592364934,
+      "params": {
+        "C": 1.0
+      }
+    },
+    {
+      "family": "mlp",
+      "folds": [
+        {
+          "fit_last_target": "2026-04-23 20:00:00+00:00",
+          "fit_rows": 100000,
+          "fold": 0,
+          "metrics": {
+            "net_positive": {
+              "accuracy_at_half": 0.8944871748358306,
+              "auc": 0.7348502459576449,
+              "brier": 0.08773838956340321,
+              "ece_10_bins": 0.003132785201975406,
+              "event_frequency": 0.10544933425243987,
+              "log_loss": 0.30348341936063217,
+              "mean_probability": 0.10747936438261022,
+              "reliability": [
+                {
+                  "bin": 0,
+                  "count": 65363,
+                  "observed": 0.05012009852668941,
+                  "predicted": 0.0521102786088363,
+                  "sessions": null
+                },
+                {
+                  "bin": 1,
+                  "count": 28129,
+                  "observed": 0.14461943190301824,
+                  "predicted": 0.1430644408494749,
+                  "sessions": null
+                },
+                {
+                  "bin": 2,
+                  "count": 13463,
+                  "observed": 0.23382604174403923,
+                  "predicted": 0.2439041094605364,
+                  "sessions": null
+                },
+                {
+                  "bin": 3,
+                  "count": 2940,
+                  "observed": 0.33843537414965985,
+                  "predicted": 0.3326360092710187,
+                  "sessions": null
+                },
+                {
+                  "bin": 4,
+                  "count": 328,
+                  "observed": 0.3902439024390244,
+                  "predicted": 0.4328735255113066,
+                  "sessions": null
+                },
+                {
+                  "bin": 5,
+                  "count": 24,
+                  "observed": 0.375,
+                  "predicted": 0.5302159453562626,
+                  "sessions": null
+                },
+                {
+                  "bin": 6,
+                  "count": 5,
+                  "observed": 0.4,
+                  "predicted": 0.6264985134079242,
+                  "sessions": null
+                }
+              ],
+              "samples": 110252
+            },
+            "up_5m": {
+              "accuracy_at_half": 0.507609839277292,
+              "auc": 0.51126963267218,
+              "brier": 0.25032686924494046,
+              "ece_10_bins": 0.017481793521780108,
+              "event_frequency": 0.5020952000870732,
+              "log_loss": 0.6938086378434385,
+              "mean_probability": 0.5113399203854754,
+              "reliability": [
+                {
+                  "bin": 3,
+                  "count": 21,
+                  "observed": 0.6190476190476191,
+                  "predicted": 0.38768299734176076,
+                  "sessions": null
+                },
+                {
+                  "bin": 4,
+                  "count": 38899,
+                  "observed": 0.4921206200673539,
+                  "predicted": 0.48057229642263016,
+                  "sessions": null
+                },
+                {
+                  "bin": 5,
+                  "count": 70791,
+                  "observed": 0.5072113686768092,
+                  "predicted": 0.52745931263896,
+                  "sessions": null
+                },
+                {
+                  "bin": 6,
+                  "count": 536,
+                  "observed": 0.5447761194029851,
+                  "predicted": 0.618066481481434,
+                  "sessions": null
+                },
+                {
+                  "bin": 7,
+                  "count": 5,
+                  "observed": 0.6,
+                  "predicted": 0.7339931505405858,
+                  "sessions": null
+                }
+              ],
+              "samples": 110252
+            }
+          },
+          "valid_first_signal": "2026-04-24 13:51:00+00:00",
+          "valid_rows": 110252,
+          "warnings": [
+            "up_5m: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (25) reached and the optimization hasn't converged yet.",
+            "net_positive: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (25) reached and the optimization hasn't converged yet."
+          ]
+        },
+        {
+          "fit_last_target": "2026-05-20 20:00:00+00:00",
+          "fit_rows": 100000,
+          "fold": 1,
+          "metrics": {
+            "net_positive": {
+              "accuracy_at_half": 0.8892751983763911,
+              "auc": 0.7232256540857358,
+              "brier": 0.0924580119961196,
+              "ece_10_bins": 0.006303282008123678,
+              "event_frequency": 0.1101592001730075,
+              "log_loss": 0.3166338397251841,
+              "mean_probability": 0.11574484587094921,
+              "reliability": [
+                {
+                  "bin": 0,
+                  "count": 66300,
+                  "observed": 0.050512820512820515,
+                  "predicted": 0.049862152767511776,
+                  "sessions": null
+                },
+                {
+                  "bin": 1,
+                  "count": 31200,
+                  "observed": 0.14548076923076922,
+                  "predicted": 0.14639748381013473,
+                  "sessions": null
+                },
+                {
+                  "bin": 2,
+                  "count": 18268,
+                  "observed": 0.2246003941318152,
+                  "predicted": 0.2398022155178142,
+                  "sessions": null
+                },
+                {
+                  "bin": 3,
+                  "count": 3405,
+                  "observed": 0.2693098384728341,
+                  "predicted": 0.3362544313178896,
+                  "sessions": null
+                },
+                {
+                  "bin": 4,
+                  "count": 737,
+                  "observed": 0.2876526458616011,
+                  "predicted": 0.43918234089074865,
+                  "sessions": null
+                },
+                {
+                  "bin": 5,
+                  "count": 183,
+                  "observed": 0.3989071038251366,
+                  "predicted": 0.5414093250257047,
+                  "sessions": null
+                },
+                {
+                  "bin": 6,
+                  "count": 84,
+                  "observed": 0.42857142857142855,
+                  "predicted": 0.6416534978958708,
+                  "sessions": null
+                },
+                {
+                  "bin": 7,
+                  "count": 29,
+                  "observed": 0.3448275862068966,
+                  "predicted": 0.7484661489835,
+                  "sessions": null
+                },
+                {
+                  "bin": 8,
+                  "count": 9,
+                  "observed": 0.3333333333333333,
+                  "predicted": 0.8534490666871197,
+                  "sessions": null
+                },
+                {
+                  "bin": 9,
+                  "count": 11,
+                  "observed": 0.18181818181818182,
+                  "predicted": 0.9439690128650831,
+                  "sessions": null
+                }
+              ],
+              "samples": 120226
+            },
+            "up_5m": {
+              "accuracy_at_half": 0.49995009398965284,
+              "auc": 0.5050632971884076,
+              "brier": 0.25116296793017057,
+              "ece_10_bins": 0.02694011197377692,
+              "event_frequency": 0.48311513316587096,
+              "log_loss": 0.6955345677070126,
+              "mean_probability": 0.5097353649394416,
+              "reliability": [
+                {
+                  "bin": 3,
+                  "count": 97,
+                  "observed": 0.5773195876288659,
+                  "predicted": 0.381278339931863,
+                  "sessions": null
+                },
+                {
+                  "bin": 4,
+                  "count": 47307,
+                  "observed": 0.4784492781195172,
+                  "predicted": 0.4806262878188587,
+                  "sessions": null
+                },
+                {
+                  "bin": 5,
+                  "count": 70683,
+                  "observed": 0.4846568481813166,
+                  "predicted": 0.5252835798757182,
+                  "sessions": null
+                },
+                {
+                  "bin": 6,
+                  "count": 1882,
+                  "observed": 0.5154091392136025,
+                  "predicted": 0.6301809061365304,
+                  "sessions": null
+                },
+                {
+                  "bin": 7,
+                  "count": 201,
+                  "observed": 0.6119402985074627,
+                  "predicted": 0.738176298683801,
+                  "sessions": null
+                },
+                {
+                  "bin": 8,
+                  "count": 52,
+                  "observed": 0.8269230769230769,
+                  "predicted": 0.8228277413771792,
+                  "sessions": null
+                },
+                {
+                  "bin": 9,
+                  "count": 4,
+                  "observed": 0.0,
+                  "predicted": 0.9229920244451719,
+                  "sessions": null
+                }
+              ],
+              "samples": 120226
+            }
+          },
+          "valid_first_signal": "2026-05-21 13:51:00+00:00",
+          "valid_rows": 120226,
+          "warnings": [
+            "up_5m: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (25) reached and the optimization hasn't converged yet.",
+            "net_positive: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (25) reached and the optimization hasn't converged yet."
+          ]
+        },
+        {
+          "fit_last_target": "2026-06-17 20:00:00+00:00",
+          "fit_rows": 100000,
+          "fold": 2,
+          "metrics": {
+            "net_positive": {
+              "accuracy_at_half": 0.8841378421277384,
+              "auc": 0.7196928249185803,
+              "brier": 0.0961617572885428,
+              "ece_10_bins": 0.005000815407638731,
+              "event_frequency": 0.11590244374078461,
+              "log_loss": 0.3271085505116997,
+              "mean_probability": 0.11158149303479269,
+              "reliability": [
+                {
+                  "bin": 0,
+                  "count": 67497,
+                  "observed": 0.05420981673259552,
+                  "predicted": 0.0478845627789239,
+                  "sessions": null
+                },
+                {
+                  "bin": 1,
+                  "count": 34033,
+                  "observed": 0.151793847148356,
+                  "predicted": 0.14782963854374687,
+                  "sessions": null
+                },
+                {
+                  "bin": 2,
+                  "count": 20546,
+                  "observed": 0.23892728511632436,
+                  "predicted": 0.23827752779174685,
+                  "sessions": null
+                },
+                {
+                  "bin": 3,
+                  "count": 1870,
+                  "observed": 0.3106951871657754,
+                  "predicted": 0.3287952551232757,
+                  "sessions": null
+                },
+                {
+                  "bin": 4,
+                  "count": 146,
+                  "observed": 0.3904109589041096,
+                  "predicted": 0.4345319483184004,
+                  "sessions": null
+                },
+                {
+                  "bin": 5,
+                  "count": 18,
+                  "observed": 0.7222222222222222,
+                  "predicted": 0.540184039549175,
+                  "sessions": null
+                },
+                {
+                  "bin": 6,
+                  "count": 3,
+                  "observed": 0.0,
+                  "predicted": 0.6337441075779474,
+                  "sessions": null
+                }
+              ],
+              "samples": 124113
+            },
+            "up_5m": {
+              "accuracy_at_half": 0.5023406089611886,
+              "auc": 0.49735149651830113,
+              "brier": 0.2510040889132465,
+              "ece_10_bins": 0.02553083340578106,
+              "event_frequency": 0.4920596553141089,
+              "log_loss": 0.6951755166237517,
+              "mean_probability": 0.4776478467729968,
+              "reliability": [
+                {
+                  "bin": 2,
+                  "count": 8,
+                  "observed": 0.5,
+                  "predicted": 0.2831030617306448,
+                  "sessions": null
+                },
+                {
+                  "bin": 3,
+                  "count": 743,
+                  "observed": 0.5289367429340511,
+                  "predicted": 0.38199954645573636,
+                  "sessions": null
+                },
+                {
+                  "bin": 4,
+                  "count": 100623,
+                  "observed": 0.49344583246375084,
+                  "predicted": 0.469932004388275,
+                  "sessions": null
+                },
+                {
+                  "bin": 5,
+                  "count": 22705,
+                  "observed": 0.48443074212728476,
+                  "predicted": 0.5148208661754826,
+                  "sessions": null
+                },
+                {
+                  "bin": 6,
+                  "count": 33,
+                  "observed": 0.6666666666666666,
+                  "predicted": 0.6188622889318393,
+                  "sessions": null
+                },
+                {
+                  "bin": 8,
+                  "count": 1,
+                  "observed": 1.0,
+                  "predicted": 0.818419416027293,
+                  "sessions": null
+                }
+              ],
+              "samples": 124113
+            }
+          },
+          "valid_first_signal": "2026-06-18 13:51:00+00:00",
+          "valid_rows": 124113,
+          "warnings": [
+            "up_5m: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (25) reached and the optimization hasn't converged yet.",
+            "net_positive: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (25) reached and the optimization hasn't converged yet."
+          ]
+        }
+      ],
+      "mean_expanding_log_loss": 0.5052907552952864,
+      "params": {
+        "alpha": 0.001,
+        "epochs": 25,
+        "hidden": [
+          16
+        ]
+      }
+    },
+    {
+      "family": "mlp",
+      "folds": [
+        {
+          "fit_last_target": "2026-04-23 20:00:00+00:00",
+          "fit_rows": 100000,
+          "fold": 0,
+          "metrics": {
+            "net_positive": {
+              "accuracy_at_half": 0.8944690345753366,
+              "auc": 0.7346458645592262,
+              "brier": 0.08778037039347292,
+              "ece_10_bins": 0.0023022613357471665,
+              "event_frequency": 0.10544933425243987,
+              "log_loss": 0.30336236525175125,
+              "mean_probability": 0.10770488068844065,
+              "reliability": [
+                {
+                  "bin": 0,
+                  "count": 63792,
+                  "observed": 0.0486267870579383,
+                  "predicted": 0.05037198433767412,
+                  "sessions": null
+                },
+                {
+                  "bin": 1,
+                  "count": 29772,
+                  "observed": 0.14261722423753861,
+                  "predicted": 0.1441427386021255,
+                  "sessions": null
+                },
+                {
+                  "bin": 2,
+                  "count": 13503,
+                  "observed": 0.24090942753462194,
+                  "predicted": 0.24376462101477944,
+                  "sessions": null
+                },
+                {
+                  "bin": 3,
+                  "count": 2913,
+                  "observed": 0.31136285616203224,
+                  "predicted": 0.3285972195415872,
+                  "sessions": null
+                },
+                {
+                  "bin": 4,
+                  "count": 243,
+                  "observed": 0.4444444444444444,
+                  "predicted": 0.43547189854486035,
+                  "sessions": null
+                },
+                {
+                  "bin": 5,
+                  "count": 28,
+                  "observed": 0.32142857142857145,
+                  "predicted": 0.5267533788135363,
+                  "sessions": null
+                },
+                {
+                  "bin": 6,
+                  "count": 1,
+                  "observed": 1.0,
+                  "predicted": 0.6051230901803086,
+                  "sessions": null
+                }
+              ],
+              "samples": 110252
+            },
+            "up_5m": {
+              "accuracy_at_half": 0.5073195951093857,
+              "auc": 0.5107354665627781,
+              "brier": 0.24998712921718327,
+              "ece_10_bins": 0.010514270901410513,
+              "event_frequency": 0.5020952000870732,
+              "log_loss": 0.693119981170265,
+              "mean_probability": 0.5032423622485303,
+              "reliability": [
+                {
+                  "bin": 3,
+                  "count": 31,
+                  "observed": 0.4838709677419355,
+                  "predicted": 0.37804712782516126,
+                  "sessions": null
+                },
+                {
+                  "bin": 4,
+                  "count": 44223,
+                  "observed": 0.4934988580602854,
+                  "predicted": 0.4819225772136578,
+                  "sessions": null
+                },
+                {
+                  "bin": 5,
+                  "count": 65684,
+                  "observed": 0.5075208574386456,
+                  "predicted": 0.5170529819279952,
+                  "sessions": null
+                },
+                {
+                  "bin": 6,
+                  "count": 304,
+                  "observed": 0.569078947368421,
+                  "predicted": 0.6241450462670874,
+                  "sessions": null
+                },
+                {
+                  "bin": 7,
+                  "count": 7,
+                  "observed": 0.8571428571428571,
+                  "predicted": 0.7415007385098722,
+                  "sessions": null
+                },
+                {
+                  "bin": 8,
+                  "count": 3,
+                  "observed": 1.0,
+                  "predicted": 0.8855551165280836,
+                  "sessions": null
+                }
+              ],
+              "samples": 110252
+            }
+          },
+          "valid_first_signal": "2026-04-24 13:51:00+00:00",
+          "valid_rows": 110252,
+          "warnings": [
+            "up_5m: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (25) reached and the optimization hasn't converged yet.",
+            "net_positive: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (25) reached and the optimization hasn't converged yet."
+          ]
+        },
+        {
+          "fit_last_target": "2026-05-20 20:00:00+00:00",
+          "fit_rows": 100000,
+          "fold": 1,
+          "metrics": {
+            "net_positive": {
+              "accuracy_at_half": 0.8894082810706503,
+              "auc": 0.7233720698171683,
+              "brier": 0.09224570209806456,
+              "ece_10_bins": 0.007530315403564898,
+              "event_frequency": 0.1101592001730075,
+              "log_loss": 0.31604442145225936,
+              "mean_probability": 0.11587992078503709,
+              "reliability": [
+                {
+                  "bin": 0,
+                  "count": 64654,
+                  "observed": 0.049911838401336346,
+                  "predicted": 0.04822934123637266,
+                  "sessions": null
+                },
+                {
+                  "bin": 1,
+                  "count": 32854,
+                  "observed": 0.1410482741827479,
+                  "predicted": 0.14535233083429278,
+                  "sessions": null
+                },
+                {
+                  "bin": 2,
+                  "count": 18147,
+                  "observed": 0.22224059073125035,
+                  "predicted": 0.24283178897551994,
+                  "sessions": null
+                },
+                {
+                  "bin": 3,
+                  "count": 3853,
+                  "observed": 0.28860628082014017,
+                  "predicted": 0.33344255875626533,
+                  "sessions": null
+                },
+                {
+                  "bin": 4,
+                  "count": 534,
+                  "observed": 0.32209737827715357,
+                  "predicted": 0.4368744661178214,
+                  "sessions": null
+                },
+                {
+                  "bin": 5,
+                  "count": 106,
+                  "observed": 0.3584905660377358,
+                  "predicted": 0.5437695256128231,
+                  "sessions": null
+                },
+                {
+                  "bin": 6,
+                  "count": 43,
+                  "observed": 0.3488372093023256,
+                  "predicted": 0.6441261569371367,
+                  "sessions": null
+                },
+                {
+                  "bin": 7,
+                  "count": 18,
+                  "observed": 0.6111111111111112,
+                  "predicted": 0.7445472124624604,
+                  "sessions": null
+                },
+                {
+                  "bin": 8,
+                  "count": 13,
+                  "observed": 0.0,
+                  "predicted": 0.8512418972699644,
+                  "sessions": null
+                },
+                {
+                  "bin": 9,
+                  "count": 4,
+                  "observed": 0.5,
+                  "predicted": 0.9088608724797701,
+                  "sessions": null
+                }
+              ],
+              "samples": 120226
+            },
+            "up_5m": {
+              "accuracy_at_half": 0.49579125979405453,
+              "auc": 0.5028674050453171,
+              "brier": 0.25112703522822527,
+              "ece_10_bins": 0.02706146251148153,
+              "event_frequency": 0.48311513316587096,
+              "log_loss": 0.69547547775649,
+              "mean_probability": 0.5078555690983515,
+              "reliability": [
+                {
+                  "bin": 2,
+                  "count": 18,
+                  "observed": 0.7777777777777778,
+                  "predicted": 0.2784355918613419,
+                  "sessions": null
+                },
+                {
+                  "bin": 3,
+                  "count": 238,
+                  "observed": 0.5042016806722689,
+                  "predicted": 0.3719274813307873,
+                  "sessions": null
+                },
+                {
+                  "bin": 4,
+                  "count": 44632,
+                  "observed": 0.4827926151640079,
+                  "predicted": 0.4805732556920211,
+                  "sessions": null
+                },
+                {
+                  "bin": 5,
+                  "count": 73135,
+                  "observed": 0.4816435359267109,
+                  "predicted": 0.5208718511798589,
+                  "sessions": null
+                },
+                {
+                  "bin": 6,
+                  "count": 1964,
+                  "observed": 0.5203665987780041,
+                  "predicted": 0.6322301352287273,
+                  "sessions": null
+                },
+                {
+                  "bin": 7,
+                  "count": 208,
+                  "observed": 0.6682692307692307,
+                  "predicted": 0.7343655916403334,
+                  "sessions": null
+                },
+                {
+                  "bin": 8,
+                  "count": 25,
+                  "observed": 0.48,
+                  "predicted": 0.8404289729537257,
+                  "sessions": null
+                },
+                {
+                  "bin": 9,
+                  "count": 6,
+                  "observed": 0.5,
+                  "predicted": 0.9243220247768957,
+                  "sessions": null
+                }
+              ],
+              "samples": 120226
+            }
+          },
+          "valid_first_signal": "2026-05-21 13:51:00+00:00",
+          "valid_rows": 120226,
+          "warnings": [
+            "up_5m: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (25) reached and the optimization hasn't converged yet.",
+            "net_positive: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (25) reached and the optimization hasn't converged yet."
+          ]
+        },
+        {
+          "fit_last_target": "2026-06-17 20:00:00+00:00",
+          "fit_rows": 100000,
+          "fold": 2,
+          "metrics": {
+            "net_positive": {
+              "accuracy_at_half": 0.8840330988695785,
+              "auc": 0.7186931482003517,
+              "brier": 0.09621189972400732,
+              "ece_10_bins": 0.006900444067392349,
+              "event_frequency": 0.11590244374078461,
+              "log_loss": 0.32732865565377783,
+              "mean_probability": 0.10934889881794543,
+              "reliability": [
+                {
+                  "bin": 0,
+                  "count": 65965,
+                  "observed": 0.05377093913438945,
+                  "predicted": 0.04609927004904506,
+                  "sessions": null
+                },
+                {
+                  "bin": 1,
+                  "count": 38250,
+                  "observed": 0.1532549019607843,
+                  "predicted": 0.14575371188611466,
+                  "sessions": null
+                },
+                {
+                  "bin": 2,
+                  "count": 17841,
+                  "observed": 0.24090577882405695,
+                  "predicted": 0.2385558378901718,
+                  "sessions": null
+                },
+                {
+                  "bin": 3,
+                  "count": 1877,
+                  "observed": 0.3276505061267981,
+                  "predicted": 0.32848810852333515,
+                  "sessions": null
+                },
+                {
+                  "bin": 4,
+                  "count": 144,
+                  "observed": 0.3402777777777778,
+                  "predicted": 0.4369504921161582,
+                  "sessions": null
+                },
+                {
+                  "bin": 5,
+                  "count": 29,
+                  "observed": 0.41379310344827586,
+                  "predicted": 0.5317353613007427,
+                  "sessions": null
+                },
+                {
+                  "bin": 6,
+                  "count": 6,
+                  "observed": 0.3333333333333333,
+                  "predicted": 0.6376815312155403,
+                  "sessions": null
+                },
+                {
+                  "bin": 7,
+                  "count": 1,
+                  "observed": 0.0,
+                  "predicted": 0.7878815359231168,
+                  "sessions": null
+                }
+              ],
+              "samples": 124113
+            },
+            "up_5m": {
+              "accuracy_at_half": 0.5064336532031294,
+              "auc": 0.5043030494965127,
+              "brier": 0.25036404692622966,
+              "ece_10_bins": 0.015277886205825627,
+              "event_frequency": 0.4920596553141089,
+              "log_loss": 0.6938889568180752,
+              "mean_probability": 0.4884289326781761,
+              "reliability": [
+                {
+                  "bin": 3,
+                  "count": 102,
+                  "observed": 0.4215686274509804,
+                  "predicted": 0.3762526623258702,
+                  "sessions": null
+                },
+                {
+                  "bin": 4,
+                  "count": 82480,
+                  "observed": 0.489282250242483,
+                  "predicted": 0.4751117864191826,
+                  "sessions": null
+                },
+                {
+                  "bin": 5,
+                  "count": 41287,
+                  "observed": 0.4973478334584736,
+                  "predicted": 0.5143530868551777,
+                  "sessions": null
+                },
+                {
+                  "bin": 6,
+                  "count": 210,
+                  "observed": 0.5714285714285714,
+                  "predicted": 0.6323416275316471,
+                  "sessions": null
+                },
+                {
+                  "bin": 7,
+                  "count": 24,
+                  "observed": 0.5416666666666666,
+                  "predicted": 0.7301396712116085,
+                  "sessions": null
+                },
+                {
+                  "bin": 8,
+                  "count": 10,
+                  "observed": 0.5,
+                  "predicted": 0.8371215194613464,
+                  "sessions": null
+                }
+              ],
+              "samples": 124113
+            }
+          },
+          "valid_first_signal": "2026-06-18 13:51:00+00:00",
+          "valid_rows": 124113,
+          "warnings": [
+            "up_5m: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (25) reached and the optimization hasn't converged yet.",
+            "net_positive: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (25) reached and the optimization hasn't converged yet."
+          ]
+        }
+      ],
+      "mean_expanding_log_loss": 0.5048699763504365,
+      "params": {
+        "alpha": 0.01,
+        "epochs": 25,
+        "hidden": [
+          16,
+          8
+        ]
+      }
+    }
+  ],
+  "feature_contract": {
+    "adjustment": "raw",
+    "available_time": "signal_time + 1 second",
+    "bar_minutes": 1,
+    "costs": {
+      "fee_bps_per_side": 0.5,
+      "slippage_bps_per_side": 2.0,
+      "spread_bps": 8.0
+    },
+    "dtype": "float64",
+    "entry_time": "signal_time + 1 minute",
+    "feed": "iex",
+    "forecast_end": "signal_time + 5 minutes",
+    "formulas": {
+      "log_dollar_volume": "log1p(close*volume) for current closed bar",
+      "log_trades": "log1p(trade_count)",
+      "range_20": "mean((high-low)/close) over last 20 bars; not quoted spread",
+      "relative_return_5": "return_5 - spy_return_5",
+      "relative_volume_20": "volume / mean(last 20 volumes)",
+      "return_1": "log(close[t]/close[t-1])",
+      "return_20": "log(close[t]/close[t-20])",
+      "return_5": "log(close[t]/close[t-5])",
+      "sma_distance_20": "close / mean(last 20 closes) - 1",
+      "spy_return_1": "SPY return_1 at identical timestamp",
+      "spy_return_5": "SPY return_5 at identical timestamp",
+      "spy_volatility_20": "SPY volatility_20 at identical timestamp",
+      "time_cos": "cos(2*pi*minute_from_session_open/390)",
+      "time_sin": "sin(2*pi*minute_from_session_open/390)",
+      "volatility_20": "sample std(ddof=1) of last 20 one-minute log returns"
+    },
+    "holding_minutes": 4,
+    "horizon_minutes": 5,
+    "names": [
+      "return_1",
+      "return_5",
+      "return_20",
+      "volatility_20",
+      "range_20",
+      "sma_distance_20",
+      "log_dollar_volume",
+      "relative_volume_20",
+      "log_trades",
+      "spy_return_1",
+      "spy_return_5",
+      "spy_volatility_20",
+      "relative_return_5",
+      "time_sin",
+      "time_cos"
+    ],
+    "net_positive": "net executable return open[t+6]/open[t+2] after configured round-trip costs > 0",
+    "reference": "SPY",
+    "sha256": "afbec61281f34018a8fa2db681d3740fd226d1dd74f038386fff4fa0e6d167d9",
+    "signal_time": "bar_start + 1 minute (closed bar)",
+    "source_timestamp": "bar_start_UTC",
+    "target_observed_time": "forecast_end + 1 minute",
+    "tradable_exclusions": [
+      "SPY"
+    ],
+    "up_5m": "close[t+5] > close[t]; zero return is class 0",
+    "version": "minute-probability-v1",
+    "warmup": "21 consecutive regular-session bars for asset and SPY; reset at gaps/session boundaries"
+  },
+  "model_details": {
+    "logistic": {
+      "fit_rows": 100000,
+      "params": {
+        "C": 0.1
+      },
+      "prior": {
+        "net_positive": 0.11152,
+        "up_5m": 0.49465
+      },
+      "training_loss_curves": {
+        "net_positive": null,
+        "up_5m": null
+      },
+      "warnings": []
+    },
+    "mlp": {
+      "fit_rows": 100000,
+      "params": {
+        "alpha": 0.01,
+        "epochs": 25,
+        "hidden": [
+          16,
+          8
+        ]
+      },
+      "prior": {
+        "net_positive": 0.11152,
+        "up_5m": 0.49465
+      },
+      "training_loss_curves": {
+        "net_positive": [
+          0.46276320762680545,
+          0.33784941159068976,
+          0.329445424758511,
+          0.3260193502117303,
+          0.3240306992381946,
+          0.32269164904659037,
+          0.321651445785307,
+          0.3208884945305644,
+          0.3203157841520274,
+          0.31988441093585024,
+          0.3195508500108564,
+          0.3192774510048609,
+          0.3190652157666252,
+          0.31889690779108487,
+          0.3187426307994835,
+          0.3186095876622848,
+          0.31849043844693137,
+          0.3183745620899321,
+          0.31826934829899567,
+          0.3181833054750044,
+          0.31811007871683356,
+          0.31803950915341667,
+          0.31798114264792426,
+          0.3179218389164522,
+          0.31785700786211923
+        ],
+        "up_5m": [
+          0.7031048853767216,
+          0.6956077230547866,
+          0.6943332411184572,
+          0.6937355279764197,
+          0.6933595721517445,
+          0.6931208755800259,
+          0.6929316932016641,
+          0.6927830460468933,
+          0.6926774730123992,
+          0.6925822409983682,
+          0.6925023077588437,
+          0.6924276054187533,
+          0.6923616672156719,
+          0.6923131779960827,
+          0.692262772602516,
+          0.6922090582651534,
+          0.69215874612481,
+          0.6921132405074298,
+          0.6920717611898203,
+          0.6920304151846435,
+          0.6919900453397363,
+          0.691959609714441,
+          0.6919272809328195,
+          0.6918721184073398,
+          0.6918161992538112
+        ]
+      },
+      "warnings": [
+        "up_5m: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (25) reached and the optimization hasn't converged yet.",
+        "net_positive: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (25) reached and the optimization hasn't converged yet."
+      ]
+    },
+    "prior": {
+      "fit_rows": 100000,
+      "params": {},
+      "prior": {
+        "net_positive": 0.11152,
+        "up_5m": 0.49465
+      },
+      "training_loss_curves": {},
+      "warnings": []
+    }
+  },
+  "partitions": {
+    "test": {
+      "end_exclusive": "2026-11-06 21:00:00+00:00",
+      "first_signal": "2026-10-06 13:51:00+00:00",
+      "last_signal": "2026-11-06 20:53:00+00:00",
+      "last_target_observed": "2026-11-06 20:59:00+00:00",
+      "purged": 25,
+      "samples": 135662,
+      "sessions": 24,
+      "start": "2026-10-06 13:30:00+00:00"
+    },
+    "train": {
+      "end_exclusive": "2026-07-17 20:00:00+00:00",
+      "first_signal": "2026-03-02 14:51:00+00:00",
+      "last_signal": "2026-07-17 19:53:00+00:00",
+      "last_target_observed": "2026-07-17 19:59:00+00:00",
+      "purged": 26,
+      "samples": 581234,
+      "sessions": 96,
+      "start": "2026-03-02 14:30:00+00:00"
+    },
+    "validation_calibrate": {
+      "end_exclusive": "2026-09-10 20:00:00+00:00",
+      "first_signal": "2026-08-18 13:51:00+00:00",
+      "last_signal": "2026-09-10 19:53:00+00:00",
+      "last_target_observed": "2026-09-10 19:59:00+00:00",
+      "purged": 26,
+      "samples": 82948,
+      "sessions": 17,
+      "start": "2026-08-18 13:30:00+00:00"
+    },
+    "validation_policy": {
+      "end_exclusive": "2026-10-05 20:00:00+00:00",
+      "first_signal": "2026-09-11 13:51:00+00:00",
+      "last_signal": "2026-10-05 19:53:00+00:00",
+      "last_target_observed": "2026-10-05 19:59:00+00:00",
+      "purged": 24,
+      "samples": 86614,
+      "sessions": 17,
+      "start": "2026-09-11 13:30:00+00:00"
+    },
+    "validation_select": {
+      "end_exclusive": "2026-08-17 20:00:00+00:00",
+      "first_signal": "2026-07-20 13:51:00+00:00",
+      "last_signal": "2026-08-17 19:53:00+00:00",
+      "last_target_observed": "2026-08-17 19:59:00+00:00",
+      "purged": 23,
+      "samples": 116645,
+      "sessions": 21,
+      "start": "2026-07-20 13:30:00+00:00"
+    }
+  },
+  "policy_criterion": "positive validation_policy PnL with >=25 trades; otherwise no-trade 1.01",
+  "policy_trials": {
+    "logistic": [
+      {
+        "annualized": false,
+        "cost_multiplier": 1.0,
+        "daily_es95": 0.0,
+        "daily_var95": 0.0,
+        "equity_basis": "minute-open marks; intraminute extrema not a continuous-time drawdown",
+        "fees_usd": 0.0,
+        "inherited_slots": 0,
+        "initial_cash_usd": 1000.0,
+        "max_drawdown": 0.0,
+        "max_reserved_cash": 0.0,
+        "max_slots_including_inherited_and_pending": 0,
+        "net_pnl_usd": 0.0,
+        "net_return": 0.0,
+        "rejected": {
+          "probability_or_expectation": 86614
+        },
+        "spread_slippage_impact_usd": 0.0,
+        "stale_mark_observations": 0,
+        "stop_basis": "closed-bar low triggers later market exit; not a guaranteed maximum loss",
+        "tail_estimation_sessions": 17,
+        "threshold": 0.5,
+        "trades": 0,
+        "turnover_notional_usd": 0.0,
+        "win_rate": null,
+        "worst_trade_usd": null
+      },
+      {
+        "annualized": false,
+        "cost_multiplier": 1.0,
+        "daily_es95": 0.0,
+        "daily_var95": 0.0,
+        "equity_basis": "minute-open marks; intraminute extrema not a continuous-time drawdown",
+        "fees_usd": 0.0,
+        "inherited_slots": 0,
+        "initial_cash_usd": 1000.0,
+        "max_drawdown": 0.0,
+        "max_reserved_cash": 0.0,
+        "max_slots_including_inherited_and_pending": 0,
+        "net_pnl_usd": 0.0,
+        "net_return": 0.0,
+        "rejected": {
+          "probability_or_expectation": 86614
+        },
+        "spread_slippage_impact_usd": 0.0,
+        "stale_mark_observations": 0,
+        "stop_basis": "closed-bar low triggers later market exit; not a guaranteed maximum loss",
+        "tail_estimation_sessions": 17,
+        "threshold": 0.6,
+        "trades": 0,
+        "turnover_notional_usd": 0.0,
+        "win_rate": null,
+        "worst_trade_usd": null
+      },
+      {
+        "annualized": false,
+        "cost_multiplier": 1.0,
+        "daily_es95": 0.0,
+        "daily_var95": 0.0,
+        "equity_basis": "minute-open marks; intraminute extrema not a continuous-time drawdown",
+        "fees_usd": 0.0,
+        "inherited_slots": 0,
+        "initial_cash_usd": 1000.0,
+        "max_drawdown": 0.0,
+        "max_reserved_cash": 0.0,
+        "max_slots_including_inherited_and_pending": 0,
+        "net_pnl_usd": 0.0,
+        "net_return": 0.0,
+        "rejected": {
+          "probability_or_expectation": 86614
+        },
+        "spread_slippage_impact_usd": 0.0,
+        "stale_mark_observations": 0,
+        "stop_basis": "closed-bar low triggers later market exit; not a guaranteed maximum loss",
+        "tail_estimation_sessions": 17,
+        "threshold": 0.7,
+        "trades": 0,
+        "turnover_notional_usd": 0.0,
+        "win_rate": null,
+        "worst_trade_usd": null
+      },
+      {
+        "annualized": false,
+        "cost_multiplier": 1.0,
+        "daily_es95": 0.0,
+        "daily_var95": 0.0,
+        "equity_basis": "minute-open marks; intraminute extrema not a continuous-time drawdown",
+        "fees_usd": 0.0,
+        "inherited_slots": 0,
+        "initial_cash_usd": 1000.0,
+        "max_drawdown": 0.0,
+        "max_reserved_cash": 0.0,
+        "max_slots_including_inherited_and_pending": 0,
+        "net_pnl_usd": 0.0,
+        "net_return": 0.0,
+        "rejected": {
+          "probability_or_expectation": 86614
+        },
+        "spread_slippage_impact_usd": 0.0,
+        "stale_mark_observations": 0,
+        "stop_basis": "closed-bar low triggers later market exit; not a guaranteed maximum loss",
+        "tail_estimation_sessions": 17,
+        "threshold": 0.8,
+        "trades": 0,
+        "turnover_notional_usd": 0.0,
+        "win_rate": null,
+        "worst_trade_usd": null
+      },
+      {
+        "annualized": false,
+        "cost_multiplier": 1.0,
+        "daily_es95": 0.0,
+        "daily_var95": 0.0,
+        "equity_basis": "minute-open marks; intraminute extrema not a continuous-time drawdown",
+        "fees_usd": 0.0,
+        "inherited_slots": 0,
+        "initial_cash_usd": 1000.0,
+        "max_drawdown": 0.0,
+        "max_reserved_cash": 0.0,
+        "max_slots_including_inherited_and_pending": 0,
+        "net_pnl_usd": 0.0,
+        "net_return": 0.0,
+        "rejected": {
+          "probability_or_expectation": 86614
+        },
+        "spread_slippage_impact_usd": 0.0,
+        "stale_mark_observations": 0,
+        "stop_basis": "closed-bar low triggers later market exit; not a guaranteed maximum loss",
+        "tail_estimation_sessions": 17,
+        "threshold": 1.01,
+        "trades": 0,
+        "turnover_notional_usd": 0.0,
+        "win_rate": null,
+        "worst_trade_usd": null
+      }
+    ],
+    "mlp": [
+      {
+        "annualized": false,
+        "cost_multiplier": 1.0,
+        "daily_es95": 0.0,
+        "daily_var95": 0.0,
+        "equity_basis": "minute-open marks; intraminute extrema not a continuous-time drawdown",
+        "fees_usd": 0.0,
+        "inherited_slots": 0,
+        "initial_cash_usd": 1000.0,
+        "max_drawdown": 0.0,
+        "max_reserved_cash": 0.0,
+        "max_slots_including_inherited_and_pending": 0,
+        "net_pnl_usd": 0.0,
+        "net_return": 0.0,
+        "rejected": {
+          "probability_or_expectation": 86614
+        },
+        "spread_slippage_impact_usd": 0.0,
+        "stale_mark_observations": 0,
+        "stop_basis": "closed-bar low triggers later market exit; not a guaranteed maximum loss",
+        "tail_estimation_sessions": 17,
+        "threshold": 0.5,
+        "trades": 0,
+        "turnover_notional_usd": 0.0,
+        "win_rate": null,
+        "worst_trade_usd": null
+      },
+      {
+        "annualized": false,
+        "cost_multiplier": 1.0,
+        "daily_es95": 0.0,
+        "daily_var95": 0.0,
+        "equity_basis": "minute-open marks; intraminute extrema not a continuous-time drawdown",
+        "fees_usd": 0.0,
+        "inherited_slots": 0,
+        "initial_cash_usd": 1000.0,
+        "max_drawdown": 0.0,
+        "max_reserved_cash": 0.0,
+        "max_slots_including_inherited_and_pending": 0,
+        "net_pnl_usd": 0.0,
+        "net_return": 0.0,
+        "rejected": {
+          "probability_or_expectation": 86614
+        },
+        "spread_slippage_impact_usd": 0.0,
+        "stale_mark_observations": 0,
+        "stop_basis": "closed-bar low triggers later market exit; not a guaranteed maximum loss",
+        "tail_estimation_sessions": 17,
+        "threshold": 0.6,
+        "trades": 0,
+        "turnover_notional_usd": 0.0,
+        "win_rate": null,
+        "worst_trade_usd": null
+      },
+      {
+        "annualized": false,
+        "cost_multiplier": 1.0,
+        "daily_es95": 0.0,
+        "daily_var95": 0.0,
+        "equity_basis": "minute-open marks; intraminute extrema not a continuous-time drawdown",
+        "fees_usd": 0.0,
+        "inherited_slots": 0,
+        "initial_cash_usd": 1000.0,
+        "max_drawdown": 0.0,
+        "max_reserved_cash": 0.0,
+        "max_slots_including_inherited_and_pending": 0,
+        "net_pnl_usd": 0.0,
+        "net_return": 0.0,
+        "rejected": {
+          "probability_or_expectation": 86614
+        },
+        "spread_slippage_impact_usd": 0.0,
+        "stale_mark_observations": 0,
+        "stop_basis": "closed-bar low triggers later market exit; not a guaranteed maximum loss",
+        "tail_estimation_sessions": 17,
+        "threshold": 0.7,
+        "trades": 0,
+        "turnover_notional_usd": 0.0,
+        "win_rate": null,
+        "worst_trade_usd": null
+      },
+      {
+        "annualized": false,
+        "cost_multiplier": 1.0,
+        "daily_es95": 0.0,
+        "daily_var95": 0.0,
+        "equity_basis": "minute-open marks; intraminute extrema not a continuous-time drawdown",
+        "fees_usd": 0.0,
+        "inherited_slots": 0,
+        "initial_cash_usd": 1000.0,
+        "max_drawdown": 0.0,
+        "max_reserved_cash": 0.0,
+        "max_slots_including_inherited_and_pending": 0,
+        "net_pnl_usd": 0.0,
+        "net_return": 0.0,
+        "rejected": {
+          "probability_or_expectation": 86614
+        },
+        "spread_slippage_impact_usd": 0.0,
+        "stale_mark_observations": 0,
+        "stop_basis": "closed-bar low triggers later market exit; not a guaranteed maximum loss",
+        "tail_estimation_sessions": 17,
+        "threshold": 0.8,
+        "trades": 0,
+        "turnover_notional_usd": 0.0,
+        "win_rate": null,
+        "worst_trade_usd": null
+      },
+      {
+        "annualized": false,
+        "cost_multiplier": 1.0,
+        "daily_es95": 0.0,
+        "daily_var95": 0.0,
+        "equity_basis": "minute-open marks; intraminute extrema not a continuous-time drawdown",
+        "fees_usd": 0.0,
+        "inherited_slots": 0,
+        "initial_cash_usd": 1000.0,
+        "max_drawdown": 0.0,
+        "max_reserved_cash": 0.0,
+        "max_slots_including_inherited_and_pending": 0,
+        "net_pnl_usd": 0.0,
+        "net_return": 0.0,
+        "rejected": {
+          "probability_or_expectation": 86614
+        },
+        "spread_slippage_impact_usd": 0.0,
+        "stale_mark_observations": 0,
+        "stop_basis": "closed-bar low triggers later market exit; not a guaranteed maximum loss",
+        "tail_estimation_sessions": 17,
+        "threshold": 1.01,
+        "trades": 0,
+        "turnover_notional_usd": 0.0,
+        "win_rate": null,
+        "worst_trade_usd": null
+      }
+    ],
+    "prior": [
+      {
+        "annualized": false,
+        "cost_multiplier": 1.0,
+        "daily_es95": 0.0,
+        "daily_var95": 0.0,
+        "equity_basis": "minute-open marks; intraminute extrema not a continuous-time drawdown",
+        "fees_usd": 0.0,
+        "inherited_slots": 0,
+        "initial_cash_usd": 1000.0,
+        "max_drawdown": 0.0,
+        "max_reserved_cash": 0.0,
+        "max_slots_including_inherited_and_pending": 0,
+        "net_pnl_usd": 0.0,
+        "net_return": 0.0,
+        "rejected": {
+          "probability_or_expectation": 86614
+        },
+        "spread_slippage_impact_usd": 0.0,
+        "stale_mark_observations": 0,
+        "stop_basis": "closed-bar low triggers later market exit; not a guaranteed maximum loss",
+        "tail_estimation_sessions": 17,
+        "threshold": 0.5,
+        "trades": 0,
+        "turnover_notional_usd": 0.0,
+        "win_rate": null,
+        "worst_trade_usd": null
+      },
+      {
+        "annualized": false,
+        "cost_multiplier": 1.0,
+        "daily_es95": 0.0,
+        "daily_var95": 0.0,
+        "equity_basis": "minute-open marks; intraminute extrema not a continuous-time drawdown",
+        "fees_usd": 0.0,
+        "inherited_slots": 0,
+        "initial_cash_usd": 1000.0,
+        "max_drawdown": 0.0,
+        "max_reserved_cash": 0.0,
+        "max_slots_including_inherited_and_pending": 0,
+        "net_pnl_usd": 0.0,
+        "net_return": 0.0,
+        "rejected": {
+          "probability_or_expectation": 86614
+        },
+        "spread_slippage_impact_usd": 0.0,
+        "stale_mark_observations": 0,
+        "stop_basis": "closed-bar low triggers later market exit; not a guaranteed maximum loss",
+        "tail_estimation_sessions": 17,
+        "threshold": 0.6,
+        "trades": 0,
+        "turnover_notional_usd": 0.0,
+        "win_rate": null,
+        "worst_trade_usd": null
+      },
+      {
+        "annualized": false,
+        "cost_multiplier": 1.0,
+        "daily_es95": 0.0,
+        "daily_var95": 0.0,
+        "equity_basis": "minute-open marks; intraminute extrema not a continuous-time drawdown",
+        "fees_usd": 0.0,
+        "inherited_slots": 0,
+        "initial_cash_usd": 1000.0,
+        "max_drawdown": 0.0,
+        "max_reserved_cash": 0.0,
+        "max_slots_including_inherited_and_pending": 0,
+        "net_pnl_usd": 0.0,
+        "net_return": 0.0,
+        "rejected": {
+          "probability_or_expectation": 86614
+        },
+        "spread_slippage_impact_usd": 0.0,
+        "stale_mark_observations": 0,
+        "stop_basis": "closed-bar low triggers later market exit; not a guaranteed maximum loss",
+        "tail_estimation_sessions": 17,
+        "threshold": 0.7,
+        "trades": 0,
+        "turnover_notional_usd": 0.0,
+        "win_rate": null,
+        "worst_trade_usd": null
+      },
+      {
+        "annualized": false,
+        "cost_multiplier": 1.0,
+        "daily_es95": 0.0,
+        "daily_var95": 0.0,
+        "equity_basis": "minute-open marks; intraminute extrema not a continuous-time drawdown",
+        "fees_usd": 0.0,
+        "inherited_slots": 0,
+        "initial_cash_usd": 1000.0,
+        "max_drawdown": 0.0,
+        "max_reserved_cash": 0.0,
+        "max_slots_including_inherited_and_pending": 0,
+        "net_pnl_usd": 0.0,
+        "net_return": 0.0,
+        "rejected": {
+          "probability_or_expectation": 86614
+        },
+        "spread_slippage_impact_usd": 0.0,
+        "stale_mark_observations": 0,
+        "stop_basis": "closed-bar low triggers later market exit; not a guaranteed maximum loss",
+        "tail_estimation_sessions": 17,
+        "threshold": 0.8,
+        "trades": 0,
+        "turnover_notional_usd": 0.0,
+        "win_rate": null,
+        "worst_trade_usd": null
+      },
+      {
+        "annualized": false,
+        "cost_multiplier": 1.0,
+        "daily_es95": 0.0,
+        "daily_var95": 0.0,
+        "equity_basis": "minute-open marks; intraminute extrema not a continuous-time drawdown",
+        "fees_usd": 0.0,
+        "inherited_slots": 0,
+        "initial_cash_usd": 1000.0,
+        "max_drawdown": 0.0,
+        "max_reserved_cash": 0.0,
+        "max_slots_including_inherited_and_pending": 0,
+        "net_pnl_usd": 0.0,
+        "net_return": 0.0,
+        "rejected": {
+          "probability_or_expectation": 86614
+        },
+        "spread_slippage_impact_usd": 0.0,
+        "stale_mark_observations": 0,
+        "stop_basis": "closed-bar low triggers later market exit; not a guaranteed maximum loss",
+        "tail_estimation_sessions": 17,
+        "threshold": 1.01,
+        "trades": 0,
+        "turnover_notional_usd": 0.0,
+        "win_rate": null,
+        "worst_trade_usd": null
+      }
+    ]
+  },
+  "seed": 20261108,
+  "selection_criterion": "lowest raw net-positive log loss on validation_select; ties preserve simpler family",
+  "source_hashes": {
+    "__init__.py": "43b290e745c806c02df0269c5ffd3c1149b11221fa6643499fda5d1a35f6a551",
+    "__main__.py": "9d6f00c6802369a45851f08128adbe570879967fde769f4244e35b252d289f70",
+    "common.py": "df4cbc3d18eda582de86ccb3b6cca0cdd301867cd5dbded5eaba8afdfe7c530f",
+    "data.py": "999ffccb44ce4ad805c28a9e25bd5d766ab6d281741020f94d34f2ab5a93fffc",
+    "experiment.py": "9f7b6904845c7f694bdcc40a8347618c82390b489f6d5145b1ebbceaa06a00f0",
+    "features.py": "3f35d71776a34ceb81071f976f42587682f07922f8df3830f6724ad6cc8c7a73",
+    "metrics.py": "2bd8f604b88c44013a188ce14566d9963e70b7a5d34cee92c1e2ade0aa3b5c62",
+    "model.py": "b823758b6d63b44ca34d1d9979dfd4faf5523cc00be22a81fd78da3fec1da2b4",
+    "replay.py": "25030d4e81991860a70d14a15881ca5b21cb2708eecc57f930f08a3e65c32591",
+    "splits.py": "e631568d877eedb705ae295288a8759c0fd775bbd3a16ff73b694ac7a02ff425"
+  },
+  "split_plan": {
+    "test": {
+      "end_exclusive": "2026-11-06 21:00:00+00:00",
+      "sessions": [
+        "2026-10-06",
+        "2026-10-07",
+        "2026-10-08",
+        "2026-10-09",
+        "2026-10-12",
+        "2026-10-13",
+        "2026-10-14",
+        "2026-10-15",
+        "2026-10-16",
+        "2026-10-19",
+        "2026-10-20",
+        "2026-10-21",
+        "2026-10-22",
+        "2026-10-23",
+        "2026-10-26",
+        "2026-10-27",
+        "2026-10-28",
+        "2026-10-29",
+        "2026-10-30",
+        "2026-11-02",
+        "2026-11-03",
+        "2026-11-04",
+        "2026-11-05",
+        "2026-11-06"
+      ],
+      "start": "2026-10-06 13:30:00+00:00"
+    },
+    "train": {
+      "end_exclusive": "2026-07-17 20:00:00+00:00",
+      "sessions": [
+        "2026-03-02",
+        "2026-03-03",
+        "2026-03-04",
+        "2026-03-05",
+        "2026-03-06",
+        "2026-03-09",
+        "2026-03-10",
+        "2026-03-11",
+        "2026-03-12",
+        "2026-03-13",
+        "2026-03-16",
+        "2026-03-17",
+        "2026-03-18",
+        "2026-03-19",
+        "2026-03-20",
+        "2026-03-23",
+        "2026-03-24",
+        "2026-03-25",
+        "2026-03-26",
+        "2026-03-27",
+        "2026-03-30",
+        "2026-03-31",
+        "2026-04-01",
+        "2026-04-02",
+        "2026-04-06",
+        "2026-04-07",
+        "2026-04-08",
+        "2026-04-09",
+        "2026-04-10",
+        "2026-04-13",
+        "2026-04-14",
+        "2026-04-15",
+        "2026-04-16",
+        "2026-04-17",
+        "2026-04-20",
+        "2026-04-21",
+        "2026-04-22",
+        "2026-04-23",
+        "2026-04-24",
+        "2026-04-27",
+        "2026-04-28",
+        "2026-04-29",
+        "2026-04-30",
+        "2026-05-01",
+        "2026-05-04",
+        "2026-05-05",
+        "2026-05-06",
+        "2026-05-07",
+        "2026-05-08",
+        "2026-05-11",
+        "2026-05-12",
+        "2026-05-13",
+        "2026-05-14",
+        "2026-05-15",
+        "2026-05-18",
+        "2026-05-19",
+        "2026-05-20",
+        "2026-05-21",
+        "2026-05-22",
+        "2026-05-26",
+        "2026-05-27",
+        "2026-05-28",
+        "2026-05-29",
+        "2026-06-01",
+        "2026-06-02",
+        "2026-06-03",
+        "2026-06-04",
+        "2026-06-05",
+        "2026-06-08",
+        "2026-06-09",
+        "2026-06-10",
+        "2026-06-11",
+        "2026-06-12",
+        "2026-06-15",
+        "2026-06-16",
+        "2026-06-17",
+        "2026-06-18",
+        "2026-06-22",
+        "2026-06-23",
+        "2026-06-24",
+        "2026-06-25",
+        "2026-06-26",
+        "2026-06-29",
+        "2026-06-30",
+        "2026-07-01",
+        "2026-07-02",
+        "2026-07-06",
+        "2026-07-07",
+        "2026-07-08",
+        "2026-07-09",
+        "2026-07-10",
+        "2026-07-13",
+        "2026-07-14",
+        "2026-07-15",
+        "2026-07-16",
+        "2026-07-17"
+      ],
+      "start": "2026-03-02 14:30:00+00:00"
+    },
+    "validation_calibrate": {
+      "end_exclusive": "2026-09-10 20:00:00+00:00",
+      "sessions": [
+        "2026-08-18",
+        "2026-08-19",
+        "2026-08-20",
+        "2026-08-21",
+        "2026-08-24",
+        "2026-08-25",
+        "2026-08-26",
+        "2026-08-27",
+        "2026-08-28",
+        "2026-08-31",
+        "2026-09-01",
+        "2026-09-02",
+        "2026-09-03",
+        "2026-09-04",
+        "2026-09-08",
+        "2026-09-09",
+        "2026-09-10"
+      ],
+      "start": "2026-08-18 13:30:00+00:00"
+    },
+    "validation_policy": {
+      "end_exclusive": "2026-10-05 20:00:00+00:00",
+      "sessions": [
+        "2026-09-11",
+        "2026-09-14",
+        "2026-09-15",
+        "2026-09-16",
+        "2026-09-17",
+        "2026-09-18",
+        "2026-09-21",
+        "2026-09-22",
+        "2026-09-23",
+        "2026-09-24",
+        "2026-09-25",
+        "2026-09-28",
+        "2026-09-29",
+        "2026-09-30",
+        "2026-10-01",
+        "2026-10-02",
+        "2026-10-05"
+      ],
+      "start": "2026-09-11 13:30:00+00:00"
+    },
+    "validation_select": {
+      "end_exclusive": "2026-08-17 20:00:00+00:00",
+      "sessions": [
+        "2026-07-20",
+        "2026-07-21",
+        "2026-07-22",
+        "2026-07-23",
+        "2026-07-24",
+        "2026-07-27",
+        "2026-07-28",
+        "2026-07-29",
+        "2026-07-30",
+        "2026-07-31",
+        "2026-08-03",
+        "2026-08-04",
+        "2026-08-05",
+        "2026-08-06",
+        "2026-08-07",
+        "2026-08-10",
+        "2026-08-11",
+        "2026-08-12",
+        "2026-08-13",
+        "2026-08-14",
+        "2026-08-17"
+      ],
+      "start": "2026-07-20 13:30:00+00:00"
+    }
+  },
+  "test_used_for_selection": false,
+  "thresholds": {
+    "logistic": 1.01,
+    "mlp": 1.01,
+    "prior": 1.01
+  },
+  "universe_eligibility": [
+    {
+      "decision": "reference_only_never_new_purchase",
+      "symbol": "SPY",
+      "training_coverage": 0.9996260683760684,
+      "training_samples": 34615
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "QQQ",
+      "training_coverage": 0.994951923076923,
+      "training_samples": 31162
+    },
+    {
+      "decision": "insufficient_training_coverage_or_consecutive_samples",
+      "symbol": "DIA",
+      "training_coverage": 0.6669871794871794,
+      "training_samples": 2010
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "IWM",
+      "training_coverage": 0.989690170940171,
+      "training_samples": 29194
+    },
+    {
+      "decision": "insufficient_training_coverage_or_consecutive_samples",
+      "symbol": "VTI",
+      "training_coverage": 0.6599358974358974,
+      "training_samples": 2486
+    },
+    {
+      "decision": "insufficient_training_coverage_or_consecutive_samples",
+      "symbol": "VOO",
+      "training_coverage": 0.5358440170940171,
+      "training_samples": 438
+    },
+    {
+      "decision": "insufficient_training_coverage_or_consecutive_samples",
+      "symbol": "IVV",
+      "training_coverage": 0.5421207264957265,
+      "training_samples": 466
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "RSP",
+      "training_coverage": 0.8944978632478633,
+      "training_samples": 12130
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "XLK",
+      "training_coverage": 0.9517094017094017,
+      "training_samples": 17354
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "XLF",
+      "training_coverage": 0.9853365384615385,
+      "training_samples": 25882
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "XLE",
+      "training_coverage": 0.989423076923077,
+      "training_samples": 27676
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "XLV",
+      "training_coverage": 0.9675480769230769,
+      "training_samples": 21049
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "XLI",
+      "training_coverage": 0.943082264957265,
+      "training_samples": 15521
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "XLP",
+      "training_coverage": 0.9430021367521367,
+      "training_samples": 15174
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "XLY",
+      "training_coverage": 0.9127403846153846,
+      "training_samples": 10853
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "XLU",
+      "training_coverage": 0.9522168803418803,
+      "training_samples": 15689
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "XLB",
+      "training_coverage": 0.9201923076923076,
+      "training_samples": 10572
+    },
+    {
+      "decision": "insufficient_training_coverage_or_consecutive_samples",
+      "symbol": "XLRE",
+      "training_coverage": 0.6766826923076923,
+      "training_samples": 709
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "XLC",
+      "training_coverage": 0.8712606837606838,
+      "training_samples": 8091
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "TLT",
+      "training_coverage": 0.8345619658119658,
+      "training_samples": 5623
+    },
+    {
+      "decision": "insufficient_training_coverage_or_consecutive_samples",
+      "symbol": "IEF",
+      "training_coverage": 0.5201121794871795,
+      "training_samples": 210
+    },
+    {
+      "decision": "insufficient_training_coverage_or_consecutive_samples",
+      "symbol": "SHY",
+      "training_coverage": 0.20670405982905982,
+      "training_samples": 0
+    },
+    {
+      "decision": "insufficient_training_coverage_or_consecutive_samples",
+      "symbol": "BND",
+      "training_coverage": 0.5038995726495726,
+      "training_samples": 120
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "GLD",
+      "training_coverage": 0.8176816239316239,
+      "training_samples": 5986
+    },
+    {
+      "decision": "insufficient_training_coverage_or_consecutive_samples",
+      "symbol": "IAU",
+      "training_coverage": 0.6852831196581196,
+      "training_samples": 3573
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "SLV",
+      "training_coverage": 0.9079059829059829,
+      "training_samples": 11183
+    },
+    {
+      "decision": "insufficient_training_coverage_or_consecutive_samples",
+      "symbol": "USO",
+      "training_coverage": 0.584241452991453,
+      "training_samples": 4782
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "AAPL",
+      "training_coverage": 0.9980235042735043,
+      "training_samples": 33260
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "MSFT",
+      "training_coverage": 0.9993589743589744,
+      "training_samples": 34136
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "NVDA",
+      "training_coverage": 1.0,
+      "training_samples": 34687
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "AMZN",
+      "training_coverage": 0.999465811965812,
+      "training_samples": 34215
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "GOOGL",
+      "training_coverage": 0.990357905982906,
+      "training_samples": 29845
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "META",
+      "training_coverage": 0.9870192307692308,
+      "training_samples": 27606
+    },
+    {
+      "decision": "insufficient_training_coverage_or_consecutive_samples",
+      "symbol": "BRK.B",
+      "training_coverage": 0.7772702991452991,
+      "training_samples": 2422
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "JPM",
+      "training_coverage": 0.947409188034188,
+      "training_samples": 15173
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "V",
+      "training_coverage": 0.9716613247863248,
+      "training_samples": 20821
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "MA",
+      "training_coverage": 0.8892895299145299,
+      "training_samples": 6675
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "UNH",
+      "training_coverage": 0.9301014957264957,
+      "training_samples": 12025
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "JNJ",
+      "training_coverage": 0.8149305555555556,
+      "training_samples": 3057
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "PG",
+      "training_coverage": 0.8778846153846154,
+      "training_samples": 6105
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "HD",
+      "training_coverage": 0.8864583333333333,
+      "training_samples": 7496
+    },
+    {
+      "decision": "insufficient_training_coverage_or_consecutive_samples",
+      "symbol": "COST",
+      "training_coverage": 0.6174145299145299,
+      "training_samples": 408
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "WMT",
+      "training_coverage": 0.9850427350427351,
+      "training_samples": 26036
+    },
+    {
+      "decision": "eligible_from_training_only",
+      "symbol": "KO",
+      "training_coverage": 0.9879807692307693,
+      "training_samples": 26984
+    },
+    {
+      "decision": "insufficient_training_coverage_or_consecutive_samples",
+      "symbol": "PEP",
+      "training_coverage": 0.7974893162393163,
+      "training_samples": 3360
+    }
+  ],
+  "validation_selection": {
+    "logistic": {
+      "net_positive": {
+        "accuracy_at_half": 0.8990012430880021,
+        "auc": 0.7255010336681073,
+        "brier": 0.085247757111546,
+        "ece_10_bins": 0.02098399509661411,
+        "event_frequency": 0.09907840027433666,
+        "log_loss": 0.29951755995304247,
+        "mean_probability": 0.10634803788251106,
+        "reliability": [
+          {
+            "bin": 0,
+            "count": 73113,
+            "observed": 0.05118104851394417,
+            "predicted": 0.06687861208458613,
+            "sessions": 21
+          },
+          {
+            "bin": 1,
+            "count": 33929,
+            "observed": 0.1586843113560671,
+            "predicted": 0.13510991733857391,
+            "sessions": 21
+          },
+          {
+            "bin": 2,
+            "count": 6225,
+            "observed": 0.23823293172690763,
+            "predicted": 0.2387567048879258,
+            "sessions": 21
+          },
+          {
+            "bin": 3,
+            "count": 1851,
+            "observed": 0.2625607779578606,
+            "predicted": 0.3444125554542072,
+            "sessions": 21
+          },
+          {
+            "bin": 4,
+            "count": 849,
+            "observed": 0.2767962308598351,
+            "predicted": 0.44049212339628163,
+            "sessions": 21
+          },
+          {
+            "bin": 5,
+            "count": 336,
+            "observed": 0.3244047619047619,
+            "predicted": 0.5443611456741289,
+            "sessions": 16
+          },
+          {
+            "bin": 6,
+            "count": 166,
+            "observed": 0.3072289156626506,
+            "predicted": 0.6462550290202872,
+            "sessions": 14
+          },
+          {
+            "bin": 7,
+            "count": 96,
+            "observed": 0.3020833333333333,
+            "predicted": 0.7518866890276814,
+            "sessions": 9
+          },
+          {
+            "bin": 8,
+            "count": 44,
+            "observed": 0.5227272727272727,
+            "predicted": 0.8312048804265383,
+            "sessions": 7
+          },
+          {
+            "bin": 9,
+            "count": 36,
+            "observed": 0.4166666666666667,
+            "predicted": 0.956743627746208,
+            "sessions": 4
+          }
+        ],
+        "samples": 116645
+      },
+      "up_5m": {
+        "accuracy_at_half": 0.5008615885807364,
+        "auc": 0.4994911723348404,
+        "brier": 0.2502223662275635,
+        "ece_10_bins": 0.011203828321357998,
+        "event_frequency": 0.4930601397402375,
+        "log_loss": 0.6935934185300607,
+        "mean_probability": 0.4955140777718043,
+        "reliability": [
+          {
+            "bin": 4,
+            "count": 79228,
+            "observed": 0.4942570808300096,
+            "predicted": 0.48781598075899496,
+            "sessions": 21
+          },
+          {
+            "bin": 5,
+            "count": 37404,
+            "observed": 0.49050903646668803,
+            "predicted": 0.5117709301865873,
+            "sessions": 21
+          },
+          {
+            "bin": 6,
+            "count": 12,
+            "observed": 0.5833333333333334,
+            "predicted": 0.6281609640865216,
+            "sessions": 2
+          },
+          {
+            "bin": 7,
+            "count": 1,
+            "observed": 0.0,
+            "predicted": 0.7372738503088158,
+            "sessions": 1
+          }
+        ],
+        "samples": 116645
+      }
+    },
+    "mlp": {
+      "net_positive": {
+        "accuracy_at_half": 0.9008701616014403,
+        "auc": 0.7346527426431214,
+        "brier": 0.08381353350718639,
+        "ece_10_bins": 0.007642673848477875,
+        "event_frequency": 0.09907840027433666,
+        "log_loss": 0.29169108931624554,
+        "mean_probability": 0.10672107412281454,
+        "reliability": [
+          {
+            "bin": 0,
+            "count": 66323,
+            "observed": 0.04318260633566033,
+            "predicted": 0.04749919059640918,
+            "sessions": 21
+          },
+          {
+            "bin": 1,
+            "count": 32928,
+            "observed": 0.1414905247813411,
+            "predicted": 0.1447406354011619,
+            "sessions": 21
+          },
+          {
+            "bin": 2,
+            "count": 14173,
+            "observed": 0.2197135398292528,
+            "predicted": 0.24236420645924125,
+            "sessions": 21
+          },
+          {
+            "bin": 3,
+            "count": 2995,
+            "observed": 0.27746243739565946,
+            "predicted": 0.3317487300893736,
+            "sessions": 21
+          },
+          {
+            "bin": 4,
+            "count": 190,
+            "observed": 0.3894736842105263,
+            "predicted": 0.43083221971365093,
+            "sessions": 18
+          },
+          {
+            "bin": 5,
+            "count": 20,
+            "observed": 0.3,
+            "predicted": 0.5370402397960554,
+            "sessions": 6
+          },
+          {
+            "bin": 6,
+            "count": 10,
+            "observed": 0.5,
+            "predicted": 0.6551687320151022,
+            "sessions": 2
+          },
+          {
+            "bin": 7,
+            "count": 6,
+            "observed": 0.6666666666666666,
+            "predicted": 0.7342120024051645,
+            "sessions": 1
+          }
+        ],
+        "samples": 116645
+      },
+      "up_5m": {
+        "accuracy_at_half": 0.5016074413819709,
+        "auc": 0.49822227957557996,
+        "brier": 0.2505502972666584,
+        "ece_10_bins": 0.016971046192557612,
+        "event_frequency": 0.4930601397402375,
+        "log_loss": 0.6942576753140552,
+        "mean_probability": 0.49140616992823233,
+        "reliability": [
+          {
+            "bin": 2,
+            "count": 2,
+            "observed": 0.5,
+            "predicted": 0.23674361161390434,
+            "sessions": 1
+          },
+          {
+            "bin": 3,
+            "count": 91,
+            "observed": 0.3516483516483517,
+            "predicted": 0.37491120382796433,
+            "sessions": 12
+          },
+          {
+            "bin": 4,
+            "count": 73904,
+            "observed": 0.49343743234466336,
+            "predicted": 0.47874633330876093,
+            "sessions": 21
+          },
+          {
+            "bin": 5,
+            "count": 42457,
+            "observed": 0.4927809312951928,
+            "predicted": 0.5130367151741684,
+            "sessions": 21
+          },
+          {
+            "bin": 6,
+            "count": 175,
+            "observed": 0.4742857142857143,
+            "predicted": 0.6279890019401002,
+            "sessions": 21
+          },
+          {
+            "bin": 7,
+            "count": 11,
+            "observed": 0.45454545454545453,
+            "predicted": 0.7407275945433308,
+            "sessions": 5
+          },
+          {
+            "bin": 8,
+            "count": 5,
+            "observed": 0.6,
+            "predicted": 0.8334745254542083,
+            "sessions": 2
+          }
+        ],
+        "samples": 116645
+      }
+    },
+    "prior": {
+      "net_positive": {
+        "accuracy_at_half": 0.9009215997256633,
+        "auc": 0.5,
+        "brier": 0.08941666427714863,
+        "ece_10_bins": 0.012441599725663346,
+        "event_frequency": 0.09907840027433666,
+        "log_loss": 0.32386135707793395,
+        "mean_probability": 0.11152000000000001,
+        "reliability": [
+          {
+            "bin": 1,
+            "count": 116645,
+            "observed": 0.09907840027433666,
+            "predicted": 0.11152000000000001,
+            "sessions": 21
+          }
+        ],
+        "samples": 116645
+      },
+      "up_5m": {
+        "accuracy_at_half": 0.5069398602597626,
+        "auc": 0.5,
+        "brier": 0.24995436599522047,
+        "ece_10_bins": 0.0015898602597624323,
+        "event_frequency": 0.4930601397402375,
+        "log_loss": 0.6930559101594858,
+        "mean_probability": 0.4946499999999999,
+        "reliability": [
+          {
+            "bin": 4,
+            "count": 116645,
+            "observed": 0.4930601397402375,
+            "predicted": 0.4946499999999999,
+            "sessions": 21
+          }
+        ],
+        "samples": 116645
+      }
+    }
+  },
+  "version": "minute-probability-v1",
+  "versions": {
+    "device": "CPU",
+    "packages": {
+      "exchange-calendars": "4.13.2",
+      "joblib": "1.6.0",
+      "numpy": "2.5.4",
+      "pandas": "3.1.1",
+      "scikit-learn": "1.9.1",
+      "tzdata": "2026.6"
+    },
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.15"
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "applied": [
+    "future-return labels",
+    "global temporal purging",
+    "train-only transforms",
+    "expanding folds",
+    "net costs after signal",
+    "simple baseline"
+  ],
+  "notebooks_executed": false,
+  "references": [
+    {
+      "cells": 19,
+      "executed": false,
+      "modified": false,
+      "path": "C:\\Users\\jmns2\\Downloads\\LAR_P05_03Sep26 (1).ipynb",
+      "saved_errors": [],
+      "sha256": "30a35f393973103f276c8e49a314309e056cdd8657f5d913381007c9fba113ab",
+      "syntax_errors": []
+    },
+    {
+      "cells": 23,
+      "executed": false,
+      "modified": false,
+      "path": "C:\\Users\\jmns2\\Downloads\\Untitled1.ipynb",
+      "saved_errors": [],
+      "sha256": "4bd7f98aec54599acc0743e1f1d27964ae100de7a75329055bc4630761591f4a",
+      "syntax_errors": [
+        {
+          "cell": 22,
+          "line": 3,
+          "message": "invalid syntax. Perhaps you forgot a comma?"
+        }
+      ]
+    },
+    {
+      "cells": 53,
+      "executed": false,
+      "modified": false,
+      "path": "C:\\Users\\jmns2\\Downloads\\Untitled3_3.ipynb",
+      "saved_errors": [
+        {
+          "cell": 1,
+          "error": "ValueError",
+          "message": "zero-size array to reduction operation minimum which has no identity"
+        },
+        {
+          "cell": 4,
+          "error": "ValueError",
+          "message": "zero-size array to reduction operation fmin which has no identity"
+        },
+        {
+          "cell": 10,
+          "error": "NameError",
+          "message": "name 'reg' is not defined"
+        },
+        {
+          "cell": 11,
+          "error": "NameError",
+          "message": "name 'p' is not defined"
+        },
+        {
+          "cell": 13,
+          "error": "NameError",
+          "message": "name 'p' is not defined"
+        },
+        {
+          "cell": 23,
+          "error": "ValueError",
+          "message": "Exception encountered when calling Sequential.call().\n\n\u001b[1mCannot take the length of shape with unknown rank.\u001b[0m\n\nArguments received by Sequential.call():\n  \u2022 inputs=tf.Tensor(shape=<unknown>, dtype=float32)\n  \u2022 training=True\n  \u2022 mask=None\n  \u2022 kwargs=<class 'inspect._empty'>"
+        },
+        {
+          "cell": 27,
+          "error": "TypeError",
+          "message": "no numeric data to plot"
+        },
+        {
+          "cell": 29,
+          "error": "ValueError",
+          "message": "zero-size array to reduction operation minimum which has no identity"
+        },
+        {
+          "cell": 32,
+          "error": "NameError",
+          "message": "name 'f_poly_scaled' is not defined"
+        },
+        {
+          "cell": 33,
+          "error": "NameError",
+          "message": "name 'f_grid_poly_scaled' is not defined"
+        },
+        {
+          "cell": 34,
+          "error": "NameError",
+          "message": "name 'f_grid' is not defined"
+        },
+        {
+          "cell": 42,
+          "error": "NameError",
+          "message": "name 'model3' is not defined"
+        }
+      ],
+      "sha256": "77800c14e1b1c1a880cc9730d55576b2d2ea81c84f3c8172c7a3b2056e1c86e9",
+      "syntax_errors": []
+    },
+    {
+      "pages": 15,
+      "path": "C:\\Users\\jmns2\\Downloads\\Protocolo_DL_Finanzas_Con_Agente_IA.pdf",
+      "read_only": true,
+      "sha256": "ea3190fb8a5a167a472818e1f30fef56f7c8242b69b26f15e743f8ed8cadf8eb"
+    },
+    {
+      "path": "C:\\Users\\jmns2\\Documents\\Codex\\2026-10-21\\referenced-chatgpt-conversation-this-is-an\\outputs\\especificacion-bot-predictivo-20261108.md",
+      "read_only": true,
+      "sha256": "a41b9297a53c12113544246ae675bf9782f76dbafaae361a3211525fb7ed1705"
+    },
+    {
+      "path": "C:\\Users\\jmns2\\Documents\\Codex\\2026-10-21\\referenced-chatgpt-conversation-this-is-an\\outputs\\revision-notebooks-20261108.md",
+      "read_only": true,
+      "sha256": "b8496ebbb09e8c9d7099af738a4a83d6d53cff816f524e14e973a1650d744b15"
+    }
+  ],
+  "rejected": [
+    "synthetic market fallback",
+    "in-sample curve-fit metrics as prediction evidence",
+    "full-sample scaling",
+    "linear MSE output as probability",
+    "guaranteed return target",
+    "unrelated academic T4/MEXC/Ollama stack"
+  ]
+}

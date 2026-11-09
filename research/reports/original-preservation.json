@@ -1,0 +1,484 @@
+{
+  "all_copied_tracked_files_match": true,
+  "base_commit": "4603aa02092f219003e2e2e20ac6e8dee7a87fdd",
+  "checks": {
+    ".gitignore": {
+      "original": "c5344d0d2e485c9ecf53a902d53c3b913607c790bbc182b312f1ab8012d4df7a",
+      "research_copy": "c5344d0d2e485c9ecf53a902d53c3b913607c790bbc182b312f1ab8012d4df7a"
+    },
+    "AGENTS.md": {
+      "original": "f31684249c631037582f2189bf28b6f64ed2df073afdaccc833856c97d580803",
+      "research_copy": "f31684249c631037582f2189bf28b6f64ed2df073afdaccc833856c97d580803"
+    },
+    "DASHBOARD.md": {
+      "original": "564cea835518019fb7ef1a18110aed97c3980f204d93c73021e6590b55aa2b9d",
+      "research_copy": "564cea835518019fb7ef1a18110aed97c3980f204d93c73021e6590b55aa2b9d"
+    },
+    "backtests/backtest.py": {
+      "original": "b995d6fee39998ef9337de4b4e20726c621ec1d0707ab90cca86628d442583e4",
+      "research_copy": "b995d6fee39998ef9337de4b4e20726c621ec1d0707ab90cca86628d442583e4"
+    },
+    "backtests/backtest_v2.py": {
+      "original": "b71f67cf035f9355e3231083c43fa68b4a4ab3aa37e41b958a647b8bced3f6fa",
+      "research_copy": "b71f67cf035f9355e3231083c43fa68b4a4ab3aa37e41b958a647b8bced3f6fa"
+    },
+    "backtests/benchmark_v3.py": {
+      "original": "a9667e7b9298ee93a4404a0dde33c2f895d5441ba2374ee2029c7c73a5cb5794",
+      "research_copy": "a9667e7b9298ee93a4404a0dde33c2f895d5441ba2374ee2029c7c73a5cb5794"
+    },
+    "backtests/benchmark_v4.py": {
+      "original": "20c0afa0bdcda25dc7788508806a3da2c401965fdbf601f540095d8d3fa743a3",
+      "research_copy": "20c0afa0bdcda25dc7788508806a3da2c401965fdbf601f540095d8d3fa743a3"
+    },
+    "backtests/cash_yield_v5.py": {
+      "original": "cf21242ddc4088492d7c4e09d3801505f4ff736e76e2c88b6bb5b507e8a12082",
+      "research_copy": "cf21242ddc4088492d7c4e09d3801505f4ff736e76e2c88b6bb5b507e8a12082"
+    },
+    "backtests/examen_final.py": {
+      "original": "01b5268e1664020f956b0538dd07cefad9c146b07508cc1529adcf2a2234fbcf",
+      "research_copy": "01b5268e1664020f956b0538dd07cefad9c146b07508cc1529adcf2a2234fbcf"
+    },
+    "backtests/main_experimental.py": {
+      "original": "5dab98a95565f0d46583d74a01e94410b90d396e29272f8e0f777d903622a0ac",
+      "research_copy": "5dab98a95565f0d46583d74a01e94410b90d396e29272f8e0f777d903622a0ac"
+    },
+    "backtests/optimizer.py": {
+      "original": "e8902f4ed150152cce69fada05cb423995f4cd8f8a4c7e67b30e1d212c35959d",
+      "research_copy": "e8902f4ed150152cce69fada05cb423995f4cd8f8a4c7e67b30e1d212c35959d"
+    },
+    "backtests/robustez_multiactivo.py": {
+      "original": "342c10109e171f87431ac649e971a282e0cb66d775f4913ad47e72f839b6ed90",
+      "research_copy": "342c10109e171f87431ac649e971a282e0cb66d775f4913ad47e72f839b6ed90"
+    },
+    "backtests/selector_robusto.py": {
+      "original": "6e4f6b2eecec2881538beca04af914b4852b904f0c3551fcdec72047f7f92397",
+      "research_copy": "6e4f6b2eecec2881538beca04af914b4852b904f0c3551fcdec72047f7f92397"
+    },
+    "backtests/stress_test_v6.py": {
+      "original": "a242ff99e5f55dc2f5001ce73a57625be6848ebb8cdfacbe277763f7d57924cf",
+      "research_copy": "a242ff99e5f55dc2f5001ce73a57625be6848ebb8cdfacbe277763f7d57924cf"
+    },
+    "backtests/walk_forward_v2.py": {
+      "original": "6008df327acd56bd9f624f91b77019c4f3eb04cb3db4f1faac6c341966d48e31",
+      "research_copy": "6008df327acd56bd9f624f91b77019c4f3eb04cb3db4f1faac6c341966d48e31"
+    },
+    "benchmark_v3_resultados.csv": {
+      "original": "10f81f00ce0b8d56e87a88081bd740584e3b7d755dad373aeb2dfe8085b50e95",
+      "research_copy": "10f81f00ce0b8d56e87a88081bd740584e3b7d755dad373aeb2dfe8085b50e95"
+    },
+    "benchmark_v4_resultados.csv": {
+      "original": "f59c501a0368b96cd4792c085829a491697532fad42c87046b498107681bac15",
+      "research_copy": "f59c501a0368b96cd4792c085829a491697532fad42c87046b498107681bac15"
+    },
+    "broker/__init__.py": {
+      "original": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "research_copy": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "broker/alpaca_paper.py": {
+      "original": "06fd5425843711e1bd467ada9e58869757edb68cedee825b564b4b6a335b06e8",
+      "research_copy": "06fd5425843711e1bd467ada9e58869757edb68cedee825b564b4b6a335b06e8"
+    },
+    "broker/paper_cli.py": {
+      "original": "c8ae6536bbd6eec16e6eb744c20bdc5ba9c92644dd7bb8bf2328e8f92559dfd4",
+      "research_copy": "c8ae6536bbd6eec16e6eb744c20bdc5ba9c92644dd7bb8bf2328e8f92559dfd4"
+    },
+    "cash_yield_v5_resultados.csv": {
+      "original": "6f7372afbe4b0949180cb59c8b5bac06d45ec20fdbffff47e99cc2994697e251",
+      "research_copy": "6f7372afbe4b0949180cb59c8b5bac06d45ec20fdbffff47e99cc2994697e251"
+    },
+    "config/alpaca-paper.example.json": {
+      "original": "328d7527aa1dbe8bd18ff8ab3a27e6a15c1aff8910681df1cc44979a7b10c703",
+      "research_copy": "328d7527aa1dbe8bd18ff8ab3a27e6a15c1aff8910681df1cc44979a7b10c703"
+    },
+    "config/multiasset.example.json": {
+      "original": "47139993ed09608728184ee6cf893aa9ddea44b7020868149705e048d242af64",
+      "research_copy": "47139993ed09608728184ee6cf893aa9ddea44b7020868149705e048d242af64"
+    },
+    "dashboard/__init__.py": {
+      "original": "371df02ee91dd0e797af18083137952bbd013061d0bf1b548b537ead13c6336a",
+      "research_copy": "371df02ee91dd0e797af18083137952bbd013061d0bf1b548b537ead13c6336a"
+    },
+    "dashboard/__main__.py": {
+      "original": "7fb55dda824913a50d5270f46d5e3939ca2fbb355b3d27808039be68aab7f279",
+      "research_copy": "7fb55dda824913a50d5270f46d5e3939ca2fbb355b3d27808039be68aab7f279"
+    },
+    "dashboard/auth.py": {
+      "original": "c97138ee33ad1b5bfa6c70680e962dfe14285572d5a693d1f34f64054e9e5ba5",
+      "research_copy": "c97138ee33ad1b5bfa6c70680e962dfe14285572d5a693d1f34f64054e9e5ba5"
+    },
+    "dashboard/server.py": {
+      "original": "ead232b7459aba6ddc501349f49213ccd9d82deb0b94d622702599d347f2ad48",
+      "research_copy": "ead232b7459aba6ddc501349f49213ccd9d82deb0b94d622702599d347f2ad48"
+    },
+    "dashboard/service.py": {
+      "original": "3e4e3e3e93e81ac57c0b745161fb481f9d389119de02c1dc98d737ee1f64027f",
+      "research_copy": "3e4e3e3e93e81ac57c0b745161fb481f9d389119de02c1dc98d737ee1f64027f"
+    },
+    "dashboard/sources.py": {
+      "original": "a95b3c97324dd8830f94a8a49438ea9b0e4036aa3414caeff224bd5779ae0476",
+      "research_copy": "a95b3c97324dd8830f94a8a49438ea9b0e4036aa3414caeff224bd5779ae0476"
+    },
+    "dashboard/static/app.css": {
+      "original": "61d82e7a4692b4a5ca9fd3cdd31716797fbb7daac6c617f79345f36d4bb08d5c",
+      "research_copy": "61d82e7a4692b4a5ca9fd3cdd31716797fbb7daac6c617f79345f36d4bb08d5c"
+    },
+    "dashboard/static/app.js": {
+      "original": "ffcc103df181bc6f1ba5a80a5986dbd8949e239f7a4ff3151e9561eeff7daba3",
+      "research_copy": "ffcc103df181bc6f1ba5a80a5986dbd8949e239f7a4ff3151e9561eeff7daba3"
+    },
+    "dashboard/static/favicon.svg": {
+      "original": "ef800ef386e9de727ae02bea62c53d12befc10ac934d1d80cfc32f8239b5a4ac",
+      "research_copy": "ef800ef386e9de727ae02bea62c53d12befc10ac934d1d80cfc32f8239b5a4ac"
+    },
+    "dashboard/static/index.html": {
+      "original": "d19b990072cbdcf1e9a415beefb7518a522f7822ee1a417c2bfb91c08ca1f69f",
+      "research_copy": "d19b990072cbdcf1e9a415beefb7518a522f7822ee1a417c2bfb91c08ca1f69f"
+    },
+    "data/__init__.py": {
+      "original": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "research_copy": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "data/live_quote.py": {
+      "original": "f3b1651c31e7447b138b08258d7533c411e1a418b6f9fbafe4de2c8d375a8100",
+      "research_copy": "f3b1651c31e7447b138b08258d7533c411e1a418b6f9fbafe4de2c8d375a8100"
+    },
+    "data/market_data.py": {
+      "original": "cbc66bf4259213724e74b810195fb30954188f1437200a3dcdf62bd7f19334b2",
+      "research_copy": "cbc66bf4259213724e74b810195fb30954188f1437200a3dcdf62bd7f19334b2"
+    },
+    "deployment/__init__.py": {
+      "original": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "research_copy": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "deployment/build_candidate.py": {
+      "original": "ae4404dce6599e8cd7d4f7225dc5f000983e84db521f74f4f30842965b5f4199",
+      "research_copy": "ae4404dce6599e8cd7d4f7225dc5f000983e84db521f74f4f30842965b5f4199"
+    },
+    "deployment/launcher-core.ps1": {
+      "original": "7245f42210369773f10fa50de9860acbbb8ce840d73590d49b9d2b3771acef47",
+      "research_copy": "7245f42210369773f10fa50de9860acbbb8ce840d73590d49b9d2b3771acef47"
+    },
+    "deployment/migrate.py": {
+      "original": "2a5c9eec4e461f174bf985c455ec7cc3814cefeef8ebef1c640f5a9abab2b064",
+      "research_copy": "2a5c9eec4e461f174bf985c455ec7cc3814cefeef8ebef1c640f5a9abab2b064"
+    },
+    "deployment/preflight.py": {
+      "original": "5d3bd24f7055031dce12821385f829c89aeb90dd33ef37798f1dd44b48aa2cd7",
+      "research_copy": "5d3bd24f7055031dce12821385f829c89aeb90dd33ef37798f1dd44b48aa2cd7"
+    },
+    "deployment/validated-base-files.json": {
+      "original": "c239ed2b1629cacf82469119b17d3480c3e475784ddc6d6044992b7d7c961d49",
+      "research_copy": "c239ed2b1629cacf82469119b17d3480c3e475784ddc6d6044992b7d7c961d49"
+    },
+    "deployment/ventana.example.json": {
+      "original": "3a2c6d4dc4d67690d264f370d9eb904b7814248b259c09aa4ed6a7db302468ee",
+      "research_copy": "3a2c6d4dc4d67690d264f370d9eb904b7814248b259c09aa4ed6a7db302468ee"
+    },
+    "docs/activacion_candidata.md": {
+      "original": "10fb985d7cf2816d98bd095c45249229000f1648744c36714a6922bb45486e62",
+      "research_copy": "10fb985d7cf2816d98bd095c45249229000f1648744c36714a6922bb45486e62"
+    },
+    "docs/alpaca_paper.md": {
+      "original": "5b68802dd3849f60b4afab5edcb53de3519404c106d08bdfb1aec0ebfb7d54d7",
+      "research_copy": "5b68802dd3849f60b4afab5edcb53de3519404c106d08bdfb1aec0ebfb7d54d7"
+    },
+    "docs/alpaca_preview.example.json": {
+      "original": "c982f6f758be5e17aa2d85ba3398fe8fbfec338fe17267c9e27905c7ac9ac702",
+      "research_copy": "c982f6f758be5e17aa2d85ba3398fe8fbfec338fe17267c9e27905c7ac9ac702"
+    },
+    "docs/alpaca_validacion.md": {
+      "original": "7956ccaf9559104f353709be9f9a58293b55be6abf0822b64d46f1497ba70784",
+      "research_copy": "7956ccaf9559104f353709be9f9a58293b55be6abf0822b64d46f1497ba70784"
+    },
+    "docs/bloqueo_contable.md": {
+      "original": "baced1f8e8d3a9ee70c1a881deb9e87a38e91d5ebe641b77fc741f17791d348f",
+      "research_copy": "baced1f8e8d3a9ee70c1a881deb9e87a38e91d5ebe641b77fc741f17791d348f"
+    },
+    "docs/correccion_46f5c77.md": {
+      "original": "a69547ac35cf0beed4978e3d57a20110b4daa35482466bb9a3b321c02691a221",
+      "research_copy": "a69547ac35cf0beed4978e3d57a20110b4daa35482466bb9a3b321c02691a221"
+    },
+    "docs/dashboard_consulta.md": {
+      "original": "91b8effb955a9e68faf5658e7cc102ba4dc7061fa96acc7087a596ab60a8f140",
+      "research_copy": "91b8effb955a9e68faf5658e7cc102ba4dc7061fa96acc7087a596ab60a8f140"
+    },
+    "docs/dashboard_validacion.md": {
+      "original": "94babb44789b76e56d554acd4701a719e110d3fd3ab1500b1aa3180fd26cb7ef",
+      "research_copy": "94babb44789b76e56d554acd4701a719e110d3fd3ab1500b1aa3180fd26cb7ef"
+    },
+    "docs/estado_json.md": {
+      "original": "a7c703db1db1626bdc5b8ecf8487c77a7275f147c4c745c3854fe3b0988138c7",
+      "research_copy": "a7c703db1db1626bdc5b8ecf8487c77a7275f147c4c745c3854fe3b0988138c7"
+    },
+    "docs/motor_multiactivo.md": {
+      "original": "a5e934f8ec27f8667a6603e5ba885787c67232f07d77e9dbdf39784610617f0c",
+      "research_copy": "a5e934f8ec27f8667a6603e5ba885787c67232f07d77e9dbdf39784610617f0c"
+    },
+    "docs/multiactivo_validacion.md": {
+      "original": "d690250bd6be6c8f32577b35cddd58b1451df2a21f0da49c58c4cc397b1b48a3",
+      "research_copy": "d690250bd6be6c8f32577b35cddd58b1451df2a21f0da49c58c4cc397b1b48a3"
+    },
+    "docs/transacciones_contables.md": {
+      "original": "13f2d7c78edb151d3f7d87e549a5deeec0d2e4180afa2675ef4c57532e9c3216",
+      "research_copy": "13f2d7c78edb151d3f7d87e549a5deeec0d2e4180afa2675ef4c57532e9c3216"
+    },
+    "examen_final_anual.csv": {
+      "original": "6d9ce33fe4e41b6377a9ab45abdaf681b1a0d1b6cf68b4cd8b65d109fb8a575a",
+      "research_copy": "6d9ce33fe4e41b6377a9ab45abdaf681b1a0d1b6cf68b4cd8b65d109fb8a575a"
+    },
+    "execution/__init__.py": {
+      "original": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "research_copy": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "execution/accounting_lock.py": {
+      "original": "011de9d322d1a3850eea08005d7bd802f7861a01d124c1c19e735c0ac3201954",
+      "research_copy": "011de9d322d1a3850eea08005d7bd802f7861a01d124c1c19e735c0ac3201954"
+    },
+    "execution/alpaca_execution.py": {
+      "original": "a31b9dc954adedde2db34806781cb88af11d219866bd733f71a39153e3dbf43c",
+      "research_copy": "a31b9dc954adedde2db34806781cb88af11d219866bd733f71a39153e3dbf43c"
+    },
+    "execution/alpaca_ledger.py": {
+      "original": "29f6a6dc2b2d3dca5b4f8e843eb672b599d78a5d9cc004b9d4304061b1422a09",
+      "research_copy": "29f6a6dc2b2d3dca5b4f8e843eb672b599d78a5d9cc004b9d4304061b1422a09"
+    },
+    "execution/ledger.py": {
+      "original": "e13e01e015cba1184b176ea02fdddb94ade66b7ea0ea82dfd6451be70de15fca",
+      "research_copy": "e13e01e015cba1184b176ea02fdddb94ade66b7ea0ea82dfd6451be70de15fca"
+    },
+    "execution/ledger_backup.py": {
+      "original": "4bca80289a91e60e731af6ce444dd65a85d8f3af66c0ea864406490a966b9294",
+      "research_copy": "4bca80289a91e60e731af6ce444dd65a85d8f3af66c0ea864406490a966b9294"
+    },
+    "execution/legacy_import.py": {
+      "original": "663199c0845fd54633abf0baf0c183349f32f6f4e4494acf392265aec7d11b37",
+      "research_copy": "663199c0845fd54633abf0baf0c183349f32f6f4e4494acf392265aec7d11b37"
+    },
+    "execution/order_manager.py": {
+      "original": "bbbc5c0c13c22bf188cc3ff5e51dcb54fdb5f78a6ee21354dd8ed8c0bc849a37",
+      "research_copy": "bbbc5c0c13c22bf188cc3ff5e51dcb54fdb5f78a6ee21354dd8ed8c0bc849a37"
+    },
+    "execution/paper_engine.py": {
+      "original": "390646c42f282a85d2c64ea33d46c751e9048984ddf0c0525b7fd6266a047a50",
+      "research_copy": "390646c42f282a85d2c64ea33d46c751e9048984ddf0c0525b7fd6266a047a50"
+    },
+    "execution/rebalance_guard.py": {
+      "original": "60c19880e8d5df768209137faa24b2973c5f7040b45a2ebd3567813c29f85195",
+      "research_copy": "60c19880e8d5df768209137faa24b2973c5f7040b45a2ebd3567813c29f85195"
+    },
+    "execution/state_store.py": {
+      "original": "6e1d5f214ec265714ea25f36c025f588c130114921d14f29347aad802f6484b8",
+      "research_copy": "6e1d5f214ec265714ea25f36c025f588c130114921d14f29347aad802f6484b8"
+    },
+    "execution/trade_math.py": {
+      "original": "288cca352d1338ce557e673a3b1df33f36df52aa73ee7ebf121369416e92185d",
+      "research_copy": "288cca352d1338ce557e673a3b1df33f36df52aa73ee7ebf121369416e92185d"
+    },
+    "logs/cash_interest.csv": {
+      "original": "a635a762f2e550af748905c1f8cb8e1ef380b6853646a7d3fd7dece0f5c3e46e",
+      "research_copy": "a635a762f2e550af748905c1f8cb8e1ef380b6853646a7d3fd7dece0f5c3e46e"
+    },
+    "logs/equity_history.csv": {
+      "original": "7fb166919085d19329e2618dffa9691a3db83c206bc9177d669e67a245ef988a",
+      "research_copy": "7fb166919085d19329e2618dffa9691a3db83c206bc9177d669e67a245ef988a"
+    },
+    "logs/paper_portfolio.json": {
+      "original": "9dc8214b1e124f9a56a312bac25dbeeb956f426b7e02079edb31413e25c64bd8",
+      "research_copy": "9dc8214b1e124f9a56a312bac25dbeeb956f426b7e02079edb31413e25c64bd8"
+    },
+    "logs/paper_trades.csv": {
+      "original": "fd859b3d199df332b176eb40a9501ce2275a2401f1984762bab3894a38abc72b",
+      "research_copy": "fd859b3d199df332b176eb40a9501ce2275a2401f1984762bab3894a38abc72b"
+    },
+    "logs/runtime.log": {
+      "original": "5dc945c7ef67a836de58d38cf9924a673c9ca34cf659a27e570a427c334eb6e3",
+      "research_copy": "5dc945c7ef67a836de58d38cf9924a673c9ca34cf659a27e570a427c334eb6e3"
+    },
+    "main.py": {
+      "original": "e451c1308ef36e4dce90380d4a9d1ab3158b622fa2097ec279aff0e8bc7df22a",
+      "research_copy": "e451c1308ef36e4dce90380d4a9d1ab3158b622fa2097ec279aff0e8bc7df22a"
+    },
+    "monitoring/__init__.py": {
+      "original": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "research_copy": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "monitoring/equity_tracker.py": {
+      "original": "64984cc09300ab72080b86070d8c388c094bf83902a235aafa2680e36658756f",
+      "research_copy": "64984cc09300ab72080b86070d8c388c094bf83902a235aafa2680e36658756f"
+    },
+    "monitoring/performance_tracker.py": {
+      "original": "4bdaeab5b77342d881f47e3966d1425f7ddc5f9687716d27191e0600f27325b9",
+      "research_copy": "4bdaeab5b77342d881f47e3966d1425f7ddc5f9687716d27191e0600f27325b9"
+    },
+    "multiasset/__init__.py": {
+      "original": "8fce7c1e55f84b2835f7b99d437fb32896389830081eb523519bad9a66bf7940",
+      "research_copy": "8fce7c1e55f84b2835f7b99d437fb32896389830081eb523519bad9a66bf7940"
+    },
+    "multiasset/__main__.py": {
+      "original": "2d8fbe6ee0898f27ab729a66f6341c872ec359971bb31e97899f7738e942e361",
+      "research_copy": "2d8fbe6ee0898f27ab729a66f6341c872ec359971bb31e97899f7738e942e361"
+    },
+    "multiasset/engine.py": {
+      "original": "938278c10b44bc7b43fe554eecda3caedbc8b35d24fbe4cfc0f013644602bb0c",
+      "research_copy": "938278c10b44bc7b43fe554eecda3caedbc8b35d24fbe4cfc0f013644602bb0c"
+    },
+    "multiasset/evidence.py": {
+      "original": "19dc71c38f6d9690edcf4cffc79639b9672f4a3395e481a80b642fadf8844e89",
+      "research_copy": "19dc71c38f6d9690edcf4cffc79639b9672f4a3395e481a80b642fadf8844e89"
+    },
+    "multiasset/ledger.py": {
+      "original": "a7b7c4aafd6833f5af9a2f2a8439cab554095cf7d9cf9c8b8593954671727fa6",
+      "research_copy": "a7b7c4aafd6833f5af9a2f2a8439cab554095cf7d9cf9c8b8593954671727fa6"
+    },
+    "multiasset/provider.py": {
+      "original": "77f3b49e9cf8a888c1be25a0a32a7afac775e35abf76b2d3555d37c04523095f",
+      "research_copy": "77f3b49e9cf8a888c1be25a0a32a7afac775e35abf76b2d3555d37c04523095f"
+    },
+    "multiasset/settings.py": {
+      "original": "266c7a42580ffa79255290495f6a4462240a50de835d83d6942efe40ec9566ab",
+      "research_copy": "266c7a42580ffa79255290495f6a4462240a50de835d83d6942efe40ec9566ab"
+    },
+    "multiasset/strategy.py": {
+      "original": "833e5fad80eab6783fc1f42b416aa3d0b4a0818afc1f84b71a0ae1077e5d76db",
+      "research_copy": "833e5fad80eab6783fc1f42b416aa3d0b4a0818afc1f84b71a0ae1077e5d76db"
+    },
+    "operaciones_backtest.csv": {
+      "original": "92a0f3b72389d55220cc1b05316cda5a9e8a12b902099c3d628f95dcf8972cb1",
+      "research_copy": "92a0f3b72389d55220cc1b05316cda5a9e8a12b902099c3d628f95dcf8972cb1"
+    },
+    "resultados_anuales.csv": {
+      "original": "e6c652537a6c58b2aadf0533a6168ebb9d10912bf1dc6b023874fbf5aaa724b0",
+      "research_copy": "e6c652537a6c58b2aadf0533a6168ebb9d10912bf1dc6b023874fbf5aaa724b0"
+    },
+    "resultados_optimizacion_train.csv": {
+      "original": "c6d0c8ec08548c3b92622a7f32b0420834aa50d933c94ce9e76c4d249b037460",
+      "research_copy": "c6d0c8ec08548c3b92622a7f32b0420834aa50d933c94ce9e76c4d249b037460"
+    },
+    "resultados_robustez.csv": {
+      "original": "045b7c85103e6c5943e7a072cd53fc05ad677e0c5dbb2e3a16463f7b3f29cbc4",
+      "research_copy": "045b7c85103e6c5943e7a072cd53fc05ad677e0c5dbb2e3a16463f7b3f29cbc4"
+    },
+    "risk/__init__.py": {
+      "original": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "research_copy": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "risk/risk_manager.py": {
+      "original": "9722f3c896a5426665e19a4b878c153a03fd8416ab3a0b9ff8a914bddfca0e1f",
+      "research_copy": "9722f3c896a5426665e19a4b878c153a03fd8416ab3a0b9ff8a914bddfca0e1f"
+    },
+    "robustez_multiactivo_resultados.csv": {
+      "original": "08bd8b01575598f16ba7bc4e8975456d752882a20508af8ab1af49dde8c57635",
+      "research_copy": "08bd8b01575598f16ba7bc4e8975456d752882a20508af8ab1af49dde8c57635"
+    },
+    "run_bot.ps1": {
+      "original": "25d401ca65038b70f7a4775c1c46aa305e1e4a86b3ce58acca2be01b6acf6f36",
+      "research_copy": "25d401ca65038b70f7a4775c1c46aa305e1e4a86b3ce58acca2be01b6acf6f36"
+    },
+    "strategy/__init__.py": {
+      "original": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "research_copy": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "strategy/soft_trend.py": {
+      "original": "67d1f988ece15ad69454b619c658cd7d0ff9a891054d5452f36eaa46fa11dfc2",
+      "research_copy": "67d1f988ece15ad69454b619c658cd7d0ff9a891054d5452f36eaa46fa11dfc2"
+    },
+    "stress_test_v6_costos.csv": {
+      "original": "2ba938c9f87bf69558e3b240451707e51fd477427cae789e1719fb8ff3d29d53",
+      "research_copy": "2ba938c9f87bf69558e3b240451707e51fd477427cae789e1719fb8ff3d29d53"
+    },
+    "stress_test_v6_crisis.csv": {
+      "original": "1d349ed5761b8f08c1688d78bc648c372198b50e01b38e202a4741603e6f55e6",
+      "research_copy": "1d349ed5761b8f08c1688d78bc648c372198b50e01b38e202a4741603e6f55e6"
+    },
+    "tests/alpaca_strategy_integration.py": {
+      "original": "6e3414a54b4f1f28384d05bda7818147461dd062820f7d5a0cf8d56252f3ab28",
+      "research_copy": "6e3414a54b4f1f28384d05bda7818147461dd062820f7d5a0cf8d56252f3ab28"
+    },
+    "tests/check_launcher.ps1": {
+      "original": "0479860b0cbc29d3acfeb8d4b2171072d8ee3a2c9808934fe28ee721e0274198",
+      "research_copy": "0479860b0cbc29d3acfeb8d4b2171072d8ee3a2c9808934fe28ee721e0274198"
+    },
+    "tests/dashboard_http_integration.py": {
+      "original": "bb1ae04334b538efec62beddad28cca56020111ee88ad1508fa35fa2eabb1f83",
+      "research_copy": "bb1ae04334b538efec62beddad28cca56020111ee88ad1508fa35fa2eabb1f83"
+    },
+    "tests/dashboard_preview.py": {
+      "original": "95d7b72259d19abdcc4e1b6364a90bd26e63d02eb856d8b3b63bdfd778abd81a",
+      "research_copy": "95d7b72259d19abdcc4e1b6364a90bd26e63d02eb856d8b3b63bdfd778abd81a"
+    },
+    "tests/deployment_checks.py": {
+      "original": "7cabcf1c70de6f9f762721bcf13f9768d0bdfa7dac69070bcab3b55670460a0c",
+      "research_copy": "7cabcf1c70de6f9f762721bcf13f9768d0bdfa7dac69070bcab3b55670460a0c"
+    },
+    "tests/lock_worker.py": {
+      "original": "42cd1b35467577bec20923d256ff888086d2b4c33ec46cb346899cb5e6a68211",
+      "research_copy": "42cd1b35467577bec20923d256ff888086d2b4c33ec46cb346899cb5e6a68211"
+    },
+    "tests/pandas_integration.py": {
+      "original": "98737af9016568fb88adb1588534d6b2923eef5d37b1d0d079f62cfd1fbcbfea",
+      "research_copy": "98737af9016568fb88adb1588534d6b2923eef5d37b1d0d079f62cfd1fbcbfea"
+    },
+    "tests/rehearse_c23.py": {
+      "original": "df720e24fdb49513614fe879c0ff15cea4a1877dad8324772a2ecac544b8cb6a",
+      "research_copy": "df720e24fdb49513614fe879c0ff15cea4a1877dad8324772a2ecac544b8cb6a"
+    },
+    "tests/run_isolated_tests.py": {
+      "original": "1d13ad50b19aae60fb554da52dea51a378347bb209d7cce0f46f8a42fa793e69",
+      "research_copy": "1d13ad50b19aae60fb554da52dea51a378347bb209d7cce0f46f8a42fa793e69"
+    },
+    "tests/run_multiasset_tests.py": {
+      "original": "51c10eaad8f4c09f91ff2f47cec91e58471249a0aafe0d8cdaa6c8bc61399925",
+      "research_copy": "51c10eaad8f4c09f91ff2f47cec91e58471249a0aafe0d8cdaa6c8bc61399925"
+    },
+    "tests/test_accounting_lock.py": {
+      "original": "3af8057e5beb31059f1554cd8d1d0781b7c70e68e8a702153573ba0979a260aa",
+      "research_copy": "3af8057e5beb31059f1554cd8d1d0781b7c70e68e8a702153573ba0979a260aa"
+    },
+    "tests/test_alpaca_paper.py": {
+      "original": "5ff991846d7ca203dc48212d89c9c748eae10b691788c28265bf243d7357698e",
+      "research_copy": "5ff991846d7ca203dc48212d89c9c748eae10b691788c28265bf243d7357698e"
+    },
+    "tests/test_c23_regressions.py": {
+      "original": "563d4a19245356f6f995dc5bd90b1ea802484c6a4fda4eb425b272dcea6b9c92",
+      "research_copy": "563d4a19245356f6f995dc5bd90b1ea802484c6a4fda4eb425b272dcea6b9c92"
+    },
+    "tests/test_dashboard.py": {
+      "original": "0531b6c1641734f98d239d36354f14d0d1ce386676a682aa03e513b053ebe38f",
+      "research_copy": "0531b6c1641734f98d239d36354f14d0d1ce386676a682aa03e513b053ebe38f"
+    },
+    "tests/test_isolation.py": {
+      "original": "437963097a89e16721c740d3eb24bc434772e5580f37be79bb70318b2e4f1f39",
+      "research_copy": "437963097a89e16721c740d3eb24bc434772e5580f37be79bb70318b2e4f1f39"
+    },
+    "tests/test_multiasset.py": {
+      "original": "226d36f8cf0991716a8f07196face46551d87028e47dbc34ccbedc885cfbea2f",
+      "research_copy": "226d36f8cf0991716a8f07196face46551d87028e47dbc34ccbedc885cfbea2f"
+    },
+    "tests/test_multiasset_recovery.py": {
+      "original": "ae715107bf86fef345a7c50bd4fff4738f814e95f98610333806792cc89a9c55",
+      "research_copy": "ae715107bf86fef345a7c50bd4fff4738f814e95f98610333806792cc89a9c55"
+    },
+    "tests/test_state_store.py": {
+      "original": "547c4e45b163a21c969236c1b3753dc6fded4d85ec35c46287bbdf147cb83d6d",
+      "research_copy": "547c4e45b163a21c969236c1b3753dc6fded4d85ec35c46287bbdf147cb83d6d"
+    },
+    "tests/test_transactions.py": {
+      "original": "91a4e69a91e3f7f7867318848c1ffb2a81bfd854c56d44635c1351b4a4251939",
+      "research_copy": "91a4e69a91e3f7f7867318848c1ffb2a81bfd854c56d44635c1351b4a4251939"
+    },
+    "walk_forward_v2_anual.csv": {
+      "original": "9c0a8c0a18a55033d3dcc7216c8b13007b39915e3ff21b70bf686f9e1cfa3c8a",
+      "research_copy": "9c0a8c0a18a55033d3dcc7216c8b13007b39915e3ff21b70bf686f9e1cfa3c8a"
+    },
+    "walk_forward_v2_datos.csv": {
+      "original": "a455489227718bfcf9255fec931641ae362bfe5be2234e3059a4d7cb55366fa2",
+      "research_copy": "a455489227718bfcf9255fec931641ae362bfe5be2234e3059a4d7cb55366fa2"
+    }
+  },
+  "no_main_or_launcher_execution": true,
+  "no_orders": true,
+  "no_original_writes": true,
+  "no_tasks_modified": true,
+  "original": "C:\\Users\\jmns2\\Documents\\Codex\\2026-11-05\\trading-bot-dashboard-8c1cce6\\repositorio",
+  "original_diff": "diff --git a/dashboard/static/app.js b/dashboard/static/app.js\nindex 189ee7d..4040898 100644\n--- a/dashboard/static/app.js\n+++ b/dashboard/static/app.js\n@@ -24,6 +24,7 @@ async function api(path,method='GET',data=null){\n   if(!response.ok)throw new Error(body.error||'No se pudo completar la solicitud.');\n   return body;\n }\n+\n function showLogin(message=''){\n   csrf=null;state=null;history=null;historyKey='';connected=false;\n   $('app').hidden=true;$('login').hidden=false;$('login-error').textContent=message;\n@@ -127,7 +128,7 @@ function renderDetail(){\n   if(key!==historyKey){historyKey=key;loadHistory(selected,key);}\n }\n async function loadHistory(symbol,key){\n-  const request=++historyRequest;history=null;$('chart').hidden=true;$('chart-empty').hidden=false;$('chart-caption').textContent='Consultando la cach\u00e9 del panel\u2026';\n+  const request=++historyRequest;history=null;$('chart').setAttribute('hidden','');$('chart-empty').hidden=false;$('chart-caption').textContent='Consultando la cach\u00e9 del panel\u2026';\n   try{const result=await api('/api/history/'+encodeURIComponent(symbol));if(request!==historyRequest||key!==historyKey)return;history=result;drawChart();}\n   catch{if(request!==historyRequest)return;$('chart-caption').textContent='Hist\u00f3rico no disponible. Revisa la conexi\u00f3n al panel.';}\n }\n@@ -135,7 +136,7 @@ function svg(tag,attrs,text){const e=document.createElementNS('http://www.w3.org\n function drawChart(){\n   if(!history)return;\n   let rows=history.bars||[];if(period!=='all')rows=rows.slice(-Number(period));\n-  $('chart-empty').hidden=rows.length>1;$('chart').hidden=rows.length<2;\n+  $('chart-empty').hidden=rows.length>1;$('chart').toggleAttribute('hidden',rows.length<2);\n   if(rows.length<2){$('chart-caption').textContent=history.reason||'Sin una serie hist\u00f3rica verificada';return;}\n   const values=rows.map(r=>r.close),min=Math.min(...values),max=Math.max(...values),padding=Math.max((max-min)*.15,.5),low=min-padding,high=max+padding;\n   const X=38,Y=15,W=493,H=205;\n"
+}
