@@ -9,3 +9,5 @@ runtime/
 test-output/
 *.sqlite3*
 *.bundle
+
+/observation-data/

@@ -28,6 +28,7 @@ async function api(path,method='GET',data=null){
 function showLogin(message=''){
   csrf=null;state=null;history=null;historyKey='';connected=false;
   $('app').hidden=true;$('login').hidden=false;$('login-error').textContent=message;
+  $('model-rows').replaceChildren();$('model-outcomes').replaceChildren();
   $('asset-rows').replaceChildren();$('positions-rows').replaceChildren();$('orders-rows').replaceChildren();$('fills-rows').replaceChildren();$('result-cards').replaceChildren();$('events').replaceChildren();$('chart').replaceChildren();
 }
 async function poll(){
@@ -62,6 +63,7 @@ function renderFreshness(){
   }
   if(state.error && state.origin!=='live')description.textContent+=' '+state.error;
   $('last-update').textContent='Última observación: '+date(state.observed_at)+' · '+ageText(age);
+  renderModelFreshness();
 }
 function render(){
   $('login').hidden=true;$('app').hidden=false;
@@ -79,7 +81,7 @@ function render(){
   $('stat-risk').textContent=`${state.risk.pending_limits.length} límites pendientes`;
   $('source-label').textContent=state.origin==='simulation'?'SIMULADO':state.source||'Sin fuente';
   $('rows-total').textContent=state.universe.length;
-  renderTable();renderDetail();renderFinance();renderEvents();
+  renderTable();renderDetail();renderFinance();renderEvents();renderModel();
 }
 function mainReason(row){
   if(row.decision==='candidato')return 'Cumple las reglas';
@@ -114,8 +116,8 @@ function renderDetail(){
   const row=state.ranking.find(r=>r.symbol===selected);
   $('selected-icon').textContent=selected.slice(0,2);$('selected-symbol').textContent=selected;$('selected-name').textContent=names[selected]||'Acción o ETF de EE. UU.';
   const badge=decisionBadge(row?.decision);badge.id='selected-decision';$('selected-decision').replaceWith(badge);
-  $('selected-price').textContent=money(row?.metrics?.ask);$('selected-source').textContent=state.origin==='simulation'?'SIMULADO':state.source||'Sin datos';
-  $('price-label').textContent=state.origin==='simulation'?'Ask simulado':'Ask en la observación';
+  $('selected-price').textContent=money(state.model_observation?row?.metrics?.last_price:row?.metrics?.ask);$('selected-source').textContent=state.origin==='simulation'?'SIMULADO':state.source||'Sin datos';
+  $('price-label').textContent=state.model_observation?'Cierre de barra · no es precio de ejecución':state.origin==='simulation'?'Ask simulado':'Ask en la observación';
   $('selected-score').textContent=row&&row.score_calculated!==false?row.score.toFixed(2)+' / 100':'—';
   const list=[];
   for(const reason of row?.reasons||['No hay una observación verificada para este activo.']){
@@ -126,6 +128,7 @@ function renderDetail(){
   $('metric-momentum').textContent=metric(row?.metrics?.momentum,'%',100);$('metric-volatility').textContent=metric(row?.metrics?.volatility,'%',100);$('metric-spread').textContent=metric(row?.metrics?.spread_bps,' pb');
   const key=selected+'|'+state.observed_at+'|'+state.origin;
   if(key!==historyKey){historyKey=key;loadHistory(selected,key);}
+  renderModelDetail();
 }
 async function loadHistory(symbol,key){
   const request=++historyRequest;history=null;$('chart').setAttribute('hidden','');$('chart-empty').hidden=false;$('chart-caption').textContent='Consultando la caché del panel…';
@@ -173,8 +176,8 @@ function renderEvents(){
 document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{
   activeView=button.dataset.view;document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='view-'+activeView);
   document.querySelectorAll('[data-view]').forEach(b=>{b.classList.toggle('active',b===button);if(b===button)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
-  $('page-title').textContent={markets:'Panorama del mercado',portfolio:'Cartera verificada',activity:'Registro de actividad'}[activeView];
-  $('page-description').textContent={markets:'Compara señales. Entiende cada decisión.',portfolio:'Solo datos respaldados por evidencia concordante.',activity:'Actualizaciones, pausas y estado de la fuente.'}[activeView];
+  $('page-title').textContent={markets:'Panorama del mercado',model:'Observación del modelo',portfolio:'Cartera verificada',activity:'Registro de actividad'}[activeView];
+  $('page-description').textContent={markets:'Compara señales. Entiende cada decisión.',model:'Predicciones registradas antes de su resultado. Política: no operar.',portfolio:'Solo datos respaldados por evidencia concordante.',activity:'Actualizaciones, pausas y estado de la fuente.'}[activeView];
 }));
 $('search').addEventListener('input',renderTable);$('decision-filter').addEventListener('change',renderTable);$('sort-score').addEventListener('click',()=>{descending=!descending;renderTable();});
 document.querySelectorAll('[data-period]').forEach(button=>button.addEventListener('click',()=>{period=button.dataset.period;document.querySelectorAll('[data-period]').forEach(b=>b.classList.toggle('active',b===button));drawChart();}));
@@ -190,3 +193,59 @@ $('logout').addEventListener('click',async()=>{try{await api('/api/session/logou
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});
 setInterval(()=>{if(csrf&&!document.hidden)poll();},5000);setInterval(renderFreshness,1000);
 (async()=>{try{const result=await api('/api/session');csrf=result.csrf;await poll();}catch{showLogin();}})();
+
+/* Estimated probabilities, never the unchanged daily rule score. */
+const modelStatusLabels={ready:'Barra disponible',reference:'SPY: referencia, sin clasificador propio',not_eligible:'Sin cobertura suficiente en entrenamiento',insufficient_consecutive_bars:'Faltan 21 barras consecutivas o SPY',outside_session_horizon:'Horizonte fuera de sesión',stale_or_late_bar:'Barra antigua o plazo vencido',awaiting_closed_bars:'Esperando barras cerradas'};
+function observation(){return state?.model_observation||null;}
+function modelRow(symbol){return observation()?.rows.find(r=>r.symbol===symbol)||null;}
+function serverNow(){return serverTime+performance.now()-serverReceived;}
+function predictionFresh(p){return Boolean(p&&!p.stale&&connected&&state?.refresh.enabled&&!state.error&&!observation()?.metadata.last_error&&serverNow()<new Date(p.valid_until).getTime());}
+function probability(value){return metric(value,'%',100);}
+function outcomeText(o){return !o||o.status==='pending'?'Pendiente':o.status==='missing'?'Ausente':o.late?'Evaluado tardío':'Evaluado';}
+function renderModelDetail(){
+  const m=observation();$('model-detail').hidden=!m;if(!m)return;
+  const r=modelRow(selected),p=r?.prediction;
+  $('selected-p-up').textContent=p?probability(p.p_up_5m):'—';$('selected-p-net').textContent=p?probability(p.p_net):'—';
+  $('selected-model-status').textContent=p?(predictionFresh(p)?'Predicción reciente':'Predicción caducada o actualización pausada')+' · '+outcomeText(p.outcome):(modelStatusLabels[r?.status]||'Sin predicción registrada');
+  $('selected-model-status').className='section-note '+(p&&predictionFresh(p)?'model-fresh':'model-stale');
+  $('selected-model-time').textContent=p?'Emitida: '+date(p.issued_at)+' · Caduca: '+date(p.valid_until)+' · '+m.model_version:m.model_version+' · Alpaca IEX · política: no operar';
+}
+function renderModelFreshness(){
+  if(!observation())return;
+  renderModelDetail();
+  document.querySelectorAll('[data-prediction-symbol]').forEach(node=>{const p=modelRow(node.dataset.predictionSymbol)?.prediction;node.textContent=p?(predictionFresh(p)?'Reciente':'Caducada / pausada'):'Sin predicción';node.className=p&&predictionFresh(p)?'model-fresh':'model-stale';});
+}
+function renderModel(){
+  const m=observation();$('model-nav').hidden=!m;
+  if(!m){$('model-detail').hidden=true;if(activeView==='model')document.querySelector('[data-view="markets"]').click();return;}
+  const meta=m.metadata,summary=m.summary;
+  $('model-identity').textContent=(m.mode==='software_test_fixture'?'PRUEBA DE SOFTWARE - ':'')+m.model_family.toUpperCase()+' · '+m.model_version+' · artefacto '+m.model_sha256.slice(0,12)+' · horizonte de cinco minutos';
+  $('model-identity').title=m.model_sha256;
+  const http=meta.last_request_status===null?'sin respuesta':'HTTP '+meta.last_request_status;
+  $('model-connection').textContent=(state.refresh.enabled?'Observación activa':'Observación pausada')+' · '+(meta.market.is_open?'Sesión XNYS abierta':'Fuera de sesión XNYS')+' · última recepción: '+date(meta.last_received_at)+' · '+http+' · latencia GET: '+metric(meta.last_latency_ms,' ms')+' · diferencia de reloj: '+metric(meta.clock_offset_seconds,' s')+(meta.last_error?' · error: '+meta.last_error:'');
+  $('model-connection').className='section-note '+(meta.last_error?'model-error':'');
+  for(const field of ['registered','pending','evaluated','missing'])$('model-'+field).textContent=summary.loaded?summary[field]:'—';
+  const c=m.costs;
+  $('model-costs').textContent='Costos supuestos: spread completo '+c.spread_bps+' pb; deslizamiento '+c.slippage_bps_per_side+' pb por lado; tarifa '+c.fee_bps_per_side+' pb por lado. Son estimaciones, no cotizaciones ejecutables. No operar; sin órdenes ni rentabilidad demostrada.';
+  const up=summary.scores.up_5m,net=summary.scores.net_positive;
+  $('model-score-summary').textContent=up?.samples?up.samples+' resultados observados · Brier subida 5m '+Number(up.brier).toFixed(6)+' · Brier neto positivo '+Number(net.brier).toFixed(6)+'. Muestras solapadas; no prueba rentabilidad.':'Resultados pendientes o ausentes: todavía no hay métricas prospectivas observadas.';
+  $('refresh-hint').textContent=m.cadence+'. Pausar detiene nuevas consultas, no modifica la cartera.';
+  $('stat-market-note').textContent='Calendario XNYS; reloj local contrastado con HTTP Date';
+  const body=document.createDocumentFragment();
+  for(const row of m.rows){
+    const tr=element('tr'),p=row.prediction;
+    tr.append(element('td','',row.symbol),element('td','prob-value',p?probability(p.p_up_5m):'—'),element('td','prob-value',p?probability(p.p_net):'—'));
+    const status=element('td');
+    if(p){const label=element('span');label.dataset.predictionSymbol=row.symbol;status.append(label,element('small','',date(p.issued_at)));}
+    else status.append(element('small','',modelStatusLabels[row.status]||'Sin predicción registrada'));
+    const expires=element('td','',p?date(p.valid_until):'—');if(p)expires.append(element('small','','Disponible: '+date(p.input_available_at)));
+    tr.append(status,expires,element('td','',p?outcomeText(p.outcome):'—'));body.append(tr);
+  }$('model-rows').replaceChildren(body);
+  const outcomes=document.createDocumentFragment();
+  for(const item of m.recent_outcomes){
+    const p=item.prediction,o=item.outcome,tr=element('tr');
+    tr.append(element('td','',p.symbol),element('td','',date(p.signal_time)),element('td','',date(o.observed_at)),element('td','',o.status==='evaluated'?(o.up_5m?'Sí':'No / retorno cero'):'—'),element('td','',o.status==='evaluated'?metric(o.net_return,'%',100):'—'),element('td','',outcomeText(o)));outcomes.append(tr);
+  }
+  if(!m.recent_outcomes.length){const tr=element('tr'),td=element('td','','Aún no hay resultados maduros. No se infieren aciertos ni retornos.');td.colSpan=6;tr.append(td);outcomes.append(tr);}
+  $('model-outcomes').replaceChildren(outcomes);renderModelFreshness();
+}

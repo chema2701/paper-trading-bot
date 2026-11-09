@@ -26,6 +26,9 @@ def main(argv=None):
     mode = serve.add_mutually_exclusive_group()
     mode.add_argument('--demo', action='store_true', help='Fuente simulada para probar el panel sin red externa')
     mode.add_argument('--paper-config', help='Archivo paper *.local.json existente; solo Python lo lee al iniciar actualización')
+    serve.add_argument('--observe-model', action='store_true', help='Observación prospectiva del modelo congelado, sin cuenta ni órdenes')
+    serve.add_argument('--model-run', default=str(ROOT/'research/experiments/v1-iex-20261108'))
+    serve.add_argument('--observation-dir', default=str(ROOT/'observation-data/default'))
     serve.add_argument('--port', type=int, default=8787)
     serve.add_argument('--origin', help='Preparación de proxy HTTPS privado; no cambia la escucha loopback')
     args = parser.parse_args(argv)
@@ -45,7 +48,13 @@ def main(argv=None):
         initial = None
         if args.snapshot:
             initial = SnapshotSource(args.snapshot, settings).fetch()
-        if args.demo:
+        if args.observe_model:
+            if not args.paper_config or args.demo or args.snapshot:
+                raise PaperError('Observación: requiere --paper-config y no admite --demo ni --snapshot')
+            from observation.source import ObservationSource
+            from observation.service import ObservationService
+            source = ObservationSource(args.paper_config, settings, args.model_run, args.observation_dir)
+        elif args.demo:
             source = DemoSource(settings)
             initial = source.fetch()
         elif args.paper_config:
@@ -55,7 +64,7 @@ def main(argv=None):
         else:
             raise PaperError('Indica --snapshot, --demo o --paper-config')
         auth = Auth(args.auth_file)
-        service = AnalysisService(source, settings, initial=initial)
+        service = ObservationService(source, settings) if args.observe_model else AnalysisService(source, settings, initial=initial)
         server = DashboardServer(args.port, service, auth, origin=args.origin)
         service.start_worker()
         print(f'Panel de consulta: http://127.0.0.1:{server.server_port}', flush=True)

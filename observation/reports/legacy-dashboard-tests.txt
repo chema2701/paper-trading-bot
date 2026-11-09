@@ -1,0 +1,32 @@
+test_absent_data_remains_unknown_not_zero_money (test_dashboard.DashboardTests.test_absent_data_remains_unknown_not_zero_money) ... ok
+test_auth_rate_limit_no_default_password_or_overwrite (test_dashboard.DashboardTests.test_auth_rate_limit_no_default_password_or_overwrite) ... ok
+test_browser_assets_have_no_broker_keys_hosts_or_remote_dependencies (test_dashboard.DashboardTests.test_browser_assets_have_no_broker_keys_hosts_or_remote_dependencies) ... ok
+test_capture_without_history_does_not_invent_a_chart (test_dashboard.DashboardTests.test_capture_without_history_does_not_invent_a_chart) ... ok
+test_cli_configure_auth_creates_only_local_hash (test_dashboard.DashboardTests.test_cli_configure_auth_creates_only_local_hash) ... Hash local creado. No se guardó la contraseña en texto claro.
+ok
+test_corrupt_snapshot_not_published (test_dashboard.DashboardTests.test_corrupt_snapshot_not_published) ... ok
+test_demo_is_always_labeled_simulated (test_dashboard.DashboardTests.test_demo_is_always_labeled_simulated) ... ok
+test_disconnect_keeps_old_observation_marked_stale_without_secret (test_dashboard.DashboardTests.test_disconnect_keeps_old_observation_marked_stale_without_secret) ... ok
+test_finance_missing_fill_or_changing_position_is_unavailable (test_dashboard.DashboardTests.test_finance_missing_fill_or_changing_position_is_unavailable) ... ok
+test_fresh_live_snapshot_expires_without_changing_numbers (test_dashboard.DashboardTests.test_fresh_live_snapshot_expires_without_changing_numbers) ... ok
+test_historical_capture_never_becomes_current_after_reload (test_dashboard.DashboardTests.test_historical_capture_never_becomes_current_after_reload) ... ok
+test_history_selection_is_bounded_to_universe (test_dashboard.DashboardTests.test_history_selection_is_bounded_to_universe) ... ok
+test_live_source_does_not_read_credentials_until_refresh (test_dashboard.DashboardTests.test_live_source_does_not_read_credentials_until_refresh) ... ok
+test_password_hash_session_csrf_and_expiration (test_dashboard.DashboardTests.test_password_hash_session_csrf_and_expiration) ... ok
+test_pause_guard_blocks_next_get (test_dashboard.DashboardTests.test_pause_guard_blocks_next_get) ... ok
+test_refresh_rejects_configured_financial_limits (test_dashboard.DashboardTests.test_refresh_rejects_configured_financial_limits) ... ok
+test_shared_cache_across_many_screen_reads (test_dashboard.DashboardTests.test_shared_cache_across_many_screen_reads) ... ok
+test_single_flight_and_pause_discards_inflight_result (test_dashboard.DashboardTests.test_single_flight_and_pause_discards_inflight_result) ... ok
+test_start_pause_updates_only_one_cache (test_dashboard.DashboardTests.test_start_pause_updates_only_one_cache) ... ok
+test_starts_paused_and_cannot_enable_trading (test_dashboard.DashboardTests.test_starts_paused_and_cannot_enable_trading) ... ok
+test_transport_denies_every_order_mutation_and_unsupported_host (test_dashboard.DashboardTests.test_transport_denies_every_order_mutation_and_unsupported_host) ... ok
+test_uncomputed_score_stays_distinct_from_a_real_zero (test_dashboard.DashboardTests.test_uncomputed_score_stays_distinct_from_a_real_zero) ... ok
+test_verified_finance_includes_only_concordant_broker_data (test_dashboard.DashboardTests.test_verified_finance_includes_only_concordant_broker_data) ... ok
+test_whitelist_removes_unknown_keys_and_rejects_invalid_ranking (test_dashboard.DashboardTests.test_whitelist_removes_unknown_keys_and_rejects_invalid_ranking) ... ok
+test_worker_handles_pause_then_resume_during_request (test_dashboard.DashboardTests.test_worker_handles_pause_then_resume_during_request) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 16.941s
+
+OK
+RESULTADO: tests=25, fallos=0, errores=0; red bloqueada

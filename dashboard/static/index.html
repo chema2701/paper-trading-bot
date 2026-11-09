@@ -27,6 +27,7 @@
       <div class="workspace-label">ESPACIO DE TRABAJO</div>
       <nav aria-label="Navegación principal">
         <button class="nav-link active" data-view="markets" aria-current="page"><span aria-hidden="true">▥</span> Mercado</button>
+        <button id="model-nav" class="nav-link" data-view="model" hidden><span aria-hidden="true">◉</span> Modelo</button>
         <button class="nav-link" data-view="portfolio"><span aria-hidden="true">◫</span> Cartera</button>
         <button class="nav-link" data-view="activity"><span aria-hidden="true">≋</span> Actividad</button>
       </nav>
@@ -64,11 +65,34 @@
                 <p id="chart-caption" class="chart-caption">Sin serie verificada</p>
               </section>
               <section class="card signal-card"><div class="card-heading tight"><h3>Por qué esta decisión</h3><strong id="selected-score">—</strong></div><p class="score-caption">Puntuación de reglas · no es probabilidad de ganancia</p><ul id="selected-reasons" class="reasons"></ul><div class="signal-metrics"><div><span>Momentum · 20 sesiones</span><strong id="metric-momentum">—</strong></div><div><span>Volatilidad anualizada</span><strong id="metric-volatility">—</strong></div><div><span>Spread de la observación</span><strong id="metric-spread">—</strong></div></div></section>
+              <section id="model-detail" class="card model-detail" hidden>
+                <div class="card-heading tight"><h3>Probabilidades estimadas · 5 min</h3><span class="pill neutral">NO OPERAR</span></div>
+                <div class="model-probabilities"><div><span>Subida del cierre a cinco minutos</span><strong id="selected-p-up">—</strong></div><div><span>Resultado neto positivo con costos del experimento</span><strong id="selected-p-net">—</strong></div></div>
+                <p id="selected-model-status" class="section-note">Observación pausada.</p><p id="selected-model-time" class="chart-caption"></p>
+                <p class="model-disclaimer">Estimaciones del modelo congelado. La puntuación de reglas es otra medida. No se envían órdenes.</p>
+              </section>
               <section class="risk-note"><span aria-hidden="true">⊘</span><div><strong>Compras bloqueadas</strong><p>Los límites financieros siguen pendientes. SPY mantiene su protección pendiente. El panel no cambia estos controles.</p></div></section>
             </aside>
           </div>
         </section>
 
+        <section id="view-model" class="view" hidden>
+          <section class="card observation-overview">
+            <div class="card-heading"><div><span class="eyebrow">OBSERVACIÓN PROSPECTIVA · SEPARADA DEL TEST HISTÓRICO</span><h2>Modelo congelado</h2></div><span class="pill neutral">POLÍTICA: NO OPERAR</span></div>
+            <p id="model-identity" class="section-note">Modelo pendiente de carga.</p><p id="model-connection" class="section-note">La activación siempre es manual.</p>
+            <div class="observation-counts"><div><span>Registradas</span><strong id="model-registered">—</strong></div><div><span>Pendientes</span><strong id="model-pending">—</strong></div><div><span>Evaluadas</span><strong id="model-evaluated">—</strong></div><div><span>Ausentes</span><strong id="model-missing">—</strong></div></div>
+            <p id="model-costs" class="model-disclaimer"></p><p id="model-score-summary" class="model-disclaimer">Sin resultados observados suficientes para evaluar probabilidades.</p>
+          </section>
+          <section class="card observation-card"><div class="card-heading"><div><span class="eyebrow">ÚLTIMO PRONÓSTICO POR ACTIVO</span><h2>Probabilidades, disponibilidad y caducidad</h2></div></div>
+            <p class="section-note">P(subida 5m) y P(neto positivo) son eventos distintos. «—» significa que no existe una predicción válida; no significa 0%.</p>
+            <div class="table-wrap"><table class="observation-table"><thead><tr><th>Activo</th><th>P(subida 5m)</th><th>P(neto positivo)</th><th>Estado / emisión</th><th>Caduca</th><th>Resultado</th></tr></thead><tbody id="model-rows"></tbody></table></div>
+          </section>
+          <section class="card observation-card"><div class="card-heading"><div><span class="eyebrow">EVIDENCIA POSTERIOR A LA PREDICCIÓN</span><h2>Resultados observados recientes</h2></div></div>
+            <p class="section-note">Etiquetas calculadas con barras cerradas recibidas después. El retorno neto es un proxy con costos supuestos, no una ganancia realizada.</p>
+            <div class="table-wrap"><table class="observation-table"><thead><tr><th>Activo</th><th>Señal</th><th>Evaluación</th><th>Subida 5m</th><th>Neto observado</th><th>Estado</th></tr></thead><tbody id="model-outcomes"></tbody></table></div>
+          </section>
+          <section class="risk-note"><span aria-hidden="true">⊘</span><div><strong>Cero operaciones no demuestra rentabilidad</strong><p>El modelo conserva los umbrales originales y la política de no operar. No existe conexión al ejecutor. Esta observación no reentrena ni calibra el modelo.</p></div></section>
+        </section>
         <section id="view-portfolio" class="view" hidden>
           <div id="finance-unavailable" class="card empty-large"><span class="empty-symbol">◫</span><h2>Cartera pendiente de verificación</h2><p id="finance-reason">La captura no contiene posiciones, órdenes o ejecuciones verificadas. Ausencia de datos no significa saldo o posiciones cero.</p><span class="pill neutral">NO SE INFIEREN SALDOS</span></div>
           <div id="finance-verified" hidden><p id="finance-time" class="section-note"></p><div id="result-cards" class="stats-grid"></div><section class="card finance-card"><h2>Posiciones verificadas</h2><div class="table-wrap"><table><thead><tr><th>Activo</th><th>Cantidad</th><th>Precio medio</th><th>Valor de mercado</th><th>Resultado no realizado</th></tr></thead><tbody id="positions-rows"></tbody></table></div></section><section class="card finance-card"><h2>Órdenes verificadas <small>Consulta, sin acciones de modificación</small></h2><div class="table-wrap"><table><thead><tr><th>Activo</th><th>Lado</th><th>Tipo</th><th>Estado</th><th>Cantidad</th><th>Ejecutada</th></tr></thead><tbody id="orders-rows"></tbody></table></div></section><section class="card finance-card"><h2>Ejecuciones verificadas</h2><div class="table-wrap"><table><thead><tr><th>Activo</th><th>Lado</th><th>Cantidad</th><th>Precio</th><th>Fecha</th></tr></thead><tbody id="fills-rows"></tbody></table></div></section></div>

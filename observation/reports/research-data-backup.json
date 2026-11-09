@@ -1,0 +1,1418 @@
+{
+    "schema":  1,
+    "source_commit":  "47f3f93fe3eae39b703cfd822b21a7feb38fdbad",
+    "source_repository":  "C:\\Users\\jmns2\\Documents\\Codex\\2026-11-08\\trading-bot-predictive-research-v1\\repositorio",
+    "backup_root":  "C:\\Users\\jmns2\\Documents\\Codex\\2026-11-09\\trading-bot-research-data-backup-47f3f93",
+    "created_utc":  "2026-11-09T16:25:45.1212089Z",
+    "files":  [
+                  {
+                      "path":  "research\\data\\alpaca-iex-prediction-day\\bars.csv.gz",
+                      "bytes":  251065,
+                      "sha256":  "ead8bc1ab90812e7f45a2882cf7131e225c3cd537d35dc6ca24740ebc1ec1ad9"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-prediction-day\\manifest.json",
+                      "bytes":  1511,
+                      "sha256":  "4bc930b9a09e168dcec8a5af9835f44edbadef57df3d126496cea8b15e5ea679"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-prediction-day\\raw\\00000.json.gz",
+                      "bytes":  205245,
+                      "sha256":  "1bbd2e967fe5ec00db30dd3d0013f2a94b323099748a78238c5e8ad88a043e66"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-prediction-day\\raw\\00001.json.gz",
+                      "bytes":  89414,
+                      "sha256":  "6c0eef4e958275351128a273a0d380df9883582b726115676dba7ab6d2b02fcc"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\audit.json",
+                      "bytes":  9331,
+                      "sha256":  "741a63aaa9a60afa8d35a6e5ec4044f0eb946e2f2acc61734dc758b035a2e832"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\bars.csv.gz",
+                      "bytes":  41592671,
+                      "sha256":  "574810e8feea771ccef277d25f87e080c3c276fed18aa074dc2ecb0071a69380"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\coverage_by_session.csv",
+                      "bytes":  320208,
+                      "sha256":  "fe79196c40d8afe4082b9c979cec2ce5d48529903cd42d5bf0ef2a96dcf82456"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\manifest.json",
+                      "bytes":  41705,
+                      "sha256":  "98da2ab910c9661eb1bf7d1be35cf1d4a42e3ce1422c38746762b905cf2c72c8"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00000.json.gz",
+                      "bytes":  208255,
+                      "sha256":  "b08cdc0052ec7b40099ff9b42591e264307ec22cc85afbdde46548286f5f176b"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00001.json.gz",
+                      "bytes":  211759,
+                      "sha256":  "750329594664446016d0eb4b674487e8d7c2c0190ac2c5e9454d9a91f3191108"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00002.json.gz",
+                      "bytes":  218554,
+                      "sha256":  "172e5ef8e97941bf60b6ed7ae760e193d8357b9675fa8d2c547fc47dcc0744e8"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00003.json.gz",
+                      "bytes":  223517,
+                      "sha256":  "3e014c0715207d99bb8b28b004837d433c3f6bfde13f1a05971a536ba3b50c5b"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00004.json.gz",
+                      "bytes":  219623,
+                      "sha256":  "6f0ebf5bf1bacc4becce2a8900e1eeb858b8509d2fbc67b387a3c5b9dfe45109"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00005.json.gz",
+                      "bytes":  218859,
+                      "sha256":  "60c3c9c32b1e0faa624be16a7547f3dc739a209e78b900165a91d44e996013a8"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00006.json.gz",
+                      "bytes":  219813,
+                      "sha256":  "391266758f3949cbfa2cd2b107e9bd27264e8b7444a16b2574a25ca43ebeb570"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00007.json.gz",
+                      "bytes":  214681,
+                      "sha256":  "0d0853458bf2e159a7e33aca27289e90d26995a264b0a806a2403f16ab6d2a84"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00008.json.gz",
+                      "bytes":  218370,
+                      "sha256":  "3261fc338f7aef506f367bd253b58115b71e3cc0516f682540419a4e2ccfb626"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00009.json.gz",
+                      "bytes":  219638,
+                      "sha256":  "a051e120dbd3216eefe62a23c351ad6258543402b56cc10e4049a66766ae784e"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00010.json.gz",
+                      "bytes":  218756,
+                      "sha256":  "83403d8b0ab96baa58b11c07bfadeebeaf140028f0d5b1f1cae0288afe49280f"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00011.json.gz",
+                      "bytes":  214175,
+                      "sha256":  "cae5e609ff796b22be8db0367cbb17a695925f8092e2624d411a32fef83559d2"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00012.json.gz",
+                      "bytes":  208301,
+                      "sha256":  "471c16fbde32e0d1b45d7d93d8b832e7e780510aa3bb69af0667ad22cdff82a6"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00013.json.gz",
+                      "bytes":  201625,
+                      "sha256":  "a758aee9d27afddf26c4387039b02fe4ecad2294f3ecf447f6683d7b26a7c7ab"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00014.json.gz",
+                      "bytes":  119791,
+                      "sha256":  "e9e9c162331c855e7947555a3638d47519e5eb05c2cebc561b042d0275c2f82b"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00015.json.gz",
+                      "bytes":  109251,
+                      "sha256":  "78c272181dea974ac6c5a6c3515aa120dc9180361340eb17dd0c8e04c33ac4db"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00016.json.gz",
+                      "bytes":  115292,
+                      "sha256":  "3e4892680eb4482ac409fb65a95910d4b8f4b6d59e22c4dd380d1fae5d2066ed"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00017.json.gz",
+                      "bytes":  175212,
+                      "sha256":  "3d01da90a4be42d25efcd4715df0343d31687b3721d0dde17d73fb19890d5627"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00018.json.gz",
+                      "bytes":  195225,
+                      "sha256":  "cb7e6807864865d4009cd7ee72bdc251881b09597a914c5498a6bb487e4fb712"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00019.json.gz",
+                      "bytes":  197236,
+                      "sha256":  "5fdb8b1d60aa4603f14de0a5dcefc0406ba331b8d98fa21d577e708814277f1d"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00020.json.gz",
+                      "bytes":  194422,
+                      "sha256":  "dad5ae87269457cfa2b1ab2c07b989a8a90a4f1bc36ebb8fb2b9bfd975039068"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00021.json.gz",
+                      "bytes":  192815,
+                      "sha256":  "4b1b3f1eadc01722c96e5684647073cb1de3071231bfb88fe2bc2e10caf854e4"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00022.json.gz",
+                      "bytes":  203880,
+                      "sha256":  "1d976665418b36812405e961d0b528e51e604b2ce1e8c78381912a6acf1cb249"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00023.json.gz",
+                      "bytes":  208979,
+                      "sha256":  "12d3c8d61d679a4f7506933326ae41ec189a2ef25bd83649ecdf767a17940197"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00024.json.gz",
+                      "bytes":  210090,
+                      "sha256":  "8fef2a6ed08a81015feb3857665ae752552303279a3b3cf81c87cc02a7691da8"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00025.json.gz",
+                      "bytes":  204256,
+                      "sha256":  "ff1f4631544eff6f79b6d57ad0d2b7a07b4010af28edfe924f6d33b36bfed9e4"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00026.json.gz",
+                      "bytes":  210106,
+                      "sha256":  "1f2b032850310bf8a31c744f883e8390c7a707421048e05bd699b4d6b0a055cf"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00027.json.gz",
+                      "bytes":  191916,
+                      "sha256":  "ac8585807c3243b0d6cae944e424fbd6ebe595c95c9d607f3a593f92880342f0"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00028.json.gz",
+                      "bytes":  187135,
+                      "sha256":  "e1f75c992405c801de15e6090a4ada60317a30727ce434f36bcaf7b642eb5875"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00029.json.gz",
+                      "bytes":  184782,
+                      "sha256":  "b4a4f8572889b9448cad5ff9c9cce7ea06af91d3bc25d5b71160254c539ded90"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00030.json.gz",
+                      "bytes":  183700,
+                      "sha256":  "7c479a2cc35f048ee831790b1b7b30c02855216a313dfa0d903b1510cc4caf4c"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00031.json.gz",
+                      "bytes":  206183,
+                      "sha256":  "e21d8388f95fb5aa8b9ff31d0660e1373ad91767079f892612ce3b1572784e42"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00032.json.gz",
+                      "bytes":  195204,
+                      "sha256":  "c714df3911324636ecee07688de5de32365b5e94730fafc298307b5044efc266"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00033.json.gz",
+                      "bytes":  194089,
+                      "sha256":  "b4c383794a9047b944fd74f3a2de60f9c596ad75d1c09a60de04e91b74b6bc64"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00034.json.gz",
+                      "bytes":  195464,
+                      "sha256":  "bdc82d55e932378cdd6b9347356b9b49b1e3bfecbd6e51bfbe2dc66912279449"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00035.json.gz",
+                      "bytes":  199218,
+                      "sha256":  "43b3f983e603dbaee2a2808ace537917db9bed751d8a93be79cb7c76c28f0c26"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00036.json.gz",
+                      "bytes":  194893,
+                      "sha256":  "e46d5e8515d287734e63ebbee0d455e0919ef7ac003136c3271a20dc028ebd29"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00037.json.gz",
+                      "bytes":  212484,
+                      "sha256":  "eb433a2e92ca18c4733f6ec8a04894a591e9b3feca0c0b985d21a12392f36742"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00038.json.gz",
+                      "bytes":  216095,
+                      "sha256":  "65c483824ee5269f6402e64c4952fbc30d01df1dfb85689e4cfe71f457300117"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00039.json.gz",
+                      "bytes":  226298,
+                      "sha256":  "74551f6a274f6b6384f1961a5b04a612ba103407116a1c1cbbac47b20b26f7da"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00040.json.gz",
+                      "bytes":  225208,
+                      "sha256":  "eb8d1cd199b229b35481c990241c8c73937c32bd9b88e417c1345c1136584e86"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00041.json.gz",
+                      "bytes":  219230,
+                      "sha256":  "dcef171b322f0cac2c06636167b9c39f8c34f1130ce5f24f820668488eec33ac"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00042.json.gz",
+                      "bytes":  218808,
+                      "sha256":  "495c0fb10f22493824365d4b95a739d359cdc3afc848c06ab910fda33321f69f"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00043.json.gz",
+                      "bytes":  219171,
+                      "sha256":  "94ac9db673a97a9ead03e654f0c13fe8f0e46a922285a04a31472680c0a0707c"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00044.json.gz",
+                      "bytes":  198086,
+                      "sha256":  "bfa9f7397ec6c40bb78456f68905f298118c725f8838155bd7fbe76e165b0850"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00045.json.gz",
+                      "bytes":  203074,
+                      "sha256":  "23c8f3d3fc1d2213e464a6292901d6df221895fd4b53043bc840d377d5302053"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00046.json.gz",
+                      "bytes":  203159,
+                      "sha256":  "bd8de5ce53d9efa8c10afa930d1226b9f94a30a9bc5e657e59384e887859969e"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00047.json.gz",
+                      "bytes":  202649,
+                      "sha256":  "aa76b7b0100a4af941ecf61eca3b08b768a4aab50cd9d9bc0dc85fef8a0daa80"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00048.json.gz",
+                      "bytes":  197364,
+                      "sha256":  "447c89d57dd00673bf3e0f692150984e3d9bdf5981863ea3cb77b2d6084b0548"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00049.json.gz",
+                      "bytes":  199748,
+                      "sha256":  "a5e9bbc1716385270f2d30643e8e1029a28fdd65db1977d7f5ed827b25157278"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00050.json.gz",
+                      "bytes":  170327,
+                      "sha256":  "be9a5625cd607793c609ef5bfdfab267d82a94b2278b43047063a60e210e44eb"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00051.json.gz",
+                      "bytes":  155863,
+                      "sha256":  "44c0ac32056497119c5526b5eed2beffb568e8502f6e4b9229128e59d3334c0c"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00052.json.gz",
+                      "bytes":  152057,
+                      "sha256":  "596f6050e35b46855488db8aad9fa2973997353b89f67eb7d218510d3035cadf"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00053.json.gz",
+                      "bytes":  150998,
+                      "sha256":  "e5cbdc5e33b52520fd9cb5298afae7415bc8d9fc584c6e9991bc376f21360df3"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00054.json.gz",
+                      "bytes":  128679,
+                      "sha256":  "c5fee636e60428257c9b150b55e0661ecab5a726b8a231331d30bdff10d1de5e"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00055.json.gz",
+                      "bytes":  122040,
+                      "sha256":  "2ef189ddc2f11b51f54d982c0f2c032dfd65b782962ef6a0be4bf32ffc04d308"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00056.json.gz",
+                      "bytes":  124832,
+                      "sha256":  "39a57638e6fffa841f36fb763a0bb088687864980edc507b5903d72def5b5a33"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00057.json.gz",
+                      "bytes":  165810,
+                      "sha256":  "070d6afe4da68125eb63ec7018079c31c36c44330f42a5fb95c8a3c71b0489fd"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00058.json.gz",
+                      "bytes":  189054,
+                      "sha256":  "c65389ae49ba1a714574eb8a03a7ed7b0993bc5f7484a0f9c1c9d810b25f0cd2"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00059.json.gz",
+                      "bytes":  189410,
+                      "sha256":  "3d4a2466cdb12b5aa1d1aa20d1f397d22c133445ec06a4baeb3e28b28624c3ad"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00060.json.gz",
+                      "bytes":  189336,
+                      "sha256":  "1c29d852675de59e33b37daf69c89c0dca103d3cced37a00737dab9b67545de9"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00061.json.gz",
+                      "bytes":  213028,
+                      "sha256":  "ccb6364f377c0697723e0ebabe1a20d907bc7a13560afa219142549775ff73ee"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00062.json.gz",
+                      "bytes":  201714,
+                      "sha256":  "47cf943741f2b4e7beff36b6f1d32d2d9c02203ead1235eec47f7a942319f40f"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00063.json.gz",
+                      "bytes":  212786,
+                      "sha256":  "a0c99a8596f4180470008cd4364edbf8582ec5d331e51a427d09283ebc52935e"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00064.json.gz",
+                      "bytes":  207514,
+                      "sha256":  "f6b196fd73ab0b83d0627c9f966298bb05691749f4f033085a7ee1156f3e4170"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00065.json.gz",
+                      "bytes":  201008,
+                      "sha256":  "a9724a7597dd9e69d9e5a1ed213c6164aacf0a7b86f0911a3e0b6af8ec14999d"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00066.json.gz",
+                      "bytes":  204306,
+                      "sha256":  "a340d4018f1a556ff84c9d9d5b0a57db5bb4f8ba7aca38c2178559af7bb2ef4e"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00067.json.gz",
+                      "bytes":  203330,
+                      "sha256":  "0af94f517823fb48094081efca94db72c5cef84d57aeb3f2e822a3a0e7c62e9d"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00068.json.gz",
+                      "bytes":  186962,
+                      "sha256":  "3febd5c1099dede20b67e8ac1323e961399d976df02d3f3ee6f2212f8a5a54ad"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00069.json.gz",
+                      "bytes":  185606,
+                      "sha256":  "16b228300062f9bb1b99827b8e47486cb0521604c4463bc5668a10b3d98cf088"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00070.json.gz",
+                      "bytes":  194534,
+                      "sha256":  "2d476b785ace1c46b5fba6a73be89c0c6b75957e4a00c959c67d3dd8392f1fe7"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00071.json.gz",
+                      "bytes":  189485,
+                      "sha256":  "113c8fbb84127b0b518bc7c9787eea6db2c2b124bad56e987cc928d2a60f0c41"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00072.json.gz",
+                      "bytes":  192069,
+                      "sha256":  "ea9165737a1c2cfd675d1cd4648f8b7d706df6d7f1f55644573a77197e509461"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00073.json.gz",
+                      "bytes":  202727,
+                      "sha256":  "a661248c8098c0f714d0df18b3e39077336b6c704244063c11639ad994ee32ce"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00074.json.gz",
+                      "bytes":  197893,
+                      "sha256":  "c369b3150199f18837aa0852ba4fea01ba749a5869d46ff0078ddf56629e0f26"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00075.json.gz",
+                      "bytes":  200740,
+                      "sha256":  "7841d726e9ba771b982351a47ace27f3df5324d9e50acfc6a2f1e9998c0f6e81"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00076.json.gz",
+                      "bytes":  207580,
+                      "sha256":  "ba0013ac00ee1760e9e98cbf547f720d567b8273279e68324491acbd569274e7"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00077.json.gz",
+                      "bytes":  197308,
+                      "sha256":  "1a8c73f1ffca17dfe9bc0d2bee0958dd6da7804a20f85ea669ed31e9128b4196"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00078.json.gz",
+                      "bytes":  203520,
+                      "sha256":  "613e650837b70939c76ad418fb9f72776c8a9e65d42b0728e5afdf56af674577"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00079.json.gz",
+                      "bytes":  197874,
+                      "sha256":  "047b9eb535cfc2b1bb20cbafced6e07c4859659b7d4876297275db9650b31ef8"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00080.json.gz",
+                      "bytes":  178689,
+                      "sha256":  "ff3a2c36b13648f5eaa00cbcd8bb385609ec6a986beaa25c8985fc3298a60c89"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00081.json.gz",
+                      "bytes":  177501,
+                      "sha256":  "ea460fb1916e79de818ae83fbe3ebfef0459571208eb5106689e358978e5d67e"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00082.json.gz",
+                      "bytes":  183408,
+                      "sha256":  "b2863e9712b1da3778ba682c2369adb5d2785589f0f8ab65b4e6bc466657436e"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00083.json.gz",
+                      "bytes":  187145,
+                      "sha256":  "b160164ccfccb43e077fed797f0de0131f9112ad80abb59464771f211783f2cf"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00084.json.gz",
+                      "bytes":  175484,
+                      "sha256":  "1da12e747d4db17d13d68dd86ff5d7c0147c71c294cf9dd1c740a09c030e5f9e"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00085.json.gz",
+                      "bytes":  180474,
+                      "sha256":  "2d63857eb4fd5fc38cc006171a261cdd75ba93bc46eac0008ba253127a3b8efc"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00086.json.gz",
+                      "bytes":  197583,
+                      "sha256":  "690e66f8bedd2d486acc7f2a941d9c2fdaca750777f32de045049a4862e5733c"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00087.json.gz",
+                      "bytes":  206630,
+                      "sha256":  "3c504a65f362e6b3349bc538838eada9cff3b641b8bd5bc011e310d1b70b8c06"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00088.json.gz",
+                      "bytes":  211155,
+                      "sha256":  "a9a89bfddf0989d2022c957c8780be982939cd0e2027283eeae4ad09c0cb7be2"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00089.json.gz",
+                      "bytes":  206688,
+                      "sha256":  "842da6c732871a923b400eca2c77798a3ac7665fe4dd1de9caeb853812d0ddc3"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00090.json.gz",
+                      "bytes":  204060,
+                      "sha256":  "cc0c160e4f737d63041c94ee481eed75b613327c41d32074d6d6363745e755c0"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00091.json.gz",
+                      "bytes":  202652,
+                      "sha256":  "6538627a3ca8d4353b90dbd6b50cb2527c8bce931085f62c3a216e0179a3e76e"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00092.json.gz",
+                      "bytes":  218922,
+                      "sha256":  "1e86101aefb6a9673f96d8ace9539f53ce3284ea2e53cf38bd310a64335a78cd"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00093.json.gz",
+                      "bytes":  228096,
+                      "sha256":  "3b42fe525dddef89b73cd95ca41c80e2ecc72b6ddc3b3c3d02936b5308ca7812"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00094.json.gz",
+                      "bytes":  225488,
+                      "sha256":  "5d679f56f418a9d22f486bcafc5364e7b71f0b923a02e49452a2e3f4a517465f"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00095.json.gz",
+                      "bytes":  233629,
+                      "sha256":  "cceaa2a7d69098cf69240f02d13f6ed7332c106650df0dfbea97f88f54013239"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00096.json.gz",
+                      "bytes":  230770,
+                      "sha256":  "baa21e0e88afd9a97379a6e648939888964e2d26083e2d32127decb7032a11ae"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00097.json.gz",
+                      "bytes":  232049,
+                      "sha256":  "172e6f7f8f574ce88b12ad96988ee2c86f88623686b2e3832298f4d35902c890"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00098.json.gz",
+                      "bytes":  234138,
+                      "sha256":  "35b74bc5c02211f665ca99e046682b63ad9647edf13e33261faaefff1909e2ad"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00099.json.gz",
+                      "bytes":  223552,
+                      "sha256":  "33ca8cd37db9cb6d67f1fb6ed624860d3fa42112b633613e21e6a791c831e05e"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00100.json.gz",
+                      "bytes":  224190,
+                      "sha256":  "ff4dc0a13b0566bad3eb7692ffa06f2ca7bfabaeb1b622950d8dc4138f7a3cf0"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00101.json.gz",
+                      "bytes":  223843,
+                      "sha256":  "547229bf7c6b4ab0ef4ba94332608ee748b960016eac72ac9fa345e9bb845780"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00102.json.gz",
+                      "bytes":  228080,
+                      "sha256":  "e12b6e183d001e9c27f0763f672aa004e5c76ed1c521608095010ee20cfdc69b"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00103.json.gz",
+                      "bytes":  227386,
+                      "sha256":  "d06a5bfffda0e9f58944611c7c5464acf050cbb7ff8a1e0380eba9f91d8c17c2"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00104.json.gz",
+                      "bytes":  219126,
+                      "sha256":  "29d23a8e88bdfc8c3100b72ccd6101467e25057c8bcf673e887e8a954d9f21af"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00105.json.gz",
+                      "bytes":  221777,
+                      "sha256":  "af580baf4a14545bbfba449c7c9350011fcce1b1f1b8123d21d95382b52965a4"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00106.json.gz",
+                      "bytes":  225309,
+                      "sha256":  "fa521d18f82bde19edc500e85035b41a073c2bec284c0bcf503e52cfb527272a"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00107.json.gz",
+                      "bytes":  219985,
+                      "sha256":  "f42cb9a760043f881a7e8b4997f4ab18c6651cb05c8e5786cbf9ea137a40ec04"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00108.json.gz",
+                      "bytes":  227103,
+                      "sha256":  "cd69e49de062f6e7147ad65f880939c4e2379ae8425eaa00a305bb963ecc4f72"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00109.json.gz",
+                      "bytes":  224574,
+                      "sha256":  "e7f8c8f534cb571227ab646c971ce75856b1583d43395294e5cb62a6809af214"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00110.json.gz",
+                      "bytes":  223205,
+                      "sha256":  "6d2160118abe6a26253acd46a34c2543e1335db0e18bd6dcb4bc0354a4df82cb"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00111.json.gz",
+                      "bytes":  218510,
+                      "sha256":  "601085b90030bb6566ab54863a3a2188dbc50a02218ae3e817f64aada7cbb4fe"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00112.json.gz",
+                      "bytes":  218871,
+                      "sha256":  "7a745e2fbe445895cfea01ca8ccf69d0927d3645550923b2a06aec8fa0a59b44"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00113.json.gz",
+                      "bytes":  187732,
+                      "sha256":  "b49b6a0d396f6b83fedb2cd14e952950e5585a3941688c0abab0004fc2e595df"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00114.json.gz",
+                      "bytes":  178085,
+                      "sha256":  "2b744e6f38465aa0a8ff917b2fdd08e96f8175c62f3803f89951255befc6dd73"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00115.json.gz",
+                      "bytes":  183758,
+                      "sha256":  "6c0413e5d74df3c09c4b58e4605099bfcc6e127614acb194882678898259713a"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00116.json.gz",
+                      "bytes":  174787,
+                      "sha256":  "90ca7218c4471a052c8d1fc327efb061cc9f0a3048b2bbbc7426c67a2721f7d4"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00117.json.gz",
+                      "bytes":  175467,
+                      "sha256":  "4001114d706d56b94c7c190fbbdd52ad1e22e95fdc134cf863e7cd65e3f65d73"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00118.json.gz",
+                      "bytes":  185078,
+                      "sha256":  "6c1ade8b6a956fa2ac7734d81385f169a32404d42f5fead5940f034c604c43e9"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00119.json.gz",
+                      "bytes":  178650,
+                      "sha256":  "4a2161ac2d60c973dbbae9db48dc87960fc0b4b1052344b12fe40b1a781b5a8b"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00120.json.gz",
+                      "bytes":  180772,
+                      "sha256":  "36b6abefd09d89f886caa4b981210ff00a446dbdcc7b768346f010b9efc74dda"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00121.json.gz",
+                      "bytes":  183974,
+                      "sha256":  "8d2a50a33d5ea599bc213d2025beffa7968e7eba3307eac1d437aecbd6933e35"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00122.json.gz",
+                      "bytes":  181424,
+                      "sha256":  "6553128bd3fae7bf4651c3869d24d775f6b52de9a8cb782bfa4ac76a7b377f05"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00123.json.gz",
+                      "bytes":  177191,
+                      "sha256":  "6ee0761befced51aefd03f8fe66a7a4214bc0b3d642db044556c7eab011c79eb"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00124.json.gz",
+                      "bytes":  193277,
+                      "sha256":  "e51e1917c2554e47176a0856437da6e65fa152b4c5749b3a57c7e1280fd7c531"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00125.json.gz",
+                      "bytes":  219836,
+                      "sha256":  "319806ad46424acc82c28c90bc5c9b5e04b14ae61bfa9555f3394ffa75b4661f"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00126.json.gz",
+                      "bytes":  216121,
+                      "sha256":  "c5b8c40befac4a61a2577ac4e8a3b2e2286413c2f5b5cffe789c09d06ac03993"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00127.json.gz",
+                      "bytes":  223189,
+                      "sha256":  "5c7a2259ee8a8ae31e95aab741c7cc6efa1851e8c8c6e02a2bc7469bd2613b3f"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00128.json.gz",
+                      "bytes":  222405,
+                      "sha256":  "0e33c2e61bcd9f7dc5724e2571e17d78c8ac09b26e254a948ddf4ac82b675107"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00129.json.gz",
+                      "bytes":  213501,
+                      "sha256":  "2aaa4707335076bd968f0fe7ce5615f5832ce798c6b26bd56ceafaf5cd693b02"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00130.json.gz",
+                      "bytes":  210891,
+                      "sha256":  "a1ebea0b28a6ae7429e5a0e9b17aeab464cc2827d379a7092e70cdcd6e4a599f"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00131.json.gz",
+                      "bytes":  218756,
+                      "sha256":  "0125d3a54b4bcb696d6033e20913ac11e0ec6e5163e2a83568ea81e4096b7e2f"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00132.json.gz",
+                      "bytes":  188360,
+                      "sha256":  "ed2e610103e0953655a0dbe25353244cab8047272efebf7368b40424d1c8be58"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00133.json.gz",
+                      "bytes":  172737,
+                      "sha256":  "162d6b7369ba52db286326c853135235d3200ee6b9fd69743bc721f5abe75869"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00134.json.gz",
+                      "bytes":  180068,
+                      "sha256":  "37252b7bcbd3202a37de67e0932fef91491771d6bcd3ee2f0082cd6ef9c4c7e8"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00135.json.gz",
+                      "bytes":  172440,
+                      "sha256":  "1ec79c0c72807978f4aea7f365e89b76deacf42ca82aa67de749517b405b5ff8"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00136.json.gz",
+                      "bytes":  169218,
+                      "sha256":  "7a6d61be3806acd492f681e55f840622a9fe6c076a9b45ceb59c01697b934c13"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00137.json.gz",
+                      "bytes":  154860,
+                      "sha256":  "f2d36e6dec5b44d0abb9d780a47a42de4725b4038eedc99f2874fe7fb8feba84"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00138.json.gz",
+                      "bytes":  89557,
+                      "sha256":  "f35df534a0501af2493e4d37083643ba907ed63aa27560ded86e007703c6bfe8"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00139.json.gz",
+                      "bytes":  180749,
+                      "sha256":  "ead5833eb3c1a4f614b24ba0799c7a5454e20ee86548755f4edad2438a084fb7"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00140.json.gz",
+                      "bytes":  181215,
+                      "sha256":  "e7cd62377516c52a33f57824b038a95bc1f9acde442ad8a844a5566085f70cdb"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00141.json.gz",
+                      "bytes":  180092,
+                      "sha256":  "d128ba222810a4d92688e344eb4db9d913274e6015805ef3fed5143c5d49fbfa"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00142.json.gz",
+                      "bytes":  169870,
+                      "sha256":  "4b766c4d67ab74b91e1a32579cdb24c827ac70aa45f4bf58c388a36afcc517d0"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00143.json.gz",
+                      "bytes":  173192,
+                      "sha256":  "d8d70cb8e2b71011817ceb018483d592713a9b175454950737515a779b479676"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00144.json.gz",
+                      "bytes":  164244,
+                      "sha256":  "38ca42edbf633e2966e01d6ff9a539a393b64eeb80a2129656de23ef3fa9d275"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00145.json.gz",
+                      "bytes":  211605,
+                      "sha256":  "6b195dc27c43247568dc3db98daac01272508eb66a5779305374bec7376d5738"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00146.json.gz",
+                      "bytes":  218246,
+                      "sha256":  "281a6e14cca804969a4846f968a1d9273a339dad26f4324658f1928004c8c19c"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00147.json.gz",
+                      "bytes":  217192,
+                      "sha256":  "cf3124ce52757d83472cbe4bddcd81201998e115436024b36516af59b5a5fc98"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00148.json.gz",
+                      "bytes":  223740,
+                      "sha256":  "d9c2db71ca2b4fa0809b227171f298c9aabd0c87091559321894ac3556cd6c97"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00149.json.gz",
+                      "bytes":  219896,
+                      "sha256":  "bae0e6d512e382c1c5d805b9a34d401780af6812d82421e48bf0a94df1f1d988"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00150.json.gz",
+                      "bytes":  216591,
+                      "sha256":  "84c6d835675311a9a7ccb8e66cbed01ce5abc6262f9744e236f0b7ae5283cd72"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00151.json.gz",
+                      "bytes":  217841,
+                      "sha256":  "fe1446adde71df29bda0dd4beef75b25c63d3d20a877ba170e87d5e2d5a579b7"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00152.json.gz",
+                      "bytes":  181702,
+                      "sha256":  "b342a89a964099ae02fc5cd19e23e1fd0530133298c04191794064b4be6aa2d7"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00153.json.gz",
+                      "bytes":  151713,
+                      "sha256":  "d464b68f0f66b4026996bb7760ae6d91ae40cf848fa2ab27c43bd4f206cb15a4"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00154.json.gz",
+                      "bytes":  149871,
+                      "sha256":  "a097e9004251f80e72a01a2bac7598a479179830f5244fa23de8354b3045707e"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00155.json.gz",
+                      "bytes":  146443,
+                      "sha256":  "d6158ad6c731f48342fdd18856f060b9ff142f4d25c7fcffe78bc36ec3431ef3"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00156.json.gz",
+                      "bytes":  151660,
+                      "sha256":  "31fd3c7fc18e7a7444239b28e272f070a3092c7b90e1c7c0b48fb14451c16bfb"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00157.json.gz",
+                      "bytes":  162468,
+                      "sha256":  "53707264e3bf791cf89001617909810e72231ef3e0d1b4fca5649ac5f42ab437"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00158.json.gz",
+                      "bytes":  192994,
+                      "sha256":  "24841815d02199f4457ac80e7633893af24b4163cede8d6e81938cc5cd9e4247"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00159.json.gz",
+                      "bytes":  206442,
+                      "sha256":  "e144925be74d295aff8688919499a3f20962082a65e80a5abb0b49ea50cccd85"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00160.json.gz",
+                      "bytes":  210592,
+                      "sha256":  "997914e937255c1d1a9999588ae267933d17994c5a9d0414607391f89daace64"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00161.json.gz",
+                      "bytes":  210800,
+                      "sha256":  "56f5c723a3b513f870ff986495440dc7151b63307179ffdb5670048d1e4577bf"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00162.json.gz",
+                      "bytes":  203119,
+                      "sha256":  "e0f87c6c7544d1ced6f12809a34041b20ea3bcf0c1cd27951d2229b514e3875b"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00163.json.gz",
+                      "bytes":  209450,
+                      "sha256":  "dc01155fa25abba2fce3e1736dfb11875088d0aba937a6671de7a6ec32bd8971"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00164.json.gz",
+                      "bytes":  210488,
+                      "sha256":  "ed13065d5a90d08d5ba88c2fb8bd7e70121390898501a13dccfc7c6a2927203d"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00165.json.gz",
+                      "bytes":  194495,
+                      "sha256":  "f0ffa4e1176884bf3ad55d622ea20756550d4550a098aaf78ef27688053d67ef"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00166.json.gz",
+                      "bytes":  179880,
+                      "sha256":  "8a6ea0e6e7fbc01aad2dfbae02cdb18516c6df598aba4f416ed90bcb083a92f7"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00167.json.gz",
+                      "bytes":  177913,
+                      "sha256":  "62f9abe4fb061a5db744d1c821a90250f05298c4166814334de8d6b396348a92"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00168.json.gz",
+                      "bytes":  192970,
+                      "sha256":  "7fdf3d590e3c298634ab9d52738f77ddaa2069e6e2d829dcbd3dc44d67b5f8dc"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00169.json.gz",
+                      "bytes":  192498,
+                      "sha256":  "eed44ca47368f725e0dac85edcbf10b34ab790d8549d711608477168fe5d5aa1"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00170.json.gz",
+                      "bytes":  188423,
+                      "sha256":  "8e27ead96c4b96465130e261338648cf5ddfe1d529657ca3a4bf9be6ddf42bf4"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00171.json.gz",
+                      "bytes":  194688,
+                      "sha256":  "ceeb9353a964ce266741939d234ceaa231389f2e1a26764a5a3f2f4250a791a5"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00172.json.gz",
+                      "bytes":  184563,
+                      "sha256":  "4175b8361580a86a3b62fa14fdb79742f0938993f99a929d31dda0a42a95d6b4"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00173.json.gz",
+                      "bytes":  179159,
+                      "sha256":  "45de8b3d5dd5e7ec0d208f089920acb3ec041bdaab00f0df9381ff0e87c2e714"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00174.json.gz",
+                      "bytes":  172078,
+                      "sha256":  "7066fbff0d4dccec55a5f236259f7409b0a6010e972c0f5aa0b6aed1692e68af"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00175.json.gz",
+                      "bytes":  181934,
+                      "sha256":  "513004f803aa50437f2c4085afa986d20ebdd61e7e26e5c8c3fdfe3109aea2e4"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00176.json.gz",
+                      "bytes":  202315,
+                      "sha256":  "45d3fbbe47b3894d8189df6f6a4c3223ac73e2cf3cf921936d708c530dc1f147"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00177.json.gz",
+                      "bytes":  206287,
+                      "sha256":  "cff6bb21a43356f086da94d91e91a6471773c762ec163932b61333ac1ba75377"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00178.json.gz",
+                      "bytes":  209407,
+                      "sha256":  "65ed840fcc4712cd52de57dff4c318fb3611c5108dedf98bd38e7133756ca2ef"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00179.json.gz",
+                      "bytes":  207888,
+                      "sha256":  "05a6d353e54c0596d68d9dfac9460db4cda52852333f83b0ddcd4446003256b2"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00180.json.gz",
+                      "bytes":  199210,
+                      "sha256":  "faf44308a08be3f27f282e262061e28b5688fd4e9fb0327e39183d3ff7f236f8"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00181.json.gz",
+                      "bytes":  202878,
+                      "sha256":  "a5d24ec386ad1d6c9e221851ea13069f5bedaf58e935a6b68230c8b9278229bd"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00182.json.gz",
+                      "bytes":  198972,
+                      "sha256":  "1a2ade1107353240ac479a7e328386969a4d6ae668a4e6783d55f20f11eab303"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00183.json.gz",
+                      "bytes":  185313,
+                      "sha256":  "5071f9565281d1af067601964dbef680d9e6e1085a2a3fb520d3eb1f36fd2906"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00184.json.gz",
+                      "bytes":  190397,
+                      "sha256":  "e2b987f0539d197787cf544c909f10912430c76fb304dae2bd29ff28f0be4f42"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00185.json.gz",
+                      "bytes":  192711,
+                      "sha256":  "d2c1e89562cc946127b272508e9e38431b5acafbe1902b3268011610b0d6af51"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00186.json.gz",
+                      "bytes":  193180,
+                      "sha256":  "d100e6b57a09a08d986fab7cb12c093d93b2c1dc64eac5adff8a779edbc7d794"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00187.json.gz",
+                      "bytes":  186136,
+                      "sha256":  "2de386960dab51f9b9d7f2978c410cebe38bbb16d39714685a43d6d4bbb18e50"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00188.json.gz",
+                      "bytes":  189174,
+                      "sha256":  "0f61f01d01e4942aabca899dd4f6b4a37c40a139a55d756ab68bf0c120f3f1c6"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00189.json.gz",
+                      "bytes":  174928,
+                      "sha256":  "55d3d9c8079acd3426e421bc16200d8d7f225d7b8800be7bb14711d0434521f8"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00190.json.gz",
+                      "bytes":  158781,
+                      "sha256":  "89222b1328d31eae98cabd478dd5b04f77fb389a5f7f99d955b4ed09f48ce320"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00191.json.gz",
+                      "bytes":  167192,
+                      "sha256":  "8b74157043c0b3edda4e044a78bf29e9430cb99665e8c253684255ac985fdee6"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00192.json.gz",
+                      "bytes":  163595,
+                      "sha256":  "088b17edb1c295f036cc13e86d834470965ea70d7d4a368559264b2e5776e324"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00193.json.gz",
+                      "bytes":  158750,
+                      "sha256":  "b67abad2eb22099959dc138941253d830e7b1cb491c0959a1f548e0f7ed94bda"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00194.json.gz",
+                      "bytes":  160864,
+                      "sha256":  "58c4663ab2317b95a7d498604caf38a2234ae436b21ecead283b15ed878f9b66"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00195.json.gz",
+                      "bytes":  175577,
+                      "sha256":  "d3cf3e64d783703760897844b9a91e1c9579baa87a9bf3dd1d635d2431816382"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00196.json.gz",
+                      "bytes":  167730,
+                      "sha256":  "a2cda9da74261552b49d0e6a04874508da9166c3b6ba108f3078f3c2b5bad8eb"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00197.json.gz",
+                      "bytes":  174742,
+                      "sha256":  "bf7653573f7d11f136803b3ebec08406ddd82957bab0f9c929da9fdb518c986f"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00198.json.gz",
+                      "bytes":  176513,
+                      "sha256":  "cb62deb3bd1dcf5e757b76560245af0a011e6ec20e02ee000ea61b4f48c1872d"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00199.json.gz",
+                      "bytes":  166322,
+                      "sha256":  "54784a1105f0e173634ec6e7b83bf32a2355cd6efbbaa8469a47d82338da793b"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00200.json.gz",
+                      "bytes":  175305,
+                      "sha256":  "7f4396b101c89f225cfc93279befe2fedd62b6978ce4dda4d335a7769936c69e"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00201.json.gz",
+                      "bytes":  186554,
+                      "sha256":  "4560b8e2cde78a0ec4c10f9fc3533328d4c855ae0ca9c8b794ef05edf8de879f"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00202.json.gz",
+                      "bytes":  184636,
+                      "sha256":  "dcf63e1bc908d13316f19ec9d323eedc080db45c63898c7fb0f5d1415bb722dd"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00203.json.gz",
+                      "bytes":  183214,
+                      "sha256":  "d8ea547f03c5eb8db00b81e85c04174a6ca1b2d46bd406399954ef56dcacf512"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00204.json.gz",
+                      "bytes":  180449,
+                      "sha256":  "c7fb7fbf77cd04b6cb747b044d56faf6691b634d76d3f0a4d0eae0179bd980ad"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00205.json.gz",
+                      "bytes":  181271,
+                      "sha256":  "73928f4e3ae16a7151ec505202e045780a9cd1b5555e4b7b2fcc5d607e7abb99"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00206.json.gz",
+                      "bytes":  185663,
+                      "sha256":  "d5783ec9044970447d95c528dac5dc1c33ef331170c07845649ce89df0101c96"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00207.json.gz",
+                      "bytes":  185901,
+                      "sha256":  "054fcb901701872244677ded24476a42ef65e722c9df8af93eaa6d7d476e20db"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00208.json.gz",
+                      "bytes":  182427,
+                      "sha256":  "bde39741a504ed3835d35935bfc94651c3a26045d70c5c567c41ecedcfb7c2c6"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00209.json.gz",
+                      "bytes":  164375,
+                      "sha256":  "c8718681ef145a4f28efef6be07ac536e504a71590dbd96db6335670ad50889b"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00210.json.gz",
+                      "bytes":  169191,
+                      "sha256":  "96af1cba2b3c86031530ba6fcb5f0d3a720cc8004d40c193b37f3cb46a38cbb3"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00211.json.gz",
+                      "bytes":  169494,
+                      "sha256":  "c3d370e96c493747ad1ce5c0ee1f58d9acc951de79974a0a4e7c44ad5be79e6c"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00212.json.gz",
+                      "bytes":  164169,
+                      "sha256":  "960734402079c7a8764f8d700ea975a6718235dd1de0268f5bc88a4e2a4271b6"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00213.json.gz",
+                      "bytes":  167786,
+                      "sha256":  "7aed0427dc759e7051585bd5d2d0333c935edc790d1004166eadcf39fd9cd0a6"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00214.json.gz",
+                      "bytes":  176869,
+                      "sha256":  "4392786562177299ec549692b3ec2378414ba16b46d40a53d04edd588d8ce97f"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00215.json.gz",
+                      "bytes":  193554,
+                      "sha256":  "0a0115f23942baa6abedde7def4c7954bfa93a2c927832daf906e5facce5b75e"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00216.json.gz",
+                      "bytes":  182114,
+                      "sha256":  "b5ba915ed8628c7b55427e372bdb997aa089908122e129d2ffed1966f3a7cfac"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00217.json.gz",
+                      "bytes":  186463,
+                      "sha256":  "2339af822f7cd6c4c326d6a587707dbdeddebff3f747098d1febff130923bc78"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00218.json.gz",
+                      "bytes":  179153,
+                      "sha256":  "75e2524cd8b77c47b7f6211cc6eccb0e878f0546037fe99afc636774cf8dde90"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00219.json.gz",
+                      "bytes":  175956,
+                      "sha256":  "8dd00cb6a5fdd030922e18569962666e3ca62ece709b1faa053f33264a324579"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00220.json.gz",
+                      "bytes":  185157,
+                      "sha256":  "aedad906f4c9f3b20cc704477703904fe2faa009f91ef374bee04f7c84092626"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00221.json.gz",
+                      "bytes":  196762,
+                      "sha256":  "77c8051ae2060b781ab3af94beeef4d9076b71b467b70446664e4b7fbc6e2893"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00222.json.gz",
+                      "bytes":  189624,
+                      "sha256":  "a7e77f56c85ca557856a516c4ccca7b2134dc4d947389d5856a2857cdcd3b0c4"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00223.json.gz",
+                      "bytes":  200618,
+                      "sha256":  "4adb5297ef8c6e81359634a02edf03a60341b5ffbcb75c150eb2e172ad69b7f7"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00224.json.gz",
+                      "bytes":  193909,
+                      "sha256":  "7737988a06ce07c32dd379c22c97014a38ec9b5d3b88c22711d94969d72dca9c"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00225.json.gz",
+                      "bytes":  177173,
+                      "sha256":  "857bb7687ad7b200f08febc3e647286bd39715770198fdd26cc2a15d60c1a77b"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00226.json.gz",
+                      "bytes":  185436,
+                      "sha256":  "bc5495641d4ea1f669c1c3646abea501be03f3eda6e33a5c6b03e56e6aab614e"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00227.json.gz",
+                      "bytes":  185104,
+                      "sha256":  "fb06a621a532fb9d091f3916691d17dc3042349212ac32db955aa21bfe8f46d3"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00228.json.gz",
+                      "bytes":  170643,
+                      "sha256":  "aff2399f462f36d28f93bd010a8300915a93fcb825f7579d68429d7067ed5271"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00229.json.gz",
+                      "bytes":  174178,
+                      "sha256":  "3b40ab57dcf49f449e5138ceb0a47d4921dd6703a269ad1b7d841c9257f03f0d"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00230.json.gz",
+                      "bytes":  176097,
+                      "sha256":  "ec9c50849e6d925778b13531491e1fe8c40604012bac4c94f5296c3c479b88c5"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00231.json.gz",
+                      "bytes":  165996,
+                      "sha256":  "368117dde513ddcc4cf351cbd394d32826060656a2e1ecaf2bbc2492481faf8c"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00232.json.gz",
+                      "bytes":  167591,
+                      "sha256":  "3554cf7a5cfb71eabc7dbb6b072e8d745ef9bf1e0ff0069774e1948983def230"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00233.json.gz",
+                      "bytes":  167167,
+                      "sha256":  "db48589a7a1aa7948b64cff08d074302ad90c5664a84ef469923b9ed573f7554"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00234.json.gz",
+                      "bytes":  143141,
+                      "sha256":  "998d1a60cb3d5dbcddb672a9beca1274ccdd76ec9681a790fde55e957441a669"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00235.json.gz",
+                      "bytes":  144174,
+                      "sha256":  "4473d288e3c0c3a6a159bcf13881532ae21fc354cb3873172a68bdd749fad13e"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00236.json.gz",
+                      "bytes":  138351,
+                      "sha256":  "a1c812e9f18b5e94bb68113564037f1dd83cac21a1e322fe91a45c8a0f6a5e3f"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00237.json.gz",
+                      "bytes":  144122,
+                      "sha256":  "3d6fb46c041323d2146f5ea6a74f91c0392c469ce946b4a2828d61161efea8b6"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00238.json.gz",
+                      "bytes":  169761,
+                      "sha256":  "53acf7c26cec9ffc6a02f6aea02325f49f37dc9a027b992aec656bd0707748ad"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00239.json.gz",
+                      "bytes":  162048,
+                      "sha256":  "1c8badb1e8499d7bb1280a31e687a14488a5703bfa2283ee791942be161c1e51"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00240.json.gz",
+                      "bytes":  164586,
+                      "sha256":  "fd54cc0a59e3ddec7bb56ac4b9ba2b43d004bc289eecb140234f5758286f8c85"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00241.json.gz",
+                      "bytes":  163905,
+                      "sha256":  "11627a4d0814e737755bc659d41b795291f91314cfe395a0acd8e450630af324"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00242.json.gz",
+                      "bytes":  163928,
+                      "sha256":  "15120c7c2bdedb1b7aeed83886bd4f2d9fd921d2c959e377029fa35f447e3ddb"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00243.json.gz",
+                      "bytes":  161470,
+                      "sha256":  "8037dbaefa95ddb7ffc68e976a89ed8bbd0a2a81b81f4c74d809d6513dcdbcd4"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00244.json.gz",
+                      "bytes":  173797,
+                      "sha256":  "bb44cf0327f01dc26252a6600a42856b10939faffe9d41237e212a390690a9a8"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00245.json.gz",
+                      "bytes":  188590,
+                      "sha256":  "30d29da13f4a23a30b3e10a6a339d9d6306262f66610f821e71766debc617507"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00246.json.gz",
+                      "bytes":  181551,
+                      "sha256":  "add9fb7396138113dec47f53cc909b7b5d3988d8f551dd9c7f938d96408a7775"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00247.json.gz",
+                      "bytes":  188718,
+                      "sha256":  "c22dd68e34543c194ba215e4e7c1bbbc74725cf45b674fb6689d1c3768f8c309"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00248.json.gz",
+                      "bytes":  183321,
+                      "sha256":  "f5be3e5a624cc53e15be37fce7cb5a69150e26827c2afbf7903eebf6fd0f40a3"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00249.json.gz",
+                      "bytes":  175541,
+                      "sha256":  "cbfa8711ae72863f531b4db77a7106db56f0bdac70927526a7c2694602263b16"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00250.json.gz",
+                      "bytes":  186726,
+                      "sha256":  "a2611b200fced2142092b4511c682e6e93818e024bf874cacf61ee3131f015fe"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00251.json.gz",
+                      "bytes":  182120,
+                      "sha256":  "221e0b11d9f83d194abc8d3fafef26269ea7e5529a599fcb87e0656606a1c982"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00252.json.gz",
+                      "bytes":  175974,
+                      "sha256":  "f9a09257e0ebad8a15bdccc04c93b8f3ce6a08248fe51390f1b45681bf4b565e"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00253.json.gz",
+                      "bytes":  179400,
+                      "sha256":  "16badc5c7f83a59d03c6230f6baaa5398f66f1386d01325233c3097a7f2002bd"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00254.json.gz",
+                      "bytes":  176416,
+                      "sha256":  "a9fb7a92c586913d4c07886c56d8037ecfd3de042324113315ff2c73a3ae9e51"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00255.json.gz",
+                      "bytes":  166990,
+                      "sha256":  "3c2f797432121a16ada368e12f93888fc83ca931e324e6885bfcc0f3a786ea90"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00256.json.gz",
+                      "bytes":  172921,
+                      "sha256":  "a66fc036493efdea3758b452dba03f7c5ed0d295eae1dba7bf707af68d585c80"
+                  },
+                  {
+                      "path":  "research\\data\\alpaca-iex-v1\\raw\\00257.json.gz",
+                      "bytes":  28295,
+                      "sha256":  "acdbb59fdd138e1cc78ce81f6887818aae95501a1dc341ff21962d2a1440b81d"
+                  },
+                  {
+                      "path":  "research\\experiments\\v1-iex-20261108\\evaluation\\files.sha256.json",
+                      "bytes":  1229,
+                      "sha256":  "75f7a0e8a06c1d4cdb3c0529ac1fa87943cc14ee937714d97fdf3e2f7f1adbe7"
+                  },
+                  {
+                      "path":  "research\\experiments\\v1-iex-20261108\\evaluation\\report.json",
+                      "bytes":  414465,
+                      "sha256":  "6c40456a28f05eed9950c8e65317ad0ea6e4e3f4e198aec1dbfba65dae633229"
+                  },
+                  {
+                      "path":  "research\\experiments\\v1-iex-20261108\\evaluation\\logistic\\equity.csv.gz",
+                      "bytes":  22213,
+                      "sha256":  "4cb14a4ae25f85c09905074df30a7f20b51bfbd6d697aa5f2407da438fa0d944"
+                  },
+                  {
+                      "path":  "research\\experiments\\v1-iex-20261108\\evaluation\\logistic\\events.csv.gz",
+                      "bytes":  39,
+                      "sha256":  "c376151182af562abc918de1fc151964ba8ecf65c3fecfcfc8ebbe24a6db5985"
+                  },
+                  {
+                      "path":  "research\\experiments\\v1-iex-20261108\\evaluation\\logistic\\predictions.csv.gz",
+                      "bytes":  7813405,
+                      "sha256":  "0898af4899b19a27559d98d0cd92feef99c18ba8494919d6feb4176d842a9a52"
+                  },
+                  {
+                      "path":  "research\\experiments\\v1-iex-20261108\\evaluation\\logistic\\trades.csv",
+                      "bytes":  2,
+                      "sha256":  "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6"
+                  },
+                  {
+                      "path":  "research\\experiments\\v1-iex-20261108\\evaluation\\mlp\\equity.csv.gz",
+                      "bytes":  22213,
+                      "sha256":  "4cb14a4ae25f85c09905074df30a7f20b51bfbd6d697aa5f2407da438fa0d944"
+                  },
+                  {
+                      "path":  "research\\experiments\\v1-iex-20261108\\evaluation\\mlp\\events.csv.gz",
+                      "bytes":  39,
+                      "sha256":  "c376151182af562abc918de1fc151964ba8ecf65c3fecfcfc8ebbe24a6db5985"
+                  },
+                  {
+                      "path":  "research\\experiments\\v1-iex-20261108\\evaluation\\mlp\\predictions.csv.gz",
+                      "bytes":  7812883,
+                      "sha256":  "6be23997a942892ffc0564ed9f7cedd5e4fb6f675d1b2322f43e96319da0cea5"
+                  },
+                  {
+                      "path":  "research\\experiments\\v1-iex-20261108\\evaluation\\mlp\\trades.csv",
+                      "bytes":  2,
+                      "sha256":  "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6"
+                  },
+                  {
+                      "path":  "research\\experiments\\v1-iex-20261108\\evaluation\\prior\\equity.csv.gz",
+                      "bytes":  22213,
+                      "sha256":  "4cb14a4ae25f85c09905074df30a7f20b51bfbd6d697aa5f2407da438fa0d944"
+                  },
+                  {
+                      "path":  "research\\experiments\\v1-iex-20261108\\evaluation\\prior\\events.csv.gz",
+                      "bytes":  39,
+                      "sha256":  "c376151182af562abc918de1fc151964ba8ecf65c3fecfcfc8ebbe24a6db5985"
+                  },
+                  {
+                      "path":  "research\\experiments\\v1-iex-20261108\\evaluation\\prior\\predictions.csv.gz",
+                      "bytes":  3640808,
+                      "sha256":  "d3f1c50eee09fd9feab5df621f04a70091d02daf757679c7dc56997d8a2a4bf9"
+                  },
+                  {
+                      "path":  "research\\experiments\\v1-iex-20261108\\evaluation\\prior\\trades.csv",
+                      "bytes":  2,
+                      "sha256":  "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6"
+                  }
+              ],
+    "file_count":  280,
+    "total_bytes":  111133260,
+    "hashes_verified":  true,
+    "originals_preserved":  true,
+    "credential_files_included":  false,
+    "scope":  [
+                  "research/data",
+                  "research/experiments/v1-iex-20261108/evaluation"
+              ]
+}

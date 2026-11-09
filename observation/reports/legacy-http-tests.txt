@@ -1,0 +1,38 @@
+test_bad_password_rate_limit_and_invalid_body (__main__.HTTPTests.test_bad_password_rate_limit_and_invalid_body) ... ok
+test_csrf_and_origin_control_start_pause (__main__.HTTPTests.test_csrf_and_origin_control_start_pause) ... ok
+test_logout_invalidates_session (__main__.HTTPTests.test_logout_invalidates_session) ... ok
+test_many_clients_do_not_duplicate_alpaca_reads (__main__.HTTPTests.test_many_clients_do_not_duplicate_alpaca_reads) ... ok
+test_no_path_traversal_or_config_download (__main__.HTTPTests.test_no_path_traversal_or_config_download) ... ok
+test_only_loopback_listener_and_bounded_history (__main__.HTTPTests.test_only_loopback_listener_and_bounded_history) ... ok
+test_orders_have_no_mutation_routes (__main__.HTTPTests.test_orders_have_no_mutation_routes) ... ERROR
+test_secure_cookie_for_future_private_https_origin (__main__.HTTPTests.test_secure_cookie_for_future_private_https_origin) ... ok
+test_static_and_auth_gate_and_no_cache (__main__.HTTPTests.test_static_and_auth_gate_and_no_cache) ... ok
+
+======================================================================
+ERROR: test_orders_have_no_mutation_routes (__main__.HTTPTests.test_orders_have_no_mutation_routes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\jmns2\Documents\Codex\2026-11-09\trading-bot-model-observation-v1\repositorio\tests\dashboard_http_integration.py", line 111, in test_orders_have_no_mutation_routes
+    self.assertIn(self.request(method,path,{})[0],{404,405})
+                  ~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "C:\Users\jmns2\Documents\Codex\2026-11-09\trading-bot-model-observation-v1\repositorio\tests\dashboard_http_integration.py", line 68, in request
+    response=connection.getresponse();raw=response.read();status=response.status;out=dict(response.getheaders())
+  File "C:\Users\jmns2\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 1478, in getresponse
+    response.begin()
+    ~~~~~~~~~~~~~~^^
+  File "C:\Users\jmns2\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 343, in begin
+    version, status, reason = self._read_status()
+                              ~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\jmns2\AppData\Local\Programs\Python\Python313\Lib\http\client.py", line 304, in _read_status
+    line = str(self.fp.readline(_MAXLINE + 1), "iso-8859-1")
+               ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "C:\Users\jmns2\AppData\Local\Programs\Python\Python313\Lib\socket.py", line 723, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionAbortedError: [WinError 10053] Se ha anulado una conexión establecida por el software en su equipo host
+
+----------------------------------------------------------------------
+Ran 9 tests in 19.606s
+
+FAILED (errors=1)
+{"tests": 9, "failures": 0, "errors": 1, "external_network_blocked": true}
