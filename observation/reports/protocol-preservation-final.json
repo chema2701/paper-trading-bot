@@ -1,0 +1,19 @@
+{
+  "chart_hidden_correction_preserved": true,
+  "checked_at": "2026-11-09T23:22:18.513164+00:00",
+  "data_backup_archives_verified": 470,
+  "data_backup_files_verified": 475,
+  "frozen_model_unchanged": true,
+  "frozen_parameters_unchanged": true,
+  "no_credentials_copied": true,
+  "no_main_or_bot_launcher_run": true,
+  "no_orders": true,
+  "no_tasks_changed": true,
+  "protocol_sha256": "a8569580ac9a6d607f30ce52d6801e2e504f61ecff4c1c7377ead0032c508897",
+  "real_report_directory_exists": false,
+  "real_source_directory_exists": false,
+  "real_window_activated": false,
+  "research_files_byte_identical": 50,
+  "source_b90f9de_clean": true,
+  "source_journal_captured_prefix_unchanged": true
+}

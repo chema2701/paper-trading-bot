@@ -1,0 +1,19 @@
+{
+  "base_bundle": "C:\\Users\\jmns2\\Documents\\Codex\\2026-11-09\\trading-bot-model-observation-v1\\respaldo\\observation-final-20261109.bundle",
+  "base_bundle_sha256": "679827e7149a75951c879f14505dfd69ee5fbfd49bed089fb0e661ce369efb5d",
+  "base_commit": "b90f9de9a62dd9a56528b33ae7f2f9a667963b73",
+  "chart_byte_identical": true,
+  "checked_at": "2026-11-09T22:49:19.090956+00:00",
+  "code_restored_fsck_passed": true,
+  "credentials_included": false,
+  "current_archives_verified": 470,
+  "current_data_backup": "C:\\Users\\jmns2\\Documents\\Codex\\2026-11-09\\trading-bot-protocol-input-backup-20261109-224729",
+  "current_journal_bytes": 22011575,
+  "current_journal_head": "05f9d278acb2f3478fa092789156fdfd115a849b761021b85cca96b7db81235e",
+  "legacy_analysis_backup": "C:\\Users\\jmns2\\Documents\\Codex\\2026-11-09\\trading-bot-protocol-input-backup-20261109-224729\\analizador-original",
+  "legacy_analysis_files_verified": 81,
+  "legacy_analyzer_sha256": "c9ef692715a65e1ff564575581d3111bfa5067e45c8f2b35aced552ce6338b15",
+  "old_market_backup_bytes": 111133260,
+  "old_market_backup_files_verified": 280,
+  "original_data_preserved": true
+}

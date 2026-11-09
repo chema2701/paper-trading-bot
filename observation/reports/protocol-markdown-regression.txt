@@ -1,0 +1,8 @@
+test_close_plus_grace_and_no_data_quality_unknown (observation.tests.test_protocol.RuntimeTests.test_close_plus_grace_and_no_data_quality_unknown) ... ok
+test_reproduced_cut_tables_identical_without_new_evidence (observation.tests.test_protocol.RuntimeTests.test_reproduced_cut_tables_identical_without_new_evidence) ... ok
+test_paired_ids_missing_late_resolution_and_immutable_old_cut (observation.tests.test_protocol.DataTests.test_paired_ids_missing_late_resolution_and_immutable_old_cut) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 4.003s
+
+OK

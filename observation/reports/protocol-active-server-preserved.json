@@ -1,0 +1,13 @@
+{
+    "checked_at_utc":  "2026-11-09T23:22:21.4778547Z",
+    "listeners":  [
+                      {
+                          "LocalAddress":  "127.0.0.1",
+                          "LocalPort":  8787,
+                          "OwningProcess":  23520
+                      }
+                  ],
+    "known_original_dashboard_pid":  23520,
+    "agent_started_new_server":  false,
+    "agent_restarted_original":  false
+}

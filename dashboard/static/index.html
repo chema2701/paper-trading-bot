@@ -85,6 +85,12 @@
           </section>
           <section class="card observation-card"><div class="card-heading"><div><span class="eyebrow">ÚLTIMO PRONÓSTICO POR ACTIVO</span><h2>Probabilidades, disponibilidad y caducidad</h2></div></div>
             <p class="section-note">P(subida 5m) y P(neto positivo) son eventos distintos. «—» significa que no existe una predicción válida; no significa 0%.</p>
+            <section id="protocol-card" class="card" hidden>
+              <div class="card-heading"><h3>Ventana prospectiva de diez sesiones</h3><span class="pill neutral">NO OPERAR</span></div>
+              <p id="protocol-progress" class="section-note"></p><p id="protocol-status" class="model-disclaimer"></p>
+              <div class="table-wrap"><table class="observation-table"><thead><tr><th>Sesión</th><th>Estado</th><th>Registradas</th><th>Evaluadas</th><th>Pendientes</th><th>Ausentes</th><th>Inválidas</th><th>Tardías</th><th>Cobertura</th></tr></thead><tbody id="protocol-sessions"></tbody></table></div>
+              <p class="model-disclaimer">Objetivo principal: P(neto positivo). La calidad insuficiente no elimina datos del acumulado. Diez sesiones no garantizan evidencia suficiente ni rentabilidad.</p>
+            </section>
             <div class="table-wrap"><table class="observation-table"><thead><tr><th>Activo</th><th>P(subida 5m)</th><th>P(neto positivo)</th><th>Estado / emisión</th><th>Caduca</th><th>Resultado</th></tr></thead><tbody id="model-rows"></tbody></table></div>
           </section>
           <section class="card observation-card"><div class="card-heading"><div><span class="eyebrow">EVIDENCIA POSTERIOR A LA PREDICCIÓN</span><h2>Resultados observados recientes</h2></div></div>

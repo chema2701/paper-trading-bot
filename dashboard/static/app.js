@@ -216,6 +216,7 @@ function renderModelFreshness(){
   document.querySelectorAll('[data-prediction-symbol]').forEach(node=>{const p=modelRow(node.dataset.predictionSymbol)?.prediction;node.textContent=p?(predictionFresh(p)?'Reciente':'Caducada / pausada'):'Sin predicción';node.className=p&&predictionFresh(p)?'model-fresh':'model-stale';});
 }
 function renderModel(){
+  renderProtocol();
   const m=observation();$('model-nav').hidden=!m;
   if(!m){$('model-detail').hidden=true;if(activeView==='model')document.querySelector('[data-view="markets"]').click();return;}
   const meta=m.metadata,summary=m.summary;
@@ -248,4 +249,18 @@ function renderModel(){
   }
   if(!m.recent_outcomes.length){const tr=element('tr'),td=element('td','','Aún no hay resultados maduros. No se infieren aciertos ni retornos.');td.colSpan=6;tr.append(td);outcomes.append(tr);}
   $('model-outcomes').replaceChildren(outcomes);renderModelFreshness();
+}
+function renderProtocol(){
+  const p=state?.prospective_protocol;
+  $('protocol-card').hidden=!p;if(!p)return;
+  $('protocol-progress').textContent=p.closed_sessions+' / '+p.total_sessions+' sesiones cerradas; '+p.published_sessions+' con informe; '+p.qualified_sessions+' cumplen calidad. '+(p.activated?'Protocolo activado manualmente.':'Registrado, sin activar.');
+  $('protocol-status').textContent=(p.generating?'Generando corte offline. ':'')+(p.last_error?'Informe pendiente por error: '+p.last_error+'. ':'')+'Corte: '+date(p.last_report_cut)+'. '+p.conclusion+'. Ventana fija, sin extensión.';
+  const labels={esperando_corte:'Esperando corte tras cierre',programada:'Programada',en_curso:'En curso',informe_pendiente:'Informe pendiente',sin_observacion:'Sin observación',suficiente_descriptiva:'Cumple calidad descriptiva',cobertura_o_calidad_insuficiente:'Cobertura/calidad insuficiente'};
+  const fragment=document.createDocumentFragment();
+  p.sessions.forEach(r=>{
+    const tr=element('tr');
+    [r.session,labels[r.status]||r.status,...['registered','evaluated','pending','missing','invalid','late_resolutions'].map(k=>r[k]==null?'—':String(r[k])),r.coverage==null?'—':(100*r.coverage).toFixed(1)+'%'].forEach(text=>tr.append(element('td','',text)));
+    fragment.append(tr);
+  });
+  $('protocol-sessions').replaceChildren(fragment);
 }

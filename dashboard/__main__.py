@@ -28,7 +28,9 @@ def main(argv=None):
     mode.add_argument('--paper-config', help='Archivo paper *.local.json existente; solo Python lo lee al iniciar actualización')
     serve.add_argument('--observe-model', action='store_true', help='Observación prospectiva del modelo congelado, sin cuenta ni órdenes')
     serve.add_argument('--model-run', default=str(ROOT/'research/experiments/v1-iex-20261108'))
-    serve.add_argument('--observation-dir', default=str(ROOT/'observation-data/default'))
+    serve.add_argument('--observation-dir', help='Directorio independiente de observacion')
+    serve.add_argument('--prospective-protocol', help='Registro de diez sesiones, activacion solo en inicio manual')
+    serve.add_argument('--protocol-state', help='Directorio independiente para informes del protocolo')
     serve.add_argument('--port', type=int, default=8787)
     serve.add_argument('--origin', help='Preparación de proxy HTTPS privado; no cambia la escucha loopback')
     args = parser.parse_args(argv)
@@ -46,6 +48,11 @@ def main(argv=None):
             raise PaperError('Puerto local inválido')
         settings = load_settings(args.settings)
         initial = None
+        protocol = None
+        if (args.prospective_protocol or args.protocol_state) and not args.observe_model:
+            raise PaperError('El protocolo exige --observe-model')
+        if args.protocol_state and not args.prospective_protocol:
+            raise PaperError('--protocol-state requiere --prospective-protocol')
         if args.snapshot:
             initial = SnapshotSource(args.snapshot, settings).fetch()
         if args.observe_model:
@@ -53,7 +60,16 @@ def main(argv=None):
                 raise PaperError('Observación: requiere --paper-config y no admite --demo ni --snapshot')
             from observation.source import ObservationSource
             from observation.service import ObservationService
-            source = ObservationSource(args.paper_config, settings, args.model_run, args.observation_dir)
+            directory = args.observation_dir or str(ROOT/'observation-data/default')
+            if args.prospective_protocol:
+                from observation.protocol import load
+                from observation.protocol_runtime import ProtocolManager
+                plan,_ = load(args.prospective_protocol)
+                directory = args.observation_dir or str(ROOT.parent/plan['relative_data_directory'])
+                state_dir = args.protocol_state or str(ROOT.parent/plan['relative_state_directory'])
+                protocol = ProtocolManager(args.prospective_protocol,directory,state_dir,args.model_run,runtime_root=ROOT.parent)
+            source = ObservationSource(args.paper_config, settings, args.model_run, directory)
+            if protocol:source.protocol_gate = protocol.allows_observation
         elif args.demo:
             source = DemoSource(settings)
             initial = source.fetch()
@@ -64,8 +80,11 @@ def main(argv=None):
         else:
             raise PaperError('Indica --snapshot, --demo o --paper-config')
         auth = Auth(args.auth_file)
-        service = ObservationService(source, settings) if args.observe_model else AnalysisService(source, settings, initial=initial)
+        service = ObservationService(source, settings, protocol=protocol) if args.observe_model else AnalysisService(source, settings, initial=initial)
         server = DashboardServer(args.port, service, auth, origin=args.origin)
+        if protocol:
+            # Bind/auth first: a failed or duplicate server must not activate a window.
+            protocol.activate()
         service.start_worker()
         print(f'Panel de consulta: http://127.0.0.1:{server.server_port}', flush=True)
         print('Actualización pausada. Compras apagadas. Detener completamente: Ctrl+C.', flush=True)

@@ -1,3 +1,5 @@
+Esta copia independiente agrega el [protocolo prospectivo de diez sesiones](PROTOCOLO.md), registrado y sin activar. La guia siguiente conserva las rutas y antecedentes de la modalidad v1; para la ventana nueva use PROTOCOLO.md.
+
 # Observación predictiva conectada — entrega del 9 de noviembre de 2026
 
 Copia permanente: C:\Users\jmns2\Documents\Codex\2026-11-09\trading-bot-model-observation-v1\repositorio.

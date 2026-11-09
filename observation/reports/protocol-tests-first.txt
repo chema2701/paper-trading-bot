@@ -1,0 +1,45 @@
+test_baseline_and_policy_are_training_only (observation.tests.test_protocol.CalendarTests.test_baseline_and_policy_are_training_only) ... ok
+test_code_pin_cannot_be_bypassed_by_rehashing_plan (observation.tests.test_protocol.CalendarTests.test_code_pin_cannot_be_bypassed_by_rehashing_plan) ... ok
+test_grid_matches_frozen_warmup_and_horizon (observation.tests.test_protocol.CalendarTests.test_grid_matches_frozen_warmup_and_horizon) ... ok
+test_holiday_weekend_and_early_close (observation.tests.test_protocol.CalendarTests.test_holiday_weekend_and_early_close) ... ok
+test_modified_configuration_hash_rejected (observation.tests.test_protocol.CalendarTests.test_modified_configuration_hash_rejected) ... ok
+test_registration_cannot_begin_after_first_open (observation.tests.test_protocol.CalendarTests.test_registration_cannot_begin_after_first_open) ... ok
+test_registration_never_overwrites (observation.tests.test_protocol.CalendarTests.test_registration_never_overwrites) ... ok
+test_ten_future_sessions_fixed_and_veterans_open (observation.tests.test_protocol.CalendarTests.test_ten_future_sessions_fixed_and_veterans_open) ... ok
+test_absent_source_is_unknown_not_fake_market_data (observation.tests.test_protocol.CaptureTests.test_absent_source_is_unknown_not_fake_market_data) ... ok
+test_capture_does_not_overwrite (observation.tests.test_protocol.CaptureTests.test_capture_does_not_overwrite) ... ok
+test_concurrent_half_append_retries_whole_copy_no_truncation (observation.tests.test_protocol.CaptureTests.test_concurrent_half_append_retries_whole_copy_no_truncation) ... ok
+test_full_copy_hashes_and_source_preserved (observation.tests.test_protocol.CaptureTests.test_full_copy_hashes_and_source_preserved) ... ok
+test_incomplete_tail_preserved_and_not_repaired (observation.tests.test_protocol.CaptureTests.test_incomplete_tail_preserved_and_not_repaired) ... ok
+test_exploratory_nov9_not_scored_in_registered_window (observation.tests.test_protocol.DataTests.test_exploratory_nov9_not_scored_in_registered_window) ... {"counts": {"registered": 4, "evaluated": 2, "pending": 2, "missing": 0, "invalid": 0, "total_prediction_events": 4}, "cut": "2026-11-10T21:15:00+00:00", "metrics": [{"level": "aggregate", "symbol": "", "session": "", "target": "up_5m", "model": "mlp", "n": 2, "events": 2, "event_frequency": 1.0, "mean_probability": 0.4945638742189774, "brier": 0.2554656774790177, "log_loss": 0.7040789674400908, "delta_brier_vs_prior": 8.705497901773107e-05, "delta_log_loss_vs_prior": 0.00017413022718526516, "evaluated_ids_sha256": "3ec17615cd4647c03b4b8bfd4de9edad42f4a9a2674b64d0ea84d775de40c487"}, {"level": "aggregate", "symbol": "", "session": "", "target": "up_5m", "model": "prior_training_constant", "n": 2, "events": 2, "event_frequency": 1.0, "mean_probability": 0.49465, "brier": 0.2553786225, "log_loss": 0.7039048372129055, "delta_brier_vs_prior": 0.0, "delta_log_loss_vs_prior": 0.0, "evaluated_ids_sha256": "3ec17615cd4647c03b4b8bfd4de9edad42f4a9a2674b64d0ea84d775de40c487"}, {"level": "aggregate", "symbol": "", "session": "", "target": "net_positive", "model": "mlp", "n": 2, "events": 2, "event_frequency": 1.0, "mean_probability": 0.48105672617766637, "brier": 0.26936690921399764, "log_loss": 0.7319100830229437, "delta_brier_vs_prior": -0.5200298011860024, "delta_log_loss_vs_prior": -1.4616412489469797, "evaluated_ids_sha256": "3ec17615cd4647c03b4b8bfd4de9edad42f4a9a2674b64d0ea84d775de40c487"}, {"level": "aggregate", "symbol": "", "session": "", "target": "net_positive", "model": "prior_training_constant", "n": 2, "events": 2, "event_frequency": 1.0, "mean_probability": 0.11152, "brier": 0.7893967104, "log_loss": 2.1935513319699234, "delta_brier_vs_prior": 0.0, "delta_log_loss_vs_prior": 0.0, "evaluated_ids_sha256": "3ec17615cd4647c03b4b8bfd4de9edad42f4a9a2674b64d0ea84d775de40c487"}], "output": "C:\\Users\\jmns2\\AppData\\Local\\Temp\\pt-5txxl58y\\scores"}
+ok
+test_paired_ids_missing_late_resolution_and_immutable_old_cut (observation.tests.test_protocol.DataTests.test_paired_ids_missing_late_resolution_and_immutable_old_cut) ... FAIL
+test_scoring_functions_unchanged_and_known_values (observation.tests.test_protocol.DataTests.test_scoring_functions_unchanged_and_known_values) ... ok
+test_close_plus_grace_and_no_data_quality_unknown (observation.tests.test_protocol.RuntimeTests.test_close_plus_grace_and_no_data_quality_unknown) ... ok
+test_dedup_same_cut_and_restart (observation.tests.test_protocol.RuntimeTests.test_dedup_same_cut_and_restart) ... ok
+test_existing_nonempty_journal_not_adopted_on_first_activation (observation.tests.test_protocol.RuntimeTests.test_existing_nonempty_journal_not_adopted_on_first_activation) ... ok
+test_failures_preserve_stage_and_retry_throttle (observation.tests.test_protocol.RuntimeTests.test_failures_preserve_stage_and_retry_throttle) ... ok
+test_final_window_includes_all_ten_even_without_data (observation.tests.test_protocol.RuntimeTests.test_final_window_includes_all_ten_even_without_data) ... ok
+test_gate_only_fixed_session_times_no_extension (observation.tests.test_protocol.RuntimeTests.test_gate_only_fixed_session_times_no_extension) ... ok
+test_next_start_backfills_closed_session_reports_without_get (observation.tests.test_protocol.RuntimeTests.test_next_start_backfills_closed_session_reports_without_get) ... ok
+test_paths_cannot_target_original_or_another_journal (observation.tests.test_protocol.RuntimeTests.test_paths_cannot_target_original_or_another_journal) ... ok
+test_paused_worker_generates_without_calling_market_source (observation.tests.test_protocol.RuntimeTests.test_paused_worker_generates_without_calling_market_source) ... ok
+test_reports_only_cannot_activate (observation.tests.test_protocol.RuntimeTests.test_reports_only_cannot_activate) ... ok
+test_second_process_lock_prevents_duplicate_worker (observation.tests.test_protocol.RuntimeTests.test_second_process_lock_prevents_duplicate_worker) ... ok
+test_show_and_constructor_do_not_activate (observation.tests.test_protocol.RuntimeTests.test_show_and_constructor_do_not_activate) ... ok
+test_source_gate_blocks_before_credentials_or_new_journal (observation.tests.test_protocol.RuntimeTests.test_source_gate_blocks_before_credentials_or_new_journal) ... ok
+test_unchanged_session_not_republished_with_next_session (observation.tests.test_protocol.RuntimeTests.test_unchanged_session_not_republished_with_next_session) ... ok
+
+======================================================================
+FAIL: test_paired_ids_missing_late_resolution_and_immutable_old_cut (observation.tests.test_protocol.DataTests.test_paired_ids_missing_late_resolution_and_immutable_old_cut)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\jmns2\Documents\Codex\2026-11-09\trading-bot-prospective-protocol-v1\repositorio\observation\tests\test_protocol.py", line 225, in test_paired_ids_missing_late_resolution_and_immutable_old_cut
+    self.assertGreater(updated['counts']['late_resolutions'],0);self.assertEqual(updated['counts']['missing'],0)
+                                                                ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0
+
+----------------------------------------------------------------------
+Ran 30 tests in 15.044s
+
+FAILED (failures=1)

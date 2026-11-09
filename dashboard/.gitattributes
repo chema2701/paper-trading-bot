@@ -1,0 +1,3 @@
+__main__.py -text
+static/app.js -text
+static/index.html -text

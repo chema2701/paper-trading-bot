@@ -35,4 +35,18 @@ check('pause marks cached probability stale',()=>{fixture.refresh.enabled=false;
 check('empty score sample remains unknown',()=>{fixture.model_observation.summary={loaded:false,scores:{}};vm.runInContext('renderModel();',context);assert.equal(get('model-registered').textContent,'—');assert(get('model-score-summary').textContent.includes('todavía'));});
 check('chart SVG hidden attribute toggles correctly',()=>{vm.runInContext("history={bars:[{date:'2026-11-06',close:100},{date:'2026-11-09',close:101}],origin:'simulation',source:'SOFTWARE'};period='all';drawChart();",context);assert.equal(get('chart').hidden,false);vm.runInContext('history.bars=[];drawChart();',context);assert.equal(get('chart').hidden,true);});
 check('legacy mode hides model card',()=>{fixture.model_observation=null;vm.runInContext('renderModel();',context);assert.equal(get('model-nav').hidden,true);assert.equal(get('model-detail').hidden,true);});
+check('protocol future counts stay unknown and registration stays inactive',()=>{
+  fixture.prospective_protocol={closed_sessions:0,total_sessions:10,published_sessions:0,qualified_sessions:0,activated:false,last_report_cut:null,last_error:null,generating:false,conclusion:'evidencia insuficiente',sessions:[{session:'2026-11-10',status:'programada',registered:null,evaluated:null,pending:null,missing:null,invalid:null,late_resolutions:null,coverage:null}]};
+  vm.runInContext('renderProtocol();',context);
+  assert.equal(get('protocol-card').hidden,false);assert(get('protocol-progress').textContent.includes('sin activar'));
+  assert.equal(get('protocol-sessions').children[0].children[2].textContent,'—');assert.equal(get('protocol-sessions').children[0].children[8].textContent,'—');
+});
+check('closed unobserved session is explicit without zero probabilities',()=>{
+  const q=fixture.prospective_protocol;q.activated=true;q.closed_sessions=1;q.published_sessions=1;
+  q.sessions[0]={session:'2026-11-10',status:'sin_observacion',registered:0,evaluated:0,pending:0,missing:0,invalid:0,late_resolutions:0,coverage:null};
+  vm.runInContext('renderProtocol();',context);
+  assert.equal(get('protocol-sessions').children[0].children[1].textContent,'Sin observación');
+  assert.equal(get('protocol-sessions').children[0].children[8].textContent,'—');assert.equal(network,0);
+});
+check('legacy profile hides protocol progress',()=>{delete fixture.prospective_protocol;vm.runInContext('renderProtocol();',context);assert.equal(get('protocol-card').hidden,true);});
 console.log(JSON.stringify({software_only:true,dom_fixture_tests:tests,passed:tests,network_calls:network,visual_approval:false}));

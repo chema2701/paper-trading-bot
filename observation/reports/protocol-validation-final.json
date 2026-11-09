@@ -1,0 +1,89 @@
+{
+  "active_server_replaced": false,
+  "experimental_design_unchanged_from_initial": true,
+  "final_show_command_succeeded": true,
+  "frozen_sha256": "b64de65d7a3f240f34402bad15f59953ddbbe1795c1c1d6d5d106f928c9fc3c4",
+  "initial_json_preserved": true,
+  "initial_protocol_suite": {
+    "cause": "Test assumed all missing outcomes resolve in one backfill; corrected expectation to preserve existing one-hour recovery cooldown, without modifying observer.",
+    "failures": 1,
+    "tests": 30
+  },
+  "initial_registration_file": "C:\\Users\\jmns2\\Documents\\Codex\\2026-11-09\\trading-bot-prospective-protocol-v1\\repositorio\\protocols\\xnys-20261110-20261123-v1.json",
+  "initial_registration_sha256": "e4e9a28cc8920aedcf4b2f72941f68c56f1ae1a4b071612db7b1e632a19ce38d",
+  "legacy_analyzer_sha256": "c9ef692715a65e1ff564575581d3111bfa5067e45c8f2b35aced552ce6338b15",
+  "logs": {
+    "legacy-dashboard-protocol.txt": {
+      "bytes": 7648,
+      "sha256": "48b14dff05c1c61b15d5e53411653c0c66c804c3dce3a8cd8aab832b5eb29111"
+    },
+    "legacy-http-protocol.txt": {
+      "bytes": 2416,
+      "sha256": "d2e620c8596d6ada83cf1a3b555b1deef7e703b1687f30c8f4e488d3619d5c0c"
+    },
+    "observation-regression-protocol.txt": {
+      "bytes": 7949,
+      "sha256": "9643ef341a99e26146ae91887cbfdfc0b0e1b064e9515bd9579cab03df5797c7"
+    },
+    "protocol-dom-tests.txt": {
+      "bytes": 1170,
+      "sha256": "dad82db7dec1b06bcb01a4f46e4927a5438d2691c7a0ccfdc63d8b44a38d7f37"
+    },
+    "protocol-markdown-regression.txt": {
+      "bytes": 605,
+      "sha256": "85b31a349940a5da2ef2b4803363ed3c6b9036cf8a054f380cf2f7a3e9efcab2"
+    },
+    "protocol-tests-final.txt": {
+      "bytes": 7653,
+      "sha256": "6ff5622687c24d844caf248110ff34bb8bfe117c0c76bc48b442cc7b9bb3f0aa"
+    },
+    "protocol-tests-first.txt": {
+      "bytes": 7391,
+      "sha256": "46e72c2290ca01b0a9ad4e97e27b01d4a5dd1f78526b93c2905732472d30bf3c"
+    }
+  },
+  "markdown_affected_tests": {
+    "counted_again": false,
+    "errors": 0,
+    "failures": 0,
+    "tests": 3
+  },
+  "model_sha256": "9a48f35926db02f190c5acb2df79ac661e00fca008e7ad5b961b238e6d1b8782",
+  "no_historical_test_read": true,
+  "no_new_dependencies": true,
+  "no_predictive_evidence_from_future_window": true,
+  "no_training": true,
+  "only_implementation_change": [
+    "observation/session_reports.py"
+  ],
+  "policy": "NO OPERAR",
+  "protocol_file_sha256": "39d1e02591802dc5ab375299bea9ebafdac4cec2945a90403a64fa52b11fa087",
+  "protocol_sha256": "a8569580ac9a6d607f30ce52d6801e2e504f61ecff4c1c7377ead0032c508897",
+  "real_observation_directory_exists": false,
+  "real_reports_directory_exists": false,
+  "registered_at": "2026-11-09T23:17:54.998586+00:00",
+  "schema": 1,
+  "sessions": [
+    "2026-11-10",
+    "2026-11-11",
+    "2026-11-12",
+    "2026-11-13",
+    "2026-11-16",
+    "2026-11-17",
+    "2026-11-18",
+    "2026-11-19",
+    "2026-11-20",
+    "2026-11-23"
+  ],
+  "software_only": true,
+  "software_tests": {
+    "dom_fixture": 10,
+    "legacy_dashboard": 25,
+    "legacy_http": 9,
+    "observation_and_http": 48,
+    "protocol": 37,
+    "total_distinct": 129
+  },
+  "visual_approval": false,
+  "window_activated": false
+}

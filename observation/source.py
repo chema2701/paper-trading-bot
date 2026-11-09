@@ -295,6 +295,9 @@ class ObservationSource:
             origin=self.origin if self.authenticity=='provider_market_data' else 'simulation',source='Alpaca/iex' if self.authenticity=='provider_market_data' else 'SOFTWARE TEST FIXTURE',note='Observación prospectiva. Probabilidades estimadas; política congelada: no operar.')
 
     def fetch(self, cancelled=lambda:False):
+        gate=getattr(self,'protocol_gate',None)
+        if gate is not None and not gate(self.clock()):
+            raise ObservationError('outside_registered_prospective_window')
         if not self.fetch_lock.acquire(blocking=False):
             raise ObservationError('observation_already_refreshing')
         start=self.clock()
