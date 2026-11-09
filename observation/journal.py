@@ -131,6 +131,10 @@ class Journal:
 
     def _preflight(self, kind, payload):
         key=payload.get('id')
+        if kind in ['prediction','market_response']:
+            found=payload.get('data_authenticity') if kind=='prediction' else payload.get('authenticity')
+            if self.authenticity is not None and found!=self.authenticity:
+                raise ObservationError('observation_data_kind_mismatch')
         if kind=='prediction':
             if key in self.predictions:
                 raise ObservationError('duplicate_prediction_record')

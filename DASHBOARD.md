@@ -6,3 +6,5 @@ La aplicación está en `dashboard/`. Consulte
 
 Solo escucha en `127.0.0.1`; inicia consultas pausadas y nunca habilita compras.
 No ejecute `main.py` ni `run_bot.ps1` para abrir el panel.
+
+Observación predictiva conectada, sin órdenes: [guía de esta etapa](OBSERVACION.md).

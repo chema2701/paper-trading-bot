@@ -1,0 +1,7 @@
+test_orders_have_no_mutation_routes (__main__.HTTPTests.test_orders_have_no_mutation_routes) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.590s
+
+OK
+{"tests": 1, "failures": 0, "errors": 0, "external_network_blocked": true}

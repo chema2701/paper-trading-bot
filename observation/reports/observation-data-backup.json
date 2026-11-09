@@ -1,0 +1,74 @@
+{
+  "backup": "C:\\Users\\jmns2\\Documents\\Codex\\2026-11-09\\trading-bot-observation-data-backup-20261109",
+  "credentials_included": false,
+  "date_utc": "2026-11-09T17:16:29.627946+00:00",
+  "file_count": 12,
+  "files": [
+    {
+      "bytes": 962401,
+      "path": "journal.jsonl",
+      "sha256": "31ab7bd53fb6f839cd3c10a611ae8fdc7e07ed565aecd55fad702b8867311386"
+    },
+    {
+      "bytes": 352,
+      "path": "observer.json",
+      "sha256": "bd96c54f7f3e15a5b6ec2031f0434841064adfa0aeca93b9b00503c349fc4a10"
+    },
+    {
+      "bytes": 70460,
+      "path": "raw/06cbd1a097704c769434c7ab6b05bd2f.json.gz",
+      "sha256": "84fb410db29e17409439a62025847326d685693cfd6e6ca22650cb5ebaaa8e95"
+    },
+    {
+      "bytes": 276960,
+      "path": "raw/0fbb8ebcc84d4fab8482357240de2392.json.gz",
+      "sha256": "c4e25b04539529f21ead3e8038c8a88ab628114e40da9f78fb9ae495a24c06b3"
+    },
+    {
+      "bytes": 69546,
+      "path": "raw/2ef7c57ffb964429985722dc88e7b15e.json.gz",
+      "sha256": "d51ecee693b6b9b99160a485ba928ecf35f165789f57385604f5978fbe7aeaa3"
+    },
+    {
+      "bytes": 186476,
+      "path": "raw/33e0f2a48e0f45288858758ac81bfcad.json.gz",
+      "sha256": "25f3f2c1fcef29431e6809e4050292c37d406d94acdc96aad4a66d09e365dbe2"
+    },
+    {
+      "bytes": 70592,
+      "path": "raw/88db0a7a2cc242d9a683d2a3aeb9866a.json.gz",
+      "sha256": "bc7a3f6357be28e7b9cbff03daf5f9c79bb5f29a264a606a693279de482c3069"
+    },
+    {
+      "bytes": 276520,
+      "path": "raw/a9bc1be9e7f5470e82ddaae3f40df65e.json.gz",
+      "sha256": "88fda4566b5a56415854b355fb9a61832d7d5f5c7791b40e92522baee5bc7f98"
+    },
+    {
+      "bytes": 277257,
+      "path": "raw/aa01030996394f70acd2b61f1d5aa2b0.json.gz",
+      "sha256": "6ece9048a384f1a81fb51eb38a85bd9150bfb3271f68f9ee5122e94a3db2f58b"
+    },
+    {
+      "bytes": 71304,
+      "path": "raw/b498f3c979fc489e9d8a9262031df1b1.json.gz",
+      "sha256": "b7505f06c44941ef72d92d41e26d39b1218632d2c0fea6383e050dddc02d8724"
+    },
+    {
+      "bytes": 187295,
+      "path": "raw/b4abaed06bf54b32ae811e6612efd9f2.json.gz",
+      "sha256": "acfd01fa2288521cb1ee002eab567cbcfdfb6af56b66d6ca914a16634c168af0"
+    },
+    {
+      "bytes": 187304,
+      "path": "raw/e7435593019e4e94ba63afa5b5b6b73c.json.gz",
+      "sha256": "85fe71317424c68fcf6edbd456e0c06e0fad30607ec7ec3f9c5c900f8f4415ff"
+    }
+  ],
+  "originals_preserved": true,
+  "schema": 1,
+  "source": "C:\\Users\\jmns2\\Documents\\Codex\\2026-11-09\\trading-bot-model-observation-v1\\repositorio\\observation-data\\connected-validation",
+  "source_and_copy_hashes_verified": true,
+  "total_bytes": 2636467,
+  "writer_lock_excluded": true
+}

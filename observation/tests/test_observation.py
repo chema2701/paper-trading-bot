@@ -125,6 +125,16 @@ class JournalTests(unittest.TestCase):
         fixture.close()
         with self.assertRaises(ObservationError):
             Journal(other,EXPECTED_MODEL_SHA,EXPECTED_FROZEN_SHA,self.clock,authenticity='provider_market_data')
+    def test_wrong_data_kind_rejected_before_appending_any_bytes(self):
+        self.j.close()
+        other=Path(self.temp.name)/'fixture-preflight'
+        j=Journal(other,EXPECTED_MODEL_SHA,EXPECTED_FROZEN_SHA,self.clock,authenticity='software_test_fixture')
+        try:
+            p=forecast(self.clock);p['data_authenticity']='provider_market_data'
+            with self.assertRaises(ObservationError):j.register(p)
+            self.assertEqual(j.seq,0)
+            self.assertEqual((other/'journal.jsonl').read_bytes(),b'')
+        finally:j.close()
     def test_partial_or_changed_record_rejected_without_truncation(self):
         self.j.register(forecast(self.clock));self.j.close()
         p=self.root/'journal.jsonl'
@@ -214,6 +224,19 @@ class SourceTests(unittest.TestCase):
         self.source.client.missing.add(('AAPL',stamp(self.clock().replace(second=0)-timedelta(minutes=5))))
         self.activate();self.assertEqual(self.source.journal.summary()['registered'],1)
         self.assertFalse(any(p['symbol']=='AAPL' for p in self.source.journal.pending()))
+    def test_large_clock_error_does_not_kill_observation_worker(self):
+        for offset in [-3600,3600,-4.8,None]:
+            with self.subTest(offset=offset):
+                service=ObservationService(self.source,self.settings)
+                service.enabled=True
+                self.source.meta['clock_offset_seconds']=offset
+                def wait_and_stop(seconds):
+                    self.assertGreater(seconds,0)
+                    self.assertLessEqual(seconds,60)
+                    service.stopping.set()
+                with patch.object(service,'refresh_once',return_value=False),patch.object(service.wake,'wait',side_effect=wait_and_stop):
+                    service._loop()
+                self.assertIsNone(self.source.client)
     def test_clock_skew_blocks_registration(self):
         self.source._initialize();self.source.client.skew=30
         with self.assertRaises(ObservationError):self.activate()
@@ -248,6 +271,19 @@ class SourceTests(unittest.TestCase):
         self.clock.at=self.clock.at.replace(second=58)
         self.source._initialize();self.source.client.skew=4
         self.activate();self.assertEqual(self.source.journal.summary()['registered'],0)
+    def test_no_market_data_has_no_fabricated_observation_timestamp(self):
+        self.clock.at=instant('2026-11-09T13:31:03Z')
+        data=self.activate()
+        self.assertEqual(data['analysis'],{})
+        service=ObservationService(self.source,self.settings);service.data=data
+        state=service.state()
+        self.assertIsNone(state['observed_at']);self.assertTrue(state['stale'])
+        self.assertFalse(state['market']['is_open'])
+    def test_calendar_refreshes_when_observation_resumes_on_another_day(self):
+        self.source._initialize();old=self.source.calendar
+        self.clock.advance(days=1);self.activate()
+        self.assertIsNot(self.source.calendar,old)
+        self.assertEqual(self.source.calendar_day,self.clock().date())
     def test_cancelled_cycle_registers_nothing(self):
         with self.assertRaises(ObservationError):self.source.fetch(lambda:True)
         self.assertFalse(self.root.exists())

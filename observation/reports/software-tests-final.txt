@@ -1,0 +1,61 @@
+test_daily_indicator_score_matches_existing_rule_formula (test_observation.ClientAndRulesTests.test_daily_indicator_score_matches_existing_rule_formula) ... C:\Users\jmns2\Documents\Codex\2026-11-08\trading-bot-predictive-research-v1\.venv-research\Lib\site-packages\pandas\core\series.py:848: Pandas4Warning: Series.values returning an ndarray that drops timezone information for DatetimeTZDtype is deprecated. In a future version, this will return the underlying DatetimeArray instead. Use 'Series.dt.tz_convert(None).to_numpy()' to get a NumPy array of UTC values, or 'Series.array' to get the ExtensionArray.
+See https://pandas.pydata.org/docs/dev/whatsnew/v3.1.0.html#whatsnew-310-deprecations-values for more details.
+  warnings.warn(
+ok
+test_day_score_missing_sessions_is_not_zero_probability (test_observation.ClientAndRulesTests.test_day_score_missing_sessions_is_not_zero_probability) ... ok
+test_fixed_data_host_get_no_redirect_or_secret_error (test_observation.ClientAndRulesTests.test_fixed_data_host_get_no_redirect_or_secret_error) ... ok
+test_local_quota_and_feed_guard_stop_before_request (test_observation.ClientAndRulesTests.test_local_quota_and_feed_guard_stop_before_request) ... ok
+test_model_tampering_rejected (test_observation.ClientAndRulesTests.test_model_tampering_rejected) ... ok
+test_untrained_symbols_and_spy_do_not_get_probabilities (test_observation.ClientAndRulesTests.test_untrained_symbols_and_spy_do_not_get_probabilities) ... ok
+test_concurrent_registration_is_once (test_observation.JournalTests.test_concurrent_registration_is_once) ... ok
+test_duplicate_is_not_revised (test_observation.JournalTests.test_duplicate_is_not_revised) ... ok
+test_evaluated_outcome_immutable (test_observation.JournalTests.test_evaluated_outcome_immutable) ... ok
+test_invalid_probability_rejected_before_write (test_observation.JournalTests.test_invalid_probability_rejected_before_write) ... ok
+test_late_and_cancelled_predictions_not_committed (test_observation.JournalTests.test_late_and_cancelled_predictions_not_committed) ... ok
+test_old_portfolio_directory_is_never_written (test_observation.JournalTests.test_old_portfolio_directory_is_never_written) ... ok
+test_outcome_cannot_precede_target_or_unregistered_forecast (test_observation.JournalTests.test_outcome_cannot_precede_target_or_unregistered_forecast) ... ok
+test_partial_or_changed_record_rejected_without_truncation (test_observation.JournalTests.test_partial_or_changed_record_rejected_without_truncation) ... ok
+test_prediction_is_durable_before_outcome (test_observation.JournalTests.test_prediction_is_durable_before_outcome) ... ok
+test_restart_preserves_prediction_and_commit (test_observation.JournalTests.test_restart_preserves_prediction_and_commit) ... ok
+test_second_writer_blocked (test_observation.JournalTests.test_second_writer_blocked) ... ok
+test_software_journal_cannot_be_used_as_authentic_market_observation (test_observation.JournalTests.test_software_journal_cannot_be_used_as_authentic_market_observation) ... ok
+test_uncommitted_prediction_not_scored (test_observation.JournalTests.test_uncommitted_prediction_not_scored) ... ok
+test_wrong_data_kind_rejected_before_appending_any_bytes (test_observation.JournalTests.test_wrong_data_kind_rejected_before_appending_any_bytes) ... ok
+test_calendar_refreshes_when_observation_resumes_on_another_day (test_observation.SourceTests.test_calendar_refreshes_when_observation_resumes_on_another_day) ... C:\Users\jmns2\Documents\Codex\2026-11-08\trading-bot-predictive-research-v1\.venv-research\Lib\site-packages\pandas\core\series.py:848: Pandas4Warning: Series.values returning an ndarray that drops timezone information for DatetimeTZDtype is deprecated. In a future version, this will return the underlying DatetimeArray instead. Use 'Series.dt.tz_convert(None).to_numpy()' to get a NumPy array of UTC values, or 'Series.array' to get the ExtensionArray.
+See https://pandas.pydata.org/docs/dev/whatsnew/v3.1.0.html#whatsnew-310-deprecations-values for more details.
+  warnings.warn(
+ok
+test_cancelled_cycle_registers_nothing (test_observation.SourceTests.test_cancelled_cycle_registers_nothing) ... C:\Users\jmns2\Documents\Codex\2026-11-08\trading-bot-predictive-research-v1\.venv-research\Lib\site-packages\pandas\core\series.py:848: Pandas4Warning: Series.values returning an ndarray that drops timezone information for DatetimeTZDtype is deprecated. In a future version, this will return the underlying DatetimeArray instead. Use 'Series.dt.tz_convert(None).to_numpy()' to get a NumPy array of UTC values, or 'Series.array' to get the ExtensionArray.
+See https://pandas.pydata.org/docs/dev/whatsnew/v3.1.0.html#whatsnew-310-deprecations-values for more details.
+  warnings.warn(
+ok
+test_clock_margin_rejects_prediction_if_entry_is_already_near_provider_time (test_observation.SourceTests.test_clock_margin_rejects_prediction_if_entry_is_already_near_provider_time) ... ok
+test_clock_skew_blocks_registration (test_observation.SourceTests.test_clock_skew_blocks_registration) ... ok
+test_connected_cycle_records_probabilities_not_rule_score (test_observation.SourceTests.test_connected_cycle_records_probabilities_not_rule_score) ... ok
+test_feature_gap_and_exact_spy_join_do_not_invent_probabilities (test_observation.SourceTests.test_feature_gap_and_exact_spy_join_do_not_invent_probabilities) ... ok
+test_frozen_weights_and_configuration_remain_exact (test_observation.SourceTests.test_frozen_weights_and_configuration_remain_exact) ... ok
+test_inference_never_fits_or_calibrates (test_observation.SourceTests.test_inference_never_fits_or_calibrates) ... ok
+test_late_evidence_can_resolve_missing_without_rewriting_forecast (test_observation.SourceTests.test_late_evidence_can_resolve_missing_without_rewriting_forecast) ... ok
+test_missing_future_minute_is_missing_not_next_bar_fill (test_observation.SourceTests.test_missing_future_minute_is_missing_not_next_bar_fill) ... ok
+test_network_failure_preserves_probabilities_and_records_error (test_observation.SourceTests.test_network_failure_preserves_probabilities_and_records_error) ... ok
+test_no_market_data_has_no_fabricated_observation_timestamp (test_observation.SourceTests.test_no_market_data_has_no_fabricated_observation_timestamp) ... ok
+test_open_bar_is_excluded_and_not_available (test_observation.SourceTests.test_open_bar_is_excluded_and_not_available) ... ok
+test_provider_clock_prevents_an_open_bar_when_local_clock_is_ahead (test_observation.SourceTests.test_provider_clock_prevents_an_open_bar_when_local_clock_is_ahead) ... ok
+test_revision_does_not_rewrite_registered_forecast (test_observation.SourceTests.test_revision_does_not_rewrite_registered_forecast) ... ok
+test_served_state_has_unknown_portfolio_and_no_orders (test_observation.SourceTests.test_served_state_has_unknown_portfolio_and_no_orders) ... ok
+test_stale_and_pause_mark_prediction_unavailable (test_observation.SourceTests.test_stale_and_pause_mark_prediction_unavailable) ... ok
+test_startup_is_paused_no_network_no_credentials_no_files (test_observation.SourceTests.test_startup_is_paused_no_network_no_credentials_no_files) ... ok
+test_target_matures_only_after_future_closed_bars (test_observation.SourceTests.test_target_matures_only_after_future_closed_bars) ... ok
+test_authenticated_paused_start_has_no_market_request_or_journal (test_observation_http.ObservationHTTPTests.test_authenticated_paused_start_has_no_market_request_or_journal) ... ok
+test_csrf_origin_and_manual_activation_then_pause (test_observation_http.ObservationHTTPTests.test_csrf_origin_and_manual_activation_then_pause) ... ok
+test_existing_chart_correction_and_model_labels_served (test_observation_http.ObservationHTTPTests.test_existing_chart_correction_and_model_labels_served) ... ok
+test_logout_and_no_config_or_raw_download (test_observation_http.ObservationHTTPTests.test_logout_and_no_config_or_raw_download) ... ok
+test_no_order_route_or_browser_parameter_override (test_observation_http.ObservationHTTPTests.test_no_order_route_or_browser_parameter_override) ... ok
+test_prediction_not_outcome_and_future_evaluation_visible (test_observation_http.ObservationHTTPTests.test_prediction_not_outcome_and_future_evaluation_visible) ... ok
+test_private_https_origin_keeps_secure_cookie (test_observation_http.ObservationHTTPTests.test_private_https_origin_keeps_secure_cookie) ... ok
+test_screen_reads_share_cache_and_do_not_query_alpaca (test_observation_http.ObservationHTTPTests.test_screen_reads_share_cache_and_do_not_query_alpaca) ... ok
+
+----------------------------------------------------------------------
+Ran 47 tests in 17.665s
+
+OK

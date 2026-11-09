@@ -33,6 +33,7 @@ class ObservationSource:
         if list(settings.universe)!=self.frozen['config']['universe'] or settings.feed!='iex':
             raise ObservationError('observation_universe_or_feed_mismatch')
         self.calendar=Calendar(clock())
+        self.calendar_day=instant(clock()).date()
         self.client=self.predictor=self.journal=None
         self.cache={};self.daily={};self.daily_last_complete=None
         self.meta_lock=threading.RLock(); self.fetch_lock=threading.Lock(); self.closing=threading.Event()
@@ -279,8 +280,16 @@ class ObservationSource:
             histories[symbol]=[dict(date=b['date'],close=b['close']) for b in observations[-500:]]
         ranking.sort(key=lambda r:(-r['score'] if r['score_calculated'] else 1,r['symbol']))
         # This is the data's latest closed interval, never the time we merely reread a cache.
-        observed=max(recent_closes) if recent_closes else at-timedelta(days=1)
-        return dict(analysis=dict(observed_at=stamp(observed),ranking=ranking,market=market,strategy=self.settings.rules['version']),
+        daily_dates=[bars[-1]['date'] for bars in self.daily.values() if bars]
+        if recent_closes:
+            observed=max(recent_closes)
+        elif daily_dates:
+            observed=self.calendar.schedule.loc[max(daily_dates),'close'].to_pydatetime()
+        else:
+            observed=None
+        analysis=(dict(observed_at=stamp(observed),ranking=ranking,market=market,strategy=self.settings.rules['version'])
+                  if observed is not None else {})
+        return dict(analysis=analysis,
             histories=histories,finance=dict(verified=False,observed_at=None,positions=None,orders=None,fills=None,results=None,
                 reason='Observación del modelo: no se consulta cuenta, cartera, órdenes ni ejecuciones'),
             origin=self.origin if self.authenticity=='provider_market_data' else 'simulation',source='Alpaca/iex' if self.authenticity=='provider_market_data' else 'SOFTWARE TEST FIXTURE',note='Observación prospectiva. Probabilidades estimadas; política congelada: no operar.')
@@ -295,7 +304,10 @@ class ObservationSource:
             self._initialize();self.client.begin_cycle()
             with self.meta_lock:
                 self.meta.update(requests_this_cycle=0,last_registered=0)
-            at=instant(self.clock());boundary=at.replace(second=0,microsecond=0)
+            at=instant(self.clock())
+            if at.date()!=self.calendar_day:
+                self.calendar=Calendar(at);self.calendar_day=at.date()
+            boundary=at.replace(second=0,microsecond=0)
             recent_start=boundary-timedelta(minutes=90)
             rows,meta=self._get_pages(list(self.settings.universe),recent_start,boundary-timedelta(microseconds=1),'1Min','minute_observation',cancelled)
             if cancelled():

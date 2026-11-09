@@ -1,0 +1,39 @@
+﻿python.exe : test_large_clock_error_does_not_kill_observation_worker 
+(observation.tests.test_observation.SourceTests.test_large_clock_error_does_not_kill_observation_worker) ... C:\Users\j
+mns2\Documents\Codex\2026-11-08\trading-bot-predictive-research-v1\.venv-research\Lib\site-packages\pandas\core\series.
+py:848: Pandas4Warning: Series.values returning an ndarray that drops timezone information for DatetimeTZDtype is 
+deprecated. In a future version, this will return the underlying DatetimeArray instead. Use 
+'Series.dt.tz_convert(None).to_numpy()' to get a NumPy array of UTC values, or 'Series.array' to get the 
+ExtensionArray.
+En línea: 25 Carácter: 1
++ & $python -B -m unittest observation.tests.test_observation.SourceTes ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_large_cloc...ExtensionArray.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+See https://pandas.pydata.org/docs/dev/whatsnew/v3.1.0.html#whatsnew-310-deprecations-values for more details.
+  warnings.warn(
+
+  test_large_clock_error_does_not_kill_observation_worker 
+(observation.tests.test_observation.SourceTests.test_large_clock_error_does_not_kill_observation_worker) 
+(offset=-3600) ... ERROR
+
+======================================================================
+ERROR: test_large_clock_error_does_not_kill_observation_worker 
+(observation.tests.test_observation.SourceTests.test_large_clock_error_does_not_kill_observation_worker) (offset=-3600)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\jmns2\Documents\Codex\2026-11-09\trading-bot-model-observation-v1\repositorio\observation\tests\test_o
+bservation.py", line 238, in test_large_clock_error_does_not_kill_observation_worker
+    service._loop()
+    ~~~~~~~~~~~~~^^
+  File 
+"C:\Users\jmns2\Documents\Codex\2026-11-09\trading-bot-model-observation-v1\repositorio\observation\service.py", line 
+31, in _loop
+    next_time=at.replace(second=seconds,microsecond=0)
+ValueError: second must be in 0..59
+
+----------------------------------------------------------------------
+Ran 1 test in 0.327s
+
+FAILED (errors=1)

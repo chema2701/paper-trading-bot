@@ -12,6 +12,8 @@ class ObservationService(AnalysisService):
     def state(self):
         result=super().state()
         result['model_observation']=self.source.snapshot(result['refresh']['enabled'],result['error'] is not None)
+        if result['market'] is None:
+            result['market']=result['model_observation']['metadata']['market']
         result['risk'].update(policy='no_operar',executor_connected=False)
         return result
 
@@ -25,7 +27,9 @@ class ObservationService(AnalysisService):
                 at=self.clock()
                 # Leave two seconds for the minute to close; no forecasts per second.
                 offset=self.source.meta.get('clock_offset_seconds') or 0
-                seconds=2+int(max(0,-offset))+1
+                # Invalid provider clock offsets must not terminate the scheduler.
+                # Source.fetch still blocks predictions when abs(offset)>5.
+                seconds=3+int(min(5,max(0,-offset)))
                 next_time=at.replace(second=seconds,microsecond=0)
                 if next_time<=at:
                     next_time+=timedelta(minutes=1)
