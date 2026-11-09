@@ -24,6 +24,7 @@ async function api(path,method='GET',data=null){
   if(!response.ok)throw new Error(body.error||'No se pudo completar la solicitud.');
   return body;
 }
+
 function showLogin(message=''){
   csrf=null;state=null;history=null;historyKey='';connected=false;
   $('app').hidden=true;$('login').hidden=false;$('login-error').textContent=message;
@@ -127,7 +128,7 @@ function renderDetail(){
   if(key!==historyKey){historyKey=key;loadHistory(selected,key);}
 }
 async function loadHistory(symbol,key){
-  const request=++historyRequest;history=null;$('chart').hidden=true;$('chart-empty').hidden=false;$('chart-caption').textContent='Consultando la caché del panel…';
+  const request=++historyRequest;history=null;$('chart').setAttribute('hidden','');$('chart-empty').hidden=false;$('chart-caption').textContent='Consultando la caché del panel…';
   try{const result=await api('/api/history/'+encodeURIComponent(symbol));if(request!==historyRequest||key!==historyKey)return;history=result;drawChart();}
   catch{if(request!==historyRequest)return;$('chart-caption').textContent='Histórico no disponible. Revisa la conexión al panel.';}
 }
@@ -135,7 +136,7 @@ function svg(tag,attrs,text){const e=document.createElementNS('http://www.w3.org
 function drawChart(){
   if(!history)return;
   let rows=history.bars||[];if(period!=='all')rows=rows.slice(-Number(period));
-  $('chart-empty').hidden=rows.length>1;$('chart').hidden=rows.length<2;
+  $('chart-empty').hidden=rows.length>1;$('chart').toggleAttribute('hidden',rows.length<2);
   if(rows.length<2){$('chart-caption').textContent=history.reason||'Sin una serie histórica verificada';return;}
   const values=rows.map(r=>r.close),min=Math.min(...values),max=Math.max(...values),padding=Math.max((max-min)*.15,.5),low=min-padding,high=max+padding;
   const X=38,Y=15,W=493,H=205;
