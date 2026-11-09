@@ -1,0 +1,32 @@
+{
+  "branch": "research/minute-probability-v1",
+  "credential_leakage_found": false,
+  "data_permanent_path": "C:\\Users\\jmns2\\Documents\\Codex\\2026-11-08\\trading-bot-predictive-research-v1\\repositorio\\research\\data\\alpaca-iex-v1",
+  "evaluation_report_sha256": "6c40456a28f05eed9950c8e65317ad0ea6e4e3f4e198aec1dbfba65dae633229",
+  "executor_connected": false,
+  "files_checked_for_credential_leakage": 57,
+  "final_test_accesses": 1,
+  "final_test_independent_sessions": 24,
+  "financial_policy": "no_trade_frozen_on_validation",
+  "frozen_sha256": "b64de65d7a3f240f34402bad15f59953ddbbe1795c1c1d6d5d106f928c9fc3c4",
+  "model_bundle_sha256": "9a48f35926db02f190c5acb2df79ac661e00fca008e7ad5b961b238e6d1b8782",
+  "no_account_get": true,
+  "no_main_or_launcher": true,
+  "no_orders": true,
+  "original_preservation_verified": true,
+  "recovery_verified": true,
+  "repository": "C:\\Users\\jmns2\\Documents\\Codex\\2026-11-08\\trading-bot-predictive-research-v1\\repositorio",
+  "software_tests_passed": 282,
+  "source_hashes": {
+    "__init__.py": "43b290e745c806c02df0269c5ffd3c1149b11221fa6643499fda5d1a35f6a551",
+    "__main__.py": "9d6f00c6802369a45851f08128adbe570879967fde769f4244e35b252d289f70",
+    "common.py": "df4cbc3d18eda582de86ccb3b6cca0cdd301867cd5dbded5eaba8afdfe7c530f",
+    "data.py": "999ffccb44ce4ad805c28a9e25bd5d766ab6d281741020f94d34f2ab5a93fffc",
+    "experiment.py": "9f7b6904845c7f694bdcc40a8347618c82390b489f6d5145b1ebbceaa06a00f0",
+    "features.py": "3f35d71776a34ceb81071f976f42587682f07922f8df3830f6724ad6cc8c7a73",
+    "metrics.py": "2bd8f604b88c44013a188ce14566d9963e70b7a5d34cee92c1e2ade0aa3b5c62",
+    "model.py": "b823758b6d63b44ca34d1d9979dfd4faf5523cc00be22a81fd78da3fec1da2b4",
+    "replay.py": "25030d4e81991860a70d14a15881ca5b21cb2708eecc57f930f08a3e65c32591",
+    "splits.py": "e631568d877eedb705ae295288a8759c0fd775bbd3a16ff73b694ac7a02ff425"
+  }
+}

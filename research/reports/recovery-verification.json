@@ -1,0 +1,10 @@
+{
+  "absolute_probability_tolerance": 1e-14,
+  "autocrlf_true_during_clone": true,
+  "bundle_sha256": "9a48f35926db02f190c5acb2df79ac661e00fca008e7ad5b961b238e6d1b8782",
+  "frozen_sha256": "b64de65d7a3f240f34402bad15f59953ddbbe1795c1c1d6d5d106f928c9fc3c4",
+  "no_financial_parameter_changes": true,
+  "no_retraining": true,
+  "predictions_reproduced": 26,
+  "recovered_commit": "44ade5b1d263cbfd9fbb780170d355f6e92483f1"
+}
