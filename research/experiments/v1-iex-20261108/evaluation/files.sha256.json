@@ -1,0 +1,15 @@
+{
+  "logistic/equity.csv.gz": "4cb14a4ae25f85c09905074df30a7f20b51bfbd6d697aa5f2407da438fa0d944",
+  "logistic/events.csv.gz": "c376151182af562abc918de1fc151964ba8ecf65c3fecfcfc8ebbe24a6db5985",
+  "logistic/predictions.csv.gz": "0898af4899b19a27559d98d0cd92feef99c18ba8494919d6feb4176d842a9a52",
+  "logistic/trades.csv": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+  "mlp/equity.csv.gz": "4cb14a4ae25f85c09905074df30a7f20b51bfbd6d697aa5f2407da438fa0d944",
+  "mlp/events.csv.gz": "c376151182af562abc918de1fc151964ba8ecf65c3fecfcfc8ebbe24a6db5985",
+  "mlp/predictions.csv.gz": "6be23997a942892ffc0564ed9f7cedd5e4fb6f675d1b2322f43e96319da0cea5",
+  "mlp/trades.csv": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+  "prior/equity.csv.gz": "4cb14a4ae25f85c09905074df30a7f20b51bfbd6d697aa5f2407da438fa0d944",
+  "prior/events.csv.gz": "c376151182af562abc918de1fc151964ba8ecf65c3fecfcfc8ebbe24a6db5985",
+  "prior/predictions.csv.gz": "d3f1c50eee09fd9feab5df621f04a70091d02daf757679c7dc56997d8a2a4bf9",
+  "prior/trades.csv": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+  "report.json": "6c40456a28f05eed9950c8e65317ad0ea6e4e3f4e198aec1dbfba65dae633229"
+}

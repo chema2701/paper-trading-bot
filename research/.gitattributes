@@ -1,0 +1,2 @@
+# Preserve exact release bytes for audited source/model/metadata hashes.
+* -text

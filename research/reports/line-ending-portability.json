@@ -1,0 +1,11 @@
+{
+  "final_test_already_opened": true,
+  "financial_logic_changed": false,
+  "frozen_metadata_not_modified": true,
+  "frozen_sha256_unchanged": "b64de65d7a3f240f34402bad15f59953ddbbe1795c1c1d6d5d106f928c9fc3c4",
+  "model_bundle_sha256_unchanged": "9a48f35926db02f190c5acb2df79ac661e00fca008e7ad5b961b238e6d1b8782",
+  "note": "An attempted pretest normalization stopped at its test-access guard before modifying any file.",
+  "parameters_changed": false,
+  "solution": "Git attributes preserve exact research file bytes. Verify artifact reload from a fresh checkout before delivery.",
+  "transforms_changed": false
+}

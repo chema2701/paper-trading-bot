@@ -1,0 +1,27 @@
+{
+  "logistic": {
+    "net_positive": {
+      "iterations": [
+        13
+      ],
+      "parameters": 16
+    },
+    "up_5m": {
+      "iterations": [
+        11
+      ],
+      "parameters": 16
+    }
+  },
+  "mlp": {
+    "net_positive": {
+      "iterations": 25,
+      "parameters": 401
+    },
+    "up_5m": {
+      "iterations": 25,
+      "parameters": 401
+    }
+  },
+  "prior": {}
+}

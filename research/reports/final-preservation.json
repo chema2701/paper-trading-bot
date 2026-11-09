@@ -1,0 +1,14 @@
+{
+  "all_original_tracked_files_unchanged": true,
+  "app_js_sha256": "ffcc103df181bc6f1ba5a80a5986dbd8949e239f7a4ff3151e9561eeff7daba3",
+  "copied_operational_files_unchanged": true,
+  "frozen_sha256": "b64de65d7a3f240f34402bad15f59953ddbbe1795c1c1d6d5d106f928c9fc3c4",
+  "no_account_get": true,
+  "no_main_or_launcher": true,
+  "no_operational_environment_install": true,
+  "no_orders": true,
+  "no_tasks_modified": true,
+  "original_head_unchanged": true,
+  "original_local_patch_unchanged": true,
+  "test_accesses": 1
+}
