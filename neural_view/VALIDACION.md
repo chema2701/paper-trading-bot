@@ -100,5 +100,6 @@ una configuración independiente autorizada, preservando la ruta de evaluación 
 - `neural_view/tests/test_neural.py`, `test_ui.js`: pruebas nuevas.
 - `neural_view/verify.py`: comprobación offline reproducible de registros prospectivos.
 - `neural_view/VALIDACION.md` y `reports/`: evidencia y límites de esta entrega.
+- `neural_view/.gitattributes`: formato propio y preservación exacta de la evidencia nueva.
 
 No se modificó ningún archivo preexistente del commit 2a34012.
