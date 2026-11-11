@@ -1,0 +1,85 @@
+python.exe : C:\Users\jmns2\Documents\Codex\2026-11-08\trading-bot-predictive-research-v1\.venv-research\Lib\site-packa
+ges\pandas\core\series.py:848: Pandas4Warning: Series.values returning an ndarray that drops timezone information for 
+DatetimeTZDtype is deprecated. In a future version, this will return the underlying DatetimeArray instead. Use 
+'Series.dt.tz_convert(None).to_numpy()' to get a NumPy array of UTC values, or 'Series.array' to get the 
+ExtensionArray.
+En línea: 2 Carácter: 1
++ & 'C:\Users\jmns2\Documents\Codex\2026-11-08\trading-bot-predictive-r ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (C:\Users\jmns2\...ExtensionArray.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+See https://pandas.pydata.org/docs/dev/whatsnew/v3.1.0.html#whatsnew-310-deprecations-values for more details.
+  warnings.warn(
+test_archives_must_be_explicitly_in_manifest (test_neural.CaptureTests.test_archives_must_be_explicitly_in_manifest) 
+... ok
+test_corrupt_archive_rejected_without_changing_original 
+(test_neural.CaptureTests.test_corrupt_archive_rejected_without_changing_original) ... ok
+test_software_capture_cannot_be_presented_as_authentic 
+(test_neural.CaptureTests.test_software_capture_cannot_be_presented_as_authentic) ... ok
+test_traversal_drives_and_outside_paths_rejected 
+(test_neural.CaptureTests.test_traversal_drives_and_outside_paths_rejected) ... ok
+test_authenticated_only_state_and_local_resources_csp 
+(test_neural.HTTPTests.test_authenticated_only_state_and_local_resources_csp) ... ok
+test_cookie_is_isolated_from_the_active_dashboard_even_on_same_host 
+(test_neural.HTTPTests.test_cookie_is_isolated_from_the_active_dashboard_even_on_same_host) ... ok
+test_entrypoint_refuses_active_port_before_reading_authentication 
+(test_neural.HTTPTests.test_entrypoint_refuses_active_port_before_reading_authentication) ... Consulta no disponible: 
+comprueba captura, artefactos, entorno, autenticaci�n y puerto independiente. No se muestran rutas privadas.
+ok
+test_https_secure_cookie_exact_origin_no_proxy_changes 
+(test_neural.HTTPTests.test_https_secure_cookie_exact_origin_no_proxy_changes) ... ok
+test_origin_csrf_host_logout_and_session_expiry 
+(test_neural.HTTPTests.test_origin_csrf_host_logout_and_session_expiry) ... ok
+test_repeated_authenticated_reads_never_call_market_or_inference 
+(test_neural.HTTPTests.test_repeated_authenticated_reads_never_call_market_or_inference) ... ok
+test_start_pause_blocked_and_private_files_and_orders_not_served 
+(test_neural.HTTPTests.test_start_pause_blocked_and_private_files_and_orders_not_served) ... ok
+test_artifact_tamper_rejected_before_deserialization 
+(test_neural.ModelTests.test_artifact_tamper_rejected_before_deserialization) ... ok
+test_every_recorded_fixture_vector_matches_existing_inference 
+(test_neural.ModelTests.test_every_recorded_fixture_vector_matches_existing_inference) ... ok
+test_nonfinite_missing_wrong_shape_rejected_never_imputed 
+(test_neural.ModelTests.test_nonfinite_missing_wrong_shape_rejected_never_imputed) ... ok
+test_real_independent_models_scaler_and_calibrators 
+(test_neural.ModelTests.test_real_independent_models_scaler_and_calibrators) ... ok
+test_registered_protocol_and_all_frozen_hashes_unchanged 
+(test_neural.ModelTests.test_registered_protocol_and_all_frozen_hashes_unchanged) ... C:\Users\jmns2\Documents\Codex\20
+26-11-08\trading-bot-predictive-research-v1\.venv-research\Lib\site-packages\pandas\core\series.py:848: 
+Pandas4Warning: Series.values returning an ndarray that drops timezone information for DatetimeTZDtype is deprecated. 
+In a future version, this will return the underlying DatetimeArray instead. Use 
+'Series.dt.tz_convert(None).to_numpy()' to get a NumPy array of UTC values, or 'Series.array' to get the 
+ExtensionArray.
+See https://pandas.pydata.org/docs/dev/whatsnew/v3.1.0.html#whatsnew-310-deprecations-values for more details.
+  warnings.warn(
+ok
+C:\Users\jmns2\Documents\Codex\2026-11-08\trading-bot-predictive-research-v1\.venv-research\Lib\site-packages\pandas\co
+re\series.py:848: Pandas4Warning: Series.values returning an ndarray that drops timezone information for 
+DatetimeTZDtype is deprecated. In a future version, this will return the underlying DatetimeArray instead. Use 
+'Series.dt.tz_convert(None).to_numpy()' to get a NumPy array of UTC values, or 'Series.array' to get the 
+ExtensionArray.
+See https://pandas.pydata.org/docs/dev/whatsnew/v3.1.0.html#whatsnew-310-deprecations-values for more details.
+  warnings.warn(
+test_alternatives_include_evaluated_evidence_without_changing_latest 
+(test_neural.StateTests.test_alternatives_include_evaluated_evidence_without_changing_latest) ... ok
+test_initialization_never_creates_market_client_or_writer_or_fits 
+(test_neural.StateTests.test_initialization_never_creates_market_client_or_writer_or_fits) ... ok
+test_missing_is_separate_from_pending_and_has_no_fabricated_label 
+(test_neural.StateTests.test_missing_is_separate_from_pending_and_has_no_fabricated_label) ... ok
+test_no_capture_unknown_values_but_real_architecture 
+(test_neural.StateTests.test_no_capture_unknown_values_but_real_architecture) ... ok
+test_reads_never_infer_fetch_open_writer_or_train 
+(test_neural.StateTests.test_reads_never_infer_fetch_open_writer_or_train) ... ok
+test_recorded_probability_mismatch_fails_closed 
+(test_neural.StateTests.test_recorded_probability_mismatch_fails_closed) ... ok
+test_registered_evidence_only_and_invalid_never_shows_probability 
+(test_neural.StateTests.test_registered_evidence_only_and_invalid_never_shows_probability) ... ok
+test_states_do_not_auto_evaluate_with_wall_clock 
+(test_neural.StateTests.test_states_do_not_auto_evaluate_with_wall_clock) ... ok
+test_verified_capture_with_no_observation_source_remains_explicitly_unknown 
+(test_neural.StateTests.test_verified_capture_with_no_observation_source_remains_explicitly_unknown) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 16.413s
+
+OK

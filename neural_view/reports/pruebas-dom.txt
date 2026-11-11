@@ -1,0 +1,14 @@
+ok full dashboard renders independent capture tab
+ok actual stages stay distinct, no shared hidden network
+ok target change switches output, calibration and weights
+ok neuron inspection uses trace and incoming weights without requests
+ok original and scaled inputs differ with units and date
+ok real registered result can be selected independently of probability
+ok SPY reference and absent values never become zero
+ok pending, missing and invalid never manufacture outcomes
+ok rule score remains independent and capture is expired
+ok tab, asset, target, stage and neuron navigation never requests market
+ok mobile uses one stage and reduced motion is honored
+ok logout clears cached prediction and neuron details
+ok all resources and scripts are local with no random animation
+{"software_only":true,"tests":13,"passed":13,"local_cache_reads":1,"market_requests":0,"visual_approval":false}

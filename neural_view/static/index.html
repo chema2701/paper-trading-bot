@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light"><title>Paper · Observatorio</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/neural.css">
+  <script src="/app.js" defer></script><script src="/neural.js" defer></script>
+</head>
+<body>
+  <section id="login" class="login-screen">
+    <div class="login-brand"><span class="brand-mark">↗</span><span>PAPER<span class="brand-sub">OBSERVATORIO</span></span></div>
+    <form id="login-form" class="login-card">
+      <span class="eyebrow">TU PANEL PRIVADO</span><h1>Una mirada clara<br>al mercado.</h1>
+      <p>Accede al análisis multiactivo de Alpaca Paper. Este panel es exclusivamente de consulta.</p>
+      <label for="password">Contraseña del panel</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256" placeholder="Tu contraseña local">
+      <p id="login-error" class="form-error" role="alert"></p>
+      <button class="button primary" type="submit">Abrir observatorio <span aria-hidden="true">→</span></button>
+      <div class="login-foot">Sesión privada · Sin funciones de compra o venta</div>
+    </form>
+    <p class="login-note">Las credenciales de Alpaca permanecen en Python.<br>El navegador nunca las recibe.</p>
+  </section>
+
+  <div id="app" class="shell" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="Paper Observatorio"><span class="brand-mark">↗</span><span>PAPER<span class="brand-sub">OBSERVATORIO</span></span></a>
+      <div class="workspace-label">ESPACIO DE TRABAJO</div>
+      <nav aria-label="Navegación principal">
+        <button class="nav-link" data-view="markets"><span aria-hidden="true">▥</span> Mercado</button>
+        <button class="nav-link active" data-view="neural" aria-current="page"><span aria-hidden="true">⠿</span> Red neuronal</button>
+        <button id="model-nav" class="nav-link" data-view="model" hidden><span aria-hidden="true">◉</span> Modelo</button>
+        <button class="nav-link" data-view="portfolio"><span aria-hidden="true">◫</span> Cartera</button>
+        <button class="nav-link" data-view="activity"><span aria-hidden="true">≋</span> Actividad</button>
+      </nav>
+      <div class="sidebar-foot"><span class="status-dot"></span> NO OPERAR<p>Captura verificada<br>Solo consulta local</p><span class="version">EXPLORADOR MLP · V1</span></div>
+    </aside>
+
+    <main>
+      <header class="topbar"><div class="breadcrumb">Alpaca Paper <span>/</span> Centro de análisis</div><div class="topbar-right"><span class="readonly">◈ SOLO CONSULTA</span><button id="logout" class="text-button">Salir ↗</button></div></header>
+      <div class="content">
+        <div class="page-heading"><div><div class="eyebrow">45 ACCIONES Y ETF · EE. UU.</div><h1 id="page-title">Panorama del mercado</h1><p id="page-description">Compara señales. Entiende cada decisión.</p></div><div class="api-connection"><span id="api-dot" class="status-dot"></span><span id="api-status">Conectando al panel…</span></div></div>
+        <div id="source-banner" class="notice" role="status"><span aria-hidden="true">◷</span><div><strong id="source-title">Datos no disponibles</strong><p id="source-description">Esperando la primera observación.</p></div></div>
+        <div id="network-banner" class="notice danger" role="alert" hidden><span aria-hidden="true">!</span><div><strong>Se perdió la conexión con el panel</strong><p>Los datos visibles son la última observación recibida. No se consideran actuales.</p></div></div>
+        <section class="control-bar" aria-label="Control de actualización"><div><span id="refresh-badge" class="pill neutral">PAUSADO</span><span id="refresh-text">Actualización del análisis detenida</span><small id="refresh-hint">No modifica órdenes ni posiciones.</small></div><div class="control-buttons"><button id="start" class="button primary"><span aria-hidden="true">▶</span> Iniciar actualización</button><button id="pause" class="button secondary" disabled><span aria-hidden="true">Ⅱ</span> Pausar</button></div></section>
+        <p id="action-message" class="action-message" role="status"></p>
+
+        <section id="view-neural" class="view" aria-labelledby="nn-title">
+          <section class="card nn-intro">
+            <div class="nn-intro-heading"><div><span class="eyebrow">EXPLORADOR DEL ARTEFACTO CONGELADO</span><h2 id="nn-title">Dos objetivos. Dos redes.</h2><p>Explora qué entra al modelo y cómo llega a su estimación.</p></div><span class="pill neutral">POLÍTICA: NO OPERAR</span></div>
+            <p id="nn-capture" class="nn-capture" role="status">Verificando artefacto local…</p>
+            <div class="nn-selectors"><label for="nn-asset">Activo<select id="nn-asset"></select></label><label for="nn-target">Objetivo<select id="nn-target"><option value="up_5m">Subida a cinco minutos</option><option value="net_positive">Resultado neto positivo con costos</option></select></label></div>
+            <p id="nn-target-description" class="section-note"></p>
+            <div class="nn-selectors nn-forecast-selector"><label for="nn-forecast">Pronóstico registrado<select id="nn-forecast"></select></label><p class="section-note">Último pronóstico de cada estado disponible en la captura. Esta selección sirve para explorar; las métricas del modelo usan todos los registros verificados.</p></div>
+          </section>
+          <div class="nn-summary-grid">
+            <section class="card nn-prediction" aria-labelledby="nn-probability-label"><span class="eyebrow" id="nn-probability-label">PROBABILIDAD CALIBRADA</span><div class="nn-prob-row"><strong id="nn-probability">—</strong><span id="nn-state" class="pill neutral">AUSENTE</span></div><p id="nn-reason"></p><p id="nn-expiry" class="nn-expiry"></p><dl id="nn-metadata" class="nn-metadata"></dl></section>
+            <section class="card nn-result"><span class="eyebrow">EVIDENCIA POSTERIOR REGISTRADA</span><h3 id="nn-result-title">Sin resultado observado</h3><p id="nn-outcome"></p><div class="nn-rule"><span>Puntuación de reglas diarias</span><strong id="nn-rule-score">No disponible</strong><small id="nn-rule-note">Es otra medida; no es una probabilidad.</small></div></section>
+          </div>
+          <section class="card nn-architecture" aria-labelledby="nn-architecture-title">
+            <div class="nn-intro-heading"><div><span class="eyebrow">RECORRIDO DE UN CLASIFICADOR</span><h2 id="nn-architecture-title">De las variables a la probabilidad</h2></div><span id="nn-shape" class="source-label"></span></div>
+            <p class="section-note">Cada objetivo tiene pesos y calibrador propios. Solo el escalador se comparte. Selecciona una variable, etapa o neurona.</p>
+            <p class="nn-schematic">Distribución visual esquemática. Dimensiones y parámetros del artefacto real; activaciones calculadas solo con un vector registrado verificado. Valores mostrados redondeados; verificación con precisión completa. Sin animaciones de cálculo.</p>
+            <label class="nn-mobile-stage" for="nn-stage">Etapa que quieres explorar<select id="nn-stage"></select></label>
+            <div id="nn-network" class="nn-network" aria-label="Etapas del clasificador seleccionado"></div>
+            <div id="nn-inspect" class="nn-inspect" aria-live="polite"></div>
+            <p class="nn-caution">Los pesos describen conexiones matemáticas. No son importancia causal ni explican por sí solos una decisión. Una probabilidad estimada no demuestra rentabilidad.</p>
+          </section>
+          <details class="card nn-inputs"><summary>Entradas reales · 15 variables del contrato <span>Originales y escaladas</span></summary><p id="nn-input-date" class="section-note"></p><p class="section-note">«Original» es el valor de la variable del contrato, que puede ser un logaritmo o una razón; no es un precio bruto. Escalado: z = (original − media de entrenamiento) / escala. z no tiene unidades. SPY es la referencia.</p><div class="nn-feature-head" aria-hidden="true"><span>Variable / unidad original</span><span>Original</span><span>Escalado z</span></div><div id="nn-features"></div></details>
+          <details class="card nn-method"><summary>Versión, verificación y límites</summary><p id="nn-version"></p><p id="nn-costs"></p><p>Subida: close[t+5] &gt; close[t], con empate en clase 0. Neto positivo: retorno proxy entre open[t+2] y open[t+6], después de costos. La tenencia proxy dura cuatro minutos dentro del horizonte de cinco. No son ejecuciones ni ganancias de la cuenta.</p><p>Solo se leen capturas inmutables verificadas. Cambiar pestaña, activo, objetivo o neurona utiliza la misma caché y no consulta Alpaca. Para actualizar, cierra esta consulta y ábrela con otra captura publicada y verificada. El proceso que recoge las diez sesiones permanece independiente.</p><p>No hay reentrenamiento, recalibración, test histórico, conexión al ejecutor ni nuevas etiquetas. Los hashes comprueban integridad local; no son una firma ni un sello de tiempo externo.</p></details>
+        </section>
+        <section id="view-markets" class="view" hidden>
+          <div class="stats-grid">
+            <article class="stat"><span class="stat-label">UNIVERSO</span><div><strong id="stat-universe">—</strong><span class="stat-icon">◈</span></div><p id="stat-analyzed">Sin observación disponible</p></article>
+            <article class="stat"><span class="stat-label">CANDIDATOS</span><div><strong id="stat-candidates">—</strong><span class="stat-icon teal">↗</span></div><p>Señales de reglas, no órdenes</p></article>
+            <article class="stat"><span class="stat-label">ESTADO DEL MERCADO</span><div><strong id="stat-market" class="word-stat">—</strong><span class="stat-icon">◷</span></div><p id="stat-market-note">Sin reloj verificado</p></article>
+            <article class="stat risk-stat"><span class="stat-label">OPERATIVA</span><div><strong class="word-stat">Apagada</strong><span class="stat-icon amber">⊘</span></div><p id="stat-risk">7 límites pendientes</p></article>
+          </div>
+          <div class="market-grid">
+            <section class="card asset-card" aria-labelledby="universe-title">
+              <div class="card-heading"><div><span class="eyebrow">EXPLORA EL UNIVERSO</span><h2 id="universe-title">Clasificación de activos <span id="rows-total" class="count-chip">45</span></h2></div><span id="source-label" class="source-label">—</span></div>
+              <div class="table-tools"><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Buscar símbolo o sector…" aria-label="Buscar activo"></label><label class="filter-label"><span class="sr-only">Filtrar decisión</span><select id="decision-filter"><option value="all">Todas las decisiones</option><option value="candidato">Candidatos</option><option value="esperar">En espera</option><option value="descartar">Descartados</option></select></label></div>
+              <div class="table-wrap"><table class="asset-table"><thead><tr><th>Activo</th><th><button id="sort-score" class="sort-button">Puntuación ↓</button></th><th>Decisión</th><th class="reason-col">Motivo principal</th></tr></thead><tbody id="asset-rows"></tbody></table><p id="no-results" class="empty-filter" hidden>No hay activos que coincidan con esta búsqueda.</p></div>
+              <div class="table-footer"><span id="rows-shown">—</span><span>Selecciona un activo para ver el detalle ↗</span></div>
+            </section>
+            <aside id="asset-detail" class="detail-stack" aria-label="Detalle del activo seleccionado">
+              <section class="card chart-card"><div class="asset-identity"><div id="selected-icon" class="ticker-icon large">SP</div><div><h2 id="selected-symbol">SPY</h2><p id="selected-name">S&P 500 · ETF</p></div><span id="selected-decision" class="decision waiting">Sin datos</span></div>
+                <div class="price-row"><div><span id="price-label">Ask en la observación</span><strong id="selected-price">—</strong></div><span id="selected-source" class="source-label">—</span></div>
+                <div class="chart-controls"><h3>Histórico de cierres</h3><div class="segmented" aria-label="Periodo del gráfico"><button data-period="63">3M</button><button data-period="252" class="active">1A</button><button data-period="all">Todo</button></div></div>
+                <div class="chart-container"><svg id="chart" viewBox="0 0 600 260" role="img" aria-label="Histórico del activo seleccionado" hidden></svg><div id="chart-empty" class="chart-empty"><span aria-hidden="true">⌁</span><strong>Histórico no disponible</strong><p>La captura inicial no contiene las barras de precios. No dibujamos una serie estimada.</p></div></div>
+                <p id="chart-caption" class="chart-caption">Sin serie verificada</p>
+              </section>
+              <section class="card signal-card"><div class="card-heading tight"><h3>Por qué esta decisión</h3><strong id="selected-score">—</strong></div><p class="score-caption">Puntuación de reglas · no es probabilidad de ganancia</p><ul id="selected-reasons" class="reasons"></ul><div class="signal-metrics"><div><span>Momentum · 20 sesiones</span><strong id="metric-momentum">—</strong></div><div><span>Volatilidad anualizada</span><strong id="metric-volatility">—</strong></div><div><span>Spread de la observación</span><strong id="metric-spread">—</strong></div></div></section>
+              <section id="model-detail" class="card model-detail" hidden>
+                <div class="card-heading tight"><h3>Probabilidades estimadas · 5 min</h3><span class="pill neutral">NO OPERAR</span></div>
+                <div class="model-probabilities"><div><span>Subida del cierre a cinco minutos</span><strong id="selected-p-up">—</strong></div><div><span>Resultado neto positivo con costos del experimento</span><strong id="selected-p-net">—</strong></div></div>
+                <p id="selected-model-status" class="section-note">Observación pausada.</p><p id="selected-model-time" class="chart-caption"></p>
+                <p class="model-disclaimer">Estimaciones del modelo congelado. La puntuación de reglas es otra medida. No se envían órdenes.</p>
+              </section>
+              <section class="risk-note"><span aria-hidden="true">⊘</span><div><strong>Compras bloqueadas</strong><p>Los límites financieros siguen pendientes. SPY mantiene su protección pendiente. El panel no cambia estos controles.</p></div></section>
+            </aside>
+          </div>
+        </section>
+
+        <section id="view-model" class="view" hidden>
+          <section class="card observation-overview">
+            <div class="card-heading"><div><span class="eyebrow">OBSERVACIÓN PROSPECTIVA · SEPARADA DEL TEST HISTÓRICO</span><h2>Modelo congelado</h2></div><span class="pill neutral">POLÍTICA: NO OPERAR</span></div>
+            <p id="model-identity" class="section-note">Modelo pendiente de carga.</p><p id="model-connection" class="section-note">La activación siempre es manual.</p>
+            <div class="observation-counts"><div><span>Registradas</span><strong id="model-registered">—</strong></div><div><span>Pendientes</span><strong id="model-pending">—</strong></div><div><span>Evaluadas</span><strong id="model-evaluated">—</strong></div><div><span>Ausentes</span><strong id="model-missing">—</strong></div></div>
+            <p id="model-costs" class="model-disclaimer"></p><p id="model-score-summary" class="model-disclaimer">Sin resultados observados suficientes para evaluar probabilidades.</p>
+          </section>
+          <section class="card observation-card"><div class="card-heading"><div><span class="eyebrow">ÚLTIMO PRONÓSTICO POR ACTIVO</span><h2>Probabilidades, disponibilidad y caducidad</h2></div></div>
+            <p class="section-note">P(subida 5m) y P(neto positivo) son eventos distintos. «—» significa que no existe una predicción válida; no significa 0%.</p>
+            <section id="protocol-card" class="card" hidden>
+              <div class="card-heading"><h3>Ventana prospectiva de diez sesiones</h3><span class="pill neutral">NO OPERAR</span></div>
+              <p id="protocol-progress" class="section-note"></p><p id="protocol-status" class="model-disclaimer"></p>
+              <div class="table-wrap"><table class="observation-table"><thead><tr><th>Sesión</th><th>Estado</th><th>Registradas</th><th>Evaluadas</th><th>Pendientes</th><th>Ausentes</th><th>Inválidas</th><th>Tardías</th><th>Cobertura</th></tr></thead><tbody id="protocol-sessions"></tbody></table></div>
+              <p class="model-disclaimer">Objetivo principal: P(neto positivo). La calidad insuficiente no elimina datos del acumulado. Diez sesiones no garantizan evidencia suficiente ni rentabilidad.</p>
+            </section>
+            <div class="table-wrap"><table class="observation-table"><thead><tr><th>Activo</th><th>P(subida 5m)</th><th>P(neto positivo)</th><th>Estado / emisión</th><th>Caduca</th><th>Resultado</th></tr></thead><tbody id="model-rows"></tbody></table></div>
+          </section>
+          <section class="card observation-card"><div class="card-heading"><div><span class="eyebrow">EVIDENCIA POSTERIOR A LA PREDICCIÓN</span><h2>Resultados observados recientes</h2></div></div>
+            <p class="section-note">Etiquetas calculadas con barras cerradas recibidas después. El retorno neto es un proxy con costos supuestos, no una ganancia realizada.</p>
+            <div class="table-wrap"><table class="observation-table"><thead><tr><th>Activo</th><th>Señal</th><th>Evaluación</th><th>Subida 5m</th><th>Neto observado</th><th>Estado</th></tr></thead><tbody id="model-outcomes"></tbody></table></div>
+          </section>
+          <section class="risk-note"><span aria-hidden="true">⊘</span><div><strong>Cero operaciones no demuestra rentabilidad</strong><p>El modelo conserva los umbrales originales y la política de no operar. No existe conexión al ejecutor. Esta observación no reentrena ni calibra el modelo.</p></div></section>
+        </section>
+        <section id="view-portfolio" class="view" hidden>
+          <div id="finance-unavailable" class="card empty-large"><span class="empty-symbol">◫</span><h2>Cartera pendiente de verificación</h2><p id="finance-reason">La captura no contiene posiciones, órdenes o ejecuciones verificadas. Ausencia de datos no significa saldo o posiciones cero.</p><span class="pill neutral">NO SE INFIEREN SALDOS</span></div>
+          <div id="finance-verified" hidden><p id="finance-time" class="section-note"></p><div id="result-cards" class="stats-grid"></div><section class="card finance-card"><h2>Posiciones verificadas</h2><div class="table-wrap"><table><thead><tr><th>Activo</th><th>Cantidad</th><th>Precio medio</th><th>Valor de mercado</th><th>Resultado no realizado</th></tr></thead><tbody id="positions-rows"></tbody></table></div></section><section class="card finance-card"><h2>Órdenes verificadas <small>Consulta, sin acciones de modificación</small></h2><div class="table-wrap"><table><thead><tr><th>Activo</th><th>Lado</th><th>Tipo</th><th>Estado</th><th>Cantidad</th><th>Ejecutada</th></tr></thead><tbody id="orders-rows"></tbody></table></div></section><section class="card finance-card"><h2>Ejecuciones verificadas</h2><div class="table-wrap"><table><thead><tr><th>Activo</th><th>Lado</th><th>Cantidad</th><th>Precio</th><th>Fecha</th></tr></thead><tbody id="fills-rows"></tbody></table></div></section></div>
+        </section>
+        <section id="view-activity" class="view" hidden><section class="card activity-card"><div class="card-heading"><div><span class="eyebrow">TRAZABILIDAD DEL PANEL</span><h2>Actividad y conexión</h2></div><span class="pill neutral">SOLO CONSULTA</span></div><div id="events" class="events"></div></section><section class="risk-note"><span>◷</span><div><strong>Pausar la actualización no detiene órdenes pendientes</strong><p>Este panel solo deja de consultar. Las posiciones y protecciones permanecen en Alpaca. Ningún control liquida, cancela o modifica órdenes.</p></div></section></section>
+        <footer class="page-footer"><span id="last-update">Última observación: no disponible</span><span>Alpaca Paper · Consulta privada</span></footer>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

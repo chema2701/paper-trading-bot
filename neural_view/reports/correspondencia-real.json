@@ -1,0 +1,48 @@
+{
+  "verified_at": "2026-11-11T19:53:28.050567+00:00",
+  "capture_cut": "2026-11-09T17:58:06.892276+00:00",
+  "journal_sha256": "daef1ed5cef27b0961c0d90852fec80ecf5b9c5e5a41d4d231e45aaf185ee0fe",
+  "journal_head": "949ec41ff36515b8246cf3d1f6d4be0c030f43716e7987229bdf1331e324ded7",
+  "model_sha256": "9a48f35926db02f190c5acb2df79ac661e00fca008e7ad5b961b238e6d1b8782",
+  "counts": {
+    "registered": 290,
+    "evaluated": 202,
+    "pending": 67,
+    "missing": 21,
+    "invalid": 0,
+    "total_prediction_events": 290
+  },
+  "prospective_vectors_verified": 290,
+  "target_comparisons": 580,
+  "max_absolute_error": {
+    "up_5m": 1.1102230246251565e-16,
+    "net_positive": 1.1102230246251565e-16
+  },
+  "tolerance": 1e-12,
+  "architecture": {
+    "up_5m": [
+      15,
+      16,
+      8,
+      1
+    ],
+    "net_positive": [
+      15,
+      16,
+      8,
+      1
+    ]
+  },
+  "independent_classifiers": true,
+  "independent_calibrators": true,
+  "shared_scaler": true,
+  "raw_output_checked_against_sklearn": true,
+  "calibrated_output_checked_against_existing_inference": true,
+  "outcome_evidence_audited": true,
+  "source_files_unchanged": true,
+  "market_requests": 0,
+  "historical_test_read": false,
+  "trained": false,
+  "recalibrated": false,
+  "policy": "NO OPERAR"
+}
