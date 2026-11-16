@@ -111,6 +111,8 @@ class IntegratedService:
             self.engine.entries = False
             self.engine.book.request_pause()
         with self.lock:
+            if self.stop_event.is_set():
+                raise PaperError('Servidor en cierre; no admite nueva activación')
             if kind not in {'observe', 'preflight', 'start', 'pause', 'stop'}:
                 raise PaperError('Control desconocido')
             self._owner(token)

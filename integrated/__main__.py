@@ -103,7 +103,11 @@ def main(argv=None):
             service.start_worker()
             print('Candidata: '+server.origin+' · '+('SIMULACIÓN OFFLINE' if args.demo else 'ALPACA PAPER'),flush=True)
             print('Operaciones APAGADAS. Activación desde el dashboard. Ctrl+C cierra gestión local y conserva órdenes nativas.',flush=True)
-            server.serve_forever(poll_interval=.2)
+            try:
+                server.serve_forever(poll_interval=.2)
+            finally:
+                server.server_close();server=None
+                service.close();service=None
     except KeyboardInterrupt:
         print('Cierre solicitado; conservar datos y reconciliar en el próximo inicio manual.')
     except Exception as e:

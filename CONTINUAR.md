@@ -53,6 +53,17 @@ Siguiente acción exacta: terminar `integrated/recovery.py`, añadir pruebas HTT
 
 Siguiente acción exacta: ejecutar integración final sin `BatchTests` (ya entrenó una vez), incluyendo nuevo bloqueo entre carpetas, suites heredadas pertinentes y neural/observación; corregir solo fallos concretos. Guardar resultados en docs/integrated/reports. Después comprobar instalación sin GET/órdenes, documentar impedimentos reales (libro independiente aún no preparado, SPY y política NO OPERAR, ruta móvil independiente y QA visual), ejecutar demostración CLI persistente, crear commit y bundle final y restaurar a carpeta nueva. No detener procesos originales.
 
+## Integración y entrega preparadas
+
+- Integración: 245 pruebas, cero fallos de aserción. Un caso heredado y su limpieza dieron dos errores por ruta temporal Windows demasiado larga. Reejecutado solo ese caso en TEMP corto: pasó. Ambos informes en docs/integrated/reports.
+- Cierre: impedir controles al cerrar y conservar lease hasta cerrar trabajadores. Dos pruebas nuevas pasaron. Total: 254 pruebas Python distintas (245 +2 cierre +7 lote sintético previo), sin repetir entrenamiento.
+- DOM neuronal 13/13, observación 10/10 y flujo integrado correcto. Sin aprobación visual, bloqueo CUA documentado.
+- Verificador de instalación corregido para resolver ruta de respaldo a absoluta; pasó. Auth/config paper válidos en estructura. No libro independiente preparado; SPY pendiente de protección en respaldo. Ninguna verificación externa de cuenta ni orden.
+- Demostración CLI en ../entregas-paper-v1/demostracion-final y sus backup/restored: un POST y un PATCH sintéticos, tres FILL, reinicio apagado y restauración exacta. Resultado simulado -USD 0.01.
+- Guía: ENTREGA_PAPER.md; política/fuentes, aprendizaje y validación en docs/integrated/. Lanzador Abrir-Paper.cmd. PC http://127.0.0.1:8792. Móvil pendiente de ruta privada independiente; ruta del protocolo conservada.
+
+Siguiente acción exacta: guardar commit final de código/documentación/evidencia; crear ../entregas-paper-v1/candidata-final.bundle; restaurar en ../entregas-paper-v1/restauracion-codigo y verificar fsck/HEAD/contenido. Ejecutar solo humo DOM y CLI --help restaurados, sin entrenamiento ni repetir 245 pruebas. Guardar recibo externo entrega-final.json. Verificar originales/parche previo y cierre del helper propio. Después entregar resumen y enlace a ENTREGA_PAPER.md. No activar observación u operaciones conectadas.
+
 ## Comandos y siguiente acción exacta
 
 Desde este directorio, usar el Python anterior con `-B -X utf8`. Siguiente: implementar `integrated/` y sus pruebas offline reutilizando Engine/Ledger/ObservationSource/Inspector; después ejecutar solo la nueva suite y registrar sus resultados aquí. Todos los datos de prueba en directorios temporales, originales solo lectura.
