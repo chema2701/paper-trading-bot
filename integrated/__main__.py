@@ -14,7 +14,6 @@ from multiasset.settings import Settings, example
 from neural_view.capture import VerifiedCapture
 from neural_view.model import Inspector
 from neural_view.service import ConsultationService
-from observation.source import ObservationSource
 from observation.service import ObservationService
 from .audit import Audit
 from .broker import ManagedProvider
@@ -23,10 +22,11 @@ from .learning import BatchRegistry
 from .profile import settings
 from .server import IntegratedServer, SessionAuth
 from .service import IntegratedService
+from .observation import IncrementalObservationSource
 
 ROOT=Path(__file__).resolve().parent.parent
 RUN=ROOT/'research/experiments/v1-iex-20261108'
-EXISTING_PAPER=Path.home()/'Documents/Codex/2026-11-04/trading-bot-alpaca-paper-20261104/repositorio/config/alpaca-paper.local.json'
+EXISTING_PAPER=ROOT.parents[3]/'2026-11-04/trading-bot-alpaca-paper-20261104/repositorio/config/alpaca-paper.local.json'
 
 
 def read_config(path, root=ROOT):
@@ -92,7 +92,7 @@ def main(argv=None):
             else:
                 if Path(args.paper_config).is_file():
                     config=read_config(args.paper_config)
-                    source=ObservationSource(args.paper_config,consult_settings,RUN,ROOT/'observation-data/candidate-v1')
+                    source=IncrementalObservationSource(args.paper_config,consult_settings,RUN,ROOT/'observation-data/candidate-v1')
                     observer=ObservationService(source,consult_settings)
                     if database(config).is_file():engine=CandidateEngine(ManagedProvider(config,settings()),settings())
                 audit=Audit(ROOT/'runtime/integrated/controls.sqlite3')

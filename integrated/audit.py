@@ -20,7 +20,8 @@ class Audit:
                 id TEXT PRIMARY KEY, owner TEXT NOT NULL, kind TEXT NOT NULL,
                 state TEXT NOT NULL, result TEXT, at TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY, at TEXT NOT NULL,
-                kind TEXT NOT NULL, detail TEXT NOT NULL);''')
+                kind TEXT NOT NULL, detail TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS analyses(id TEXT PRIMARY KEY, at TEXT NOT NULL, detail TEXT NOT NULL);''')
             if c.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
                 raise PaperError('Registro de controles dañado; restaurar en carpeta nueva')
 
@@ -65,3 +66,8 @@ class Audit:
         with self.lock, closing(self.connect()) as c:
             return [dict(at=a, kind=k, detail=json.loads(d)) for a,k,d in
                 c.execute('SELECT at,kind,detail FROM events ORDER BY seq DESC LIMIT 40')]
+
+    def record_analysis(self,key,detail):
+        with self.lock,closing(self.connect()) as c:
+            c.execute('INSERT OR IGNORE INTO analyses VALUES(?,?,?)',
+                (key,datetime.now(timezone.utc).isoformat(),json.dumps(detail,allow_nan=False)))

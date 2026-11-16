@@ -218,9 +218,16 @@ class IntegratedService:
                 capture=dict(available=True, cut=snap['metadata']['last_received_at'], no_live_updates=False,
                     journal_head=source.journal.previous, authentic=source.authenticity=='provider_market_data',
                     verified=True, exploratory=False))
-            self.candidate_analysis = {symbol:dict(self.registry.infer(s['original']) or {},
-                issued_at=self.clock().isoformat(),source_signal_time=s['prediction']['signal_time'])
-                for symbol,s in samples.items() if s.get('original') is not None} if self.registry else {}
+            self.candidate_analysis = {}
+            if self.registry:
+                for symbol,s in samples.items():
+                    if s.get('original') is None:continue
+                    analysis=self.registry.infer(s['original'])
+                    if analysis:
+                        analysis.update(issued_at=self.clock().isoformat(),source_signal_time=s['prediction']['signal_time'],
+                            retrospective_reanalysis=True,usable_for_trading=False,source_stale=s['stale'])
+                        self.audit.record_analysis(analysis['version']+':'+symbol+':'+s['prediction']['signal_time'],analysis)
+                        self.candidate_analysis[symbol]=analysis
 
     def state(self):
         with self.lock:
@@ -228,7 +235,8 @@ class IntegratedService:
             archived = self.consultation.state() if self.consultation else None
             return dict(profile=copy.deepcopy(PROFILE), operations=dict(
                 running=bool(self.engine and self.engine.management), entries_enabled=bool(self.engine and self.engine.entries),
-                owner_present=self.owner is not None, automatic_restart=False, last_error=self.last_error),
+                owner_present=self.owner is not None, automatic_restart=False, last_error=self.last_error,
+                account_suffix=self.engine.config.account_id[-6:] if self.engine else None),
                 preflight=copy.deepcopy(self.preflight_result), finance=copy.deepcopy(self.finance),
                 environment='software_test_fixture' if self.engine and self.engine.provider.synthetic else 'alpaca_paper',
                 candidate_analysis=copy.deepcopy(getattr(self,'candidate_analysis',{})),
@@ -247,14 +255,20 @@ class IntegratedService:
         raise KeyError(symbol)
 
     def _loop(self):
+        next_cycle=0
         while not self.stop_event.is_set():
             try:
-                self.tick()
+                with self.lock:
+                    if self.owner and (not self.auth_valid(self.owner) or self.monotonic()-self.heartbeat>90):
+                        self.lost_session(self.owner)
+                if self.monotonic()>=next_cycle:
+                    self.tick()
+                    next_cycle=self.monotonic()+60
             except Exception:
                 if self.engine:
                     self.engine.entries = False
                 self.last_error = 'Registro o datos no disponibles; operaciones de entrada apagadas'
-            self.wake.wait(60)
+            if self.wake.wait(5):next_cycle=0
             self.wake.clear()
 
     def close(self):

@@ -1,0 +1,154 @@
+"""Copy-only preparation, consistent backups and an offline complete rehearsal."""
+import json
+import shutil
+import sqlite3
+from contextlib import closing
+from datetime import timedelta
+from pathlib import Path
+
+from broker.alpaca_paper import Config, MODE, PAPER_URL, PaperError, regular_path, number
+from execution.accounting_lock import contexto_datos
+from execution.alpaca_ledger import APP_ID
+from multiasset.ledger import Ledger, database, migrate_copy
+from .audit import Audit
+from .engine import CandidateEngine
+from .fixtures import FixtureObserver
+from .learning import save, sha
+from .lease import Lease
+from .profile import settings
+from .service import IntegratedService
+from .simulation import ACCOUNT, SimulatedProvider, bootstrap
+
+
+def _sqlite_copy(source,target):
+    target.parent.mkdir(parents=True,exist_ok=True)
+    with closing(sqlite3.connect(source.as_uri()+'?mode=ro',uri=True)) as src:
+        with closing(sqlite3.connect(target)) as dst:
+            src.backup(dst)
+            if dst.execute('PRAGMA integrity_check').fetchone()[0]!='ok':raise PaperError('Copia SQLite dañada')
+
+
+def prepare_account(source,config):
+    """Explicit user-run operation, destination must not exist; no account GET/POST."""
+    source=regular_path(source);target=database(config)
+    if target.exists() or source==target:raise PaperError('Destino ya existe: conservar movimientos; nunca sobrescribir')
+    with Lease(config.root/'runtime/integrated-server-owner'), Lease(config.root/'runtime/model-session-owner'):
+        with closing(sqlite3.connect(source.as_uri()+'?mode=ro',uri=True)) as src:
+            if src.execute('PRAGMA application_id').fetchone()[0]!=APP_ID:raise PaperError('Libro de origen no reconocido')
+            version=src.execute('PRAGMA user_version').fetchone()[0]
+            binding=src.execute('SELECT account_id,mode,endpoint FROM binding').fetchone()
+            if binding!=(config.account_id,MODE,PAPER_URL):raise PaperError('Origen de otra cuenta o modalidad')
+        if version==1:return migrate_copy(source,config)
+        if version!=2:raise PaperError('Versión contable no compatible')
+        with contexto_datos(target.parent):
+            _sqlite_copy(source,target)
+            with closing(sqlite3.connect(target)) as c:
+                c.execute('UPDATE binding SET database_path=?',(str(target),))
+                c.execute('UPDATE ma_meta SET paused=1,session_owner=NULL,session_active=0');c.commit()
+            report=Ledger(config).report()
+            Ledger(config).event('copy_prepared',dict(source_sha256=sha(source),cash_or_fills_changed=False))
+            return report
+
+
+def backup_runtime(root,output):
+    root=regular_path(root);output=regular_path(output)
+    if output.exists() or output.is_relative_to(root/'runtime') or output.is_relative_to(root/'observation-data'):
+        raise PaperError('Respaldo requiere carpeta nueva independiente de runtime/observación')
+    with Lease(root/'runtime/integrated-server-owner'), Lease(root/'runtime/model-session-owner'):
+        output.mkdir(parents=True)
+        files=[]
+        folders=['runtime/integrated','runtime/multiasset-paper','runtime/learning','runtime/market','observation-data/candidate-v1']
+        for folder in folders:
+            source_dir=root/folder
+            if not source_dir.exists():continue
+            for source in sorted(source_dir.rglob('*')):
+                regular_path(source)
+                if not source.is_file() or source.name.endswith(('-journal','-wal','-shm','.lock','.local.json')):continue
+                rel=source.relative_to(root);target=output/rel;target.parent.mkdir(parents=True,exist_ok=True)
+                if source.suffix=='.sqlite3':_sqlite_copy(source,target)
+                else:shutil.copyfile(source,target)
+                files.append(dict(path=rel.as_posix(),bytes=target.stat().st_size,sha256=sha(target)))
+        manifest=dict(schema=1,files=files,credentials_copied=False,source_writes=False,
+            requires_get_reconciliation=True,automatic_restart=False)
+        save(output/'data-manifest.json',manifest)
+        return manifest
+
+
+def restore_data(source,output):
+    source=regular_path(source);output=regular_path(output)
+    if output.exists() or output.is_relative_to(source):raise PaperError('Restaurar solo a carpeta nueva independiente')
+    manifest=json.loads((source/'data-manifest.json').read_text(encoding='utf-8'))
+    if manifest.get('schema')!=1 or manifest.get('credentials_copied') is not False:raise PaperError('Manifiesto incompatible')
+    for item in manifest['files']:
+        path=regular_path(source/item['path'])
+        if not path.is_relative_to(source) or sha(path)!=item['sha256']:raise PaperError('Hash/ruta de respaldo inválido')
+    output.mkdir(parents=True)
+    for item in manifest['files']:
+        target=regular_path(output/item['path'])
+        if not target.is_relative_to(output):raise PaperError('Ruta de restauración inválida')
+        target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source/item['path'],target)
+        if target.suffix=='.sqlite3':
+            with closing(sqlite3.connect(target)) as c:
+                if c.execute('PRAGMA integrity_check').fetchone()[0]!='ok':raise PaperError('SQLite restaurado dañado')
+                if c.execute('PRAGMA application_id').fetchone()[0]==APP_ID:
+                    # Identity binding metadata changes, never balances or FILL.
+                    c.execute('UPDATE binding SET database_path=?',(str(target),))
+                    if c.execute('PRAGMA user_version').fetchone()[0]==2:
+                        c.execute('UPDATE ma_meta SET paused=1,session_owner=NULL,session_active=0')
+                    c.commit()
+    result=dict(files_verified=len(manifest['files']),automatic_restart=False,
+        balances_or_fills_changed=False,originals_unchanged=True,requires_get_reconciliation=True)
+    save(output/'restore-receipt.json',result)
+    return result
+
+
+def demonstrate(output):
+    output=regular_path(output)
+    if output.exists():raise PaperError('Ensayo solo en directorio nuevo')
+    output.mkdir(parents=True)
+    config=Config(ACCOUNT,root=output)
+    provider=SimulatedProvider(config);bootstrap(provider)
+    engine=CandidateEngine(provider,settings(True),clock=lambda:provider.now)
+    observer=FixtureObserver(provider)
+    audit=Audit(output/'runtime/integrated/controls.sqlite3')
+    service=IntegratedService(audit,observer=observer,engine=engine,clock=lambda:provider.now)
+    service.auth_valid=lambda t:t=='simulated-user'
+    steps=[]
+    try:
+        control=lambda kind,key:service.control(kind,'simulated-user',key)
+        control('observe','observe-00000000000001')
+        response=control('start','start-0000000000000001')
+        assert response['ok'],response
+        control('start','start-0000000000000001')
+        steps.append('Activación manual simulada e idempotencia de doble clic')
+        provider.behavior='partial';service.tick()
+        cid=provider.posts[0]['client_order_id']
+        assert not engine.entries and engine.status()['protection_issues']
+        steps.append('Analizar universo, decidir, reservar, persistir identidad, ejecutar parcial y contabilizar FILL')
+        provider.fill(cid,'.5',provider.mark);service.tick()
+        assert not engine.status()['protection_issues']
+        steps.append('Completar entrada y verificar stop/take-profit nativos sin duplicar POST')
+        provider.disconnected=True;service.tick();provider.disconnected=False;service.tick()
+        assert not engine.entries
+        steps.append('Desconexión y recuperación GET sin reactivar entradas')
+        provider.now+=timedelta(minutes=61);provider.exit_behavior='timeout_after_fill';service.tick()
+        assert number(engine.status()['positions']['AAPL']['qty'])==0
+        steps.append('Salida temporal mediante take-profit reemplazado, stop conservado y respuesta perdida recuperada')
+        control('stop','stop-00000000000000001')
+        engine.begin(ACCOUNT);engine.cycle()
+        assert not engine.entries and not engine.management and len(provider.posts)==1 and len(provider.patches)==1
+        steps.append('Reinicio apagado; un POST de entrada y un PATCH de salida en todo el ensayo')
+        report=engine.status()
+    finally:service.close()
+    backup=output.parent/(output.name+'-backup');restored=output.parent/(output.name+'-restored')
+    backup_runtime(output,backup);receipt=restore_data(backup,restored)
+    with contexto_datos(database(Config(ACCOUNT,root=restored)).parent):
+        restored_report=Ledger(Config(ACCOUNT,root=restored)).report()
+    assert restored_report['cash']==report['cash'] and restored_report['fills']==report['fills']
+    steps.append('Respaldo SQLite y restauración nueva conservan efectivo y FILL exactos')
+    result=dict(source='software_test_fixture',external_requests=0,external_orders=0,steps=steps,
+        entry_posts=len(provider.posts),exit_patches=len(provider.patches),fills=len(report['fills']),
+        final_cash=report['cash'],final_positions=report['positions'],restore=receipt,
+        active_after_restart=False,profitable_strategy_demonstrated=False)
+    save(output/'demonstration.json',result)
+    return result

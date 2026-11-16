@@ -129,6 +129,14 @@ class EngineTests(unittest.TestCase):
         registry=BatchRegistry(self.root,Path(__file__).resolve().parents[1]/'research/experiments/v1-iex-20261108')
         with self.assertRaises(PaperError):registry.promote('frozen')
 
+    def test_two_independent_roots_same_account_blocked(self):
+        self.start()
+        provider=SimulatedProvider(Config(ACCOUNT,root=self.root/'other-candidate'))
+        bootstrap(provider)
+        other=CandidateEngine(provider,settings(True),clock=lambda:provider.now)
+        with self.assertRaises(PaperError):other.begin(ACCOUNT,True)
+        other.close()
+
     def test_pause_manages_time_exit_retaining_stop(self):
         self.buy();self.engine.pause();self.provider.now+=timedelta(minutes=61)
         self.engine.cycle()
@@ -185,6 +193,24 @@ class EngineTests(unittest.TestCase):
         self.buy();before=copy.deepcopy(self.provider.orders);self.engine.close()
         self.assertEqual(before,self.provider.orders)
 
+    def test_pending_orders_reserve_cash_and_ten_slots(self):
+        from multiasset.settings import UNIVERSE
+        signal=self.provider.fixture_signals['AAPL']
+        self.provider.fixture_signals={s:signal for s in UNIVERSE if s!='SPY'}
+        self.provider.behavior='accepted';self.start();self.engine.cycle()
+        self.assertEqual(len(self.provider.posts),10)
+        self.assertFalse(self.report()['positions'])
+        self.assertLessEqual(sum(float(p['qty'])*float(p['limit_price']) for p in self.provider.posts),100)
+        self.engine.cycle();self.assertEqual(len(self.provider.posts),10)
+
+    def test_uncertain_exit_not_retried_and_blocks_new_enable(self):
+        self.buy();self.engine.pause();self.provider.exit_behavior='timeout_before'
+        self.provider.now+=timedelta(minutes=61)
+        self.engine.cycle();self.engine.cycle()
+        self.assertEqual(len(self.provider.patches),1)
+        self.assertEqual(self.report()['exit_actions'][0]['state'],'attempted')
+        with self.assertRaises(PaperError):self.engine.enable(ACCOUNT)
+
 
 class ControlsTests(unittest.TestCase):
     def setUp(self):
@@ -226,7 +252,7 @@ class ControlsTests(unittest.TestCase):
 
     def test_real_endpoint_and_environment_paths_forbidden(self):
         with self.assertRaises(PaperError):Config(ACCOUNT,base_url='https://api.alpaca.markets')
-        with self.assertRaises(PaperError):settings().validate() if False else CandidateEngine(
+        with self.assertRaises(PaperError):CandidateEngine(
             SimulatedProvider(Config(ACCOUNT,root=self.root)),settings())
 
 

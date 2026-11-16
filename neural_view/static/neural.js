@@ -17,7 +17,7 @@ function clearNeural(){
   for(const id of ['nn-capture','nn-probability','nn-reason','nn-expiry','nn-outcome','nn-result-title','nn-rule-score','nn-rule-note','nn-input-date'])$(id).textContent='';
 }
 function renderNeural(data){
-  const key=data.model.model_sha256+'|'+data.capture.journal_head+'|'+data.capture.available;
+  const key=data.model.model_sha256+'|'+data.capture.journal_head+'|'+data.capture.available+'|'+Object.values(data.samples).map(s=>s.stale).join(',');
   if(key===nnCacheKey)return;
   nnData=data;nnCacheKey=key;nnForecast=0;
   if(activeView==='neural'){
@@ -30,6 +30,7 @@ function renderNeural(data){
   $('nn-asset').value=nnAsset;$('nn-target').value=nnTarget;
   const c=data.capture;
   $('nn-capture').textContent=c.available?`Captura verificada · corte ${date(c.cut)} (Ciudad de México). `+(c.exploratory?'Antecedente exploratorio anterior al 10 de noviembre; no pertenece a las diez sesiones. ':'Solo evidencia de esta captura. ')+ 'Sin actualización en vivo.':'Sin captura. La arquitectura y sus parámetros son reales; entradas, activaciones, probabilidades y resultados permanecen desconocidos.';
+  if(c.available&&c.no_live_updates===false)$('nn-capture').textContent=`Caché de observación independiente · recepción ${date(c.cut)} (Ciudad de México). Vectores registrados; actualización por minuto, sin consultas de mercado por interacción. No pertenece al protocolo original.`;
   $('nn-version').textContent=`${data.model.version} · MLP · 2 clasificadores independientes. SHA256 del modelo: ${data.model.model_sha256}. Contrato: ${data.model.contract_sha256}. El recorrido numérico se contrasta con predict_proba, la calibración existente y las probabilidades registradas (tolerancia absoluta 10⁻¹²), antes de servir la captura.`;
   const costs=data.model.costs;
   $('nn-costs').textContent=`Costos congelados: spread completo ${costs.spread_bps} pb; deslizamiento ${costs.slippage_bps_per_side} pb por lado; comisión ${costs.fee_bps_per_side} pb por lado. Son supuestos del experimento, no spread observado ni comisiones comprobadas de una operación.`;
@@ -45,6 +46,7 @@ function nnRenderSelection(){
   $('nn-state').textContent=nnStatuses[s.status]||'INVÁLIDO';
   $('nn-reason').textContent=s.reason;
   $('nn-expiry').textContent=p?'Datos de una captura; caducados para nuevas decisiones. Plazo original: '+date(p.valid_until)+'.':'Datos desconocidos; no se sustituyen por cero.';
+  if(p&&nnData.capture.no_live_updates===false)$('nn-expiry').textContent=(s.stale?'Pronóstico caducado. ':'Pronóstico reciente según su disponibilidad registrada. ')+'Vence: '+date(p.valid_until)+'. Política congelada NO OPERAR.';
   $('nn-metadata').replaceChildren(
     nnMetadata('Activo / horizonte',nnAsset+' · 5 minutos'),
     nnMetadata('Versión',nnData.model.version),

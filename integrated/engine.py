@@ -8,6 +8,8 @@ import copy
 import hashlib
 import json
 import uuid
+import tempfile
+from pathlib import Path
 from contextlib import closing
 from decimal import Decimal, ROUND_UP
 
@@ -29,6 +31,7 @@ class CandidateEngine(Engine):
         self.management = False
         self.deterioration = {}
         self.model_lease = None
+        self.account_lease = None
 
     def begin(self, account, enable=False):
         self._authorize(account)
@@ -37,6 +40,8 @@ class CandidateEngine(Engine):
                 raise PaperError('El motor ya tiene una sesión')
             self.model_lease = Lease(self.config.root/'runtime/model-session-owner')
             try:
+                self.account_lease = Lease(Path(tempfile.gettempdir())/'trading-bot-paper-account-leases'/self.config.account_id)
+                self.account_lease.__enter__()
                 self.model_lease.__enter__()
                 self.owner_lock = Lease(self.book.path.parent/'engine-owner')
                 self.owner_lock.__enter__()
@@ -72,6 +77,9 @@ class CandidateEngine(Engine):
             if self.model_lease:
                 self.model_lease.__exit__(None,None,None)
                 self.model_lease=None
+            if self.account_lease:
+                self.account_lease.__exit__(None,None,None)
+                self.account_lease=None
 
     def _risk(self, snap, proposed=None):
         self.settings.require_ready()
@@ -88,6 +96,10 @@ class CandidateEngine(Engine):
         if abs((self.clock()-instant(snap['clock']['timestamp'])).total_seconds()) > 30:
             raise PaperError('Reloj del proveedor antiguo o desajustado')
         report = self.book.report()
+        with self.book.read() as c:
+            if c.execute("SELECT 1 FROM sqlite_master WHERE name='ix_exits'").fetchone():
+                if c.execute("SELECT 1 FROM ix_exits WHERE state IN ('attempted','rejected')").fetchone():
+                    raise PaperError('Salida pendiente o rechazada requiere revisión; no repetir PATCH ni habilitar entradas')
         if any(o['status'] in {'submitting', 'uncertain', 'prepared'} for o in report['orders']):
             raise PaperError('Intenciones pendientes de evidencia; no repetir órdenes')
         issues = protection_issues(report)
@@ -154,6 +166,9 @@ class CandidateEngine(Engine):
                 for ex in exits:
                     replacement = cohort['orders'].get(ex['identity'])
                     if replacement is None:
+                        old=cohort['orders'].get(ex['logical_id'])
+                        if old and old.get('status') in {'replaced','pending_replace'}:
+                            raise PendingEvidence('Reemplazo aún no coherente en GET; conservar identidad y protecciones')
                         continue
                     logical = next(o for o in self.book.orders() if o['client_order_id']==ex['logical_id'])
                     if (replacement.get('replaces') != ex['old_broker_id']
@@ -174,7 +189,10 @@ class CandidateEngine(Engine):
                         if o.get('client_order_id') == ex['identity']:
                             o['client_order_id'] = ex['logical_id']; o['id'] = ex['old_broker_id']
                     for order in cohort['orders'].values():
-                        for leg in order.get('legs') or []:
+                        for i,leg in enumerate(order.get('legs') or []):
+                            if leg.get('client_order_id')==ex['logical_id']:
+                                order['legs'][i]=copy.deepcopy(replacement)
+                                leg=order['legs'][i]
                             normalize(leg)
                     for order in cohort['snapshot']['open_orders']:
                         normalize(order)
@@ -203,6 +221,9 @@ class CandidateEngine(Engine):
     def manage(self, signals=None):
         if not self.management or not self.session:
             return []
+        if (not self.last_snapshot or self.last_snapshot['clock'].get('is_open') is not True
+                or self.clock()>=instant(self.last_snapshot['clock']['next_close'])):
+            return []  # Leave native protection intact; do not stage a doomed PATCH.
         signals = signals or {}
         report = self.book.report()
         actions = []
@@ -260,7 +281,11 @@ class CandidateEngine(Engine):
                     raise PaperError('Mercado cerrado; conservar protecciones')
             try:
                 self.provider.replace_take(take['broker_id'], str(price), identity_, guard)
-            except (APIError, UncertainResponse):
+            except APIError as e:
+                self.entries = False
+                if 400 <= e.status < 500 and e.status != 429:
+                    with self.book.tx() as c:c.execute("UPDATE ix_exits SET state='rejected' WHERE identity=?",(identity_,))
+            except UncertainResponse:
                 self.entries = False
             self._sync()
             actions.append(dict(symbol=symbol, reason=reason, identity=identity_))
@@ -307,3 +332,23 @@ class CandidateEngine(Engine):
                 self.book.request_pause()
                 self.last_error = str(e) if isinstance(e, PaperError) else 'Fallo interno; sesión de entradas pausada'
                 raise PaperError(self.last_error) from None
+
+    def _capture(self,remaining):
+        cohort=super()._capture(remaining)
+        with self.book.read() as c:
+            exists=c.execute("SELECT 1 FROM sqlite_master WHERE name='ix_exits'").fetchone()
+            exits=[dict(r) for r in c.execute('SELECT * FROM ix_exits')] if exists else []
+        for ex in exits:
+            if ex['identity'] not in cohort['orders']:
+                if remaining()<=0:raise PendingEvidence('Plazo GET agotado recuperando salida')
+                order=self.provider.find(ex['identity'])
+                if remaining()<=0:raise PendingEvidence('Plazo GET agotado recuperando salida')
+                if order:cohort['orders'][ex['identity']]=order
+        return cohort
+
+    def status(self):
+        result=super().status()
+        with self.mutex,contexto_datos(self.book.path.parent),self.book.read() as c:
+            exists=c.execute("SELECT 1 FROM sqlite_master WHERE name='ix_exits'").fetchone()
+            result['exit_actions']=[dict(r) for r in c.execute('SELECT * FROM ix_exits')] if exists else []
+        return result

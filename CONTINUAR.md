@@ -42,6 +42,17 @@ Implementar y probar autónomamente la solicitud adjunta completa. Nunca enviar 
 
 Siguiente acción exacta: terminar `integrated/recovery.py`, añadir pruebas HTTP/E2E y lote sintético pequeño, ejecutar solo esas pruebas y los dos casos nuevos de lease; después integración/regresión final, QA visual, documentación y bundle final restaurado. No ejecutar aún el lanzador conectado ni órdenes externas.
 
+## Segundo punto de recuperación
+
+- Completados recuperación/preparación de libro solo por copia explícita, respaldo SQLite consistente, restauración nueva, simulación completa, ventanas de mercado incrementales y caché diaria versionada. No se cambió ningún archivo de observation/, research/, protocols/ ni carteras originales.
+- HTTP + bloqueos entre hilos: 8/8. Lote sintético único: 7/7 (640 filas sintéticas, cuatro particiones; no entrenamiento histórico ni repetición). Ensayo E2E: falló inicialmente una comparación textual 0 vs 0.0; corregida comparación Decimal; reejecución solo ensayo 1/1.
+- Incremental/reservas/timeout de salida: 5/5. DOM neuronal heredado 13/13 y observación 10/10. DOM integrado pasó después de corregir el parser del fixture para aceptar etiquetas h1/h2; no era un error del producto.
+- Respaldo original adicional verificado y cartera restaurada en carpeta nueva: `../entregas-paper-v1/datos-originales-20261115/preservation.json`. Captura coherente de 14136 eventos/1195 archivos raw. Cuenta SQLite abierta solo lectura y copia restaurada con dump lógico idéntico. Sin credenciales copiadas.
+- QA visual BLOQUEADA: CUA devuelve `The browser access host is unavailable`; abrir Edge devolvió `Computer Use app approval timed out`. No declarar aprobación visual de escritorio ni móvil. Servidor sintético propio preview-02 recibió stop-preview; conservar sus archivos.
+- Añadido bloqueo de cuenta compartido en TEMP para impedir dos candidatas integradas con el mismo UUID aunque sus carpetas sean diferentes. Falta ejecutar su prueba nueva.
+
+Siguiente acción exacta: ejecutar integración final sin `BatchTests` (ya entrenó una vez), incluyendo nuevo bloqueo entre carpetas, suites heredadas pertinentes y neural/observación; corregir solo fallos concretos. Guardar resultados en docs/integrated/reports. Después comprobar instalación sin GET/órdenes, documentar impedimentos reales (libro independiente aún no preparado, SPY y política NO OPERAR, ruta móvil independiente y QA visual), ejecutar demostración CLI persistente, crear commit y bundle final y restaurar a carpeta nueva. No detener procesos originales.
+
 ## Comandos y siguiente acción exacta
 
 Desde este directorio, usar el Python anterior con `-B -X utf8`. Siguiente: implementar `integrated/` y sus pruebas offline reutilizando Engine/Ledger/ObservationSource/Inspector; después ejecutar solo la nueva suite y registrar sus resultados aquí. Todos los datos de prueba en directorios temporales, originales solo lectura.
