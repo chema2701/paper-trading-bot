@@ -1,0 +1,158 @@
+"""Authenticated local controls, CSRF/exact origin and durable idempotency."""
+import hmac
+import json
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+from broker.alpaca_paper import PaperError
+from dashboard.auth import Auth
+from dashboard.server import DashboardServer, Handler
+
+STATIC = Path(__file__).parent/'static'
+NEURAL = Path(__file__).parent.parent/'neural_view/static'
+DASHBOARD = Path(__file__).parent.parent/'dashboard/static'
+
+
+class SessionAuth(Auth):
+    def valid(self, token):
+        with self.lock:
+            self._expire()
+            return token in self.sessions
+
+
+class IntegratedHandler(Handler):
+    def respond(self,status,data,content_type='application/json; charset=utf-8',cookie=None):
+        payload=data if isinstance(data,bytes) else json.dumps(data,ensure_ascii=False,allow_nan=False).encode()
+        embedded=urlsplit(self.path).path=='/neural/'
+        self.send_response(status)
+        headers={'Content-Type':content_type,'Content-Length':str(len(payload)),
+            'Cache-Control':'no-store','Pragma':'no-cache','X-Content-Type-Options':'nosniff',
+            'X-Frame-Options':'SAMEORIGIN' if embedded else 'DENY','Referrer-Policy':'no-referrer',
+            'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; frame-ancestors "+("'self'" if embedded else "'none'")+"; base-uri 'none'; form-action 'self'"}
+        for k,v in headers.items():self.send_header(k,v)
+        if cookie:self.send_header('Set-Cookie',cookie)
+        self.end_headers();self.wfile.write(payload)
+
+    def session_cookie(self, token='', clear=False):
+        return super().session_cookie(token, clear).replace('paper_dashboard_session=', 'paper_integrated_session=', 1)
+
+    def token(self):
+        # Reuse the hardened cookie parser, with a distinct cookie namespace.
+        from http.cookies import SimpleCookie, CookieError
+        raw = self.headers.get('Cookie','')
+        if len(raw) > 4096:
+            return ''
+        try:
+            c = SimpleCookie(); c.load(raw)
+            return c['paper_integrated_session'].value if 'paper_integrated_session' in c else ''
+        except CookieError:
+            return ''
+
+    def do_GET(self):
+        if not self.valid_host():
+            return
+        path = unquote(urlsplit(self.path).path)
+        try:
+            assets = {'/': ('index.html','text/html; charset=utf-8'),
+                '/app.js': ('app.js','application/javascript; charset=utf-8'),
+                '/app.css': ('app.css','text/css; charset=utf-8')}
+            if path in assets:
+                name, mime = assets[path]
+                self.respond(200, (STATIC/name).read_bytes(), mime)
+                return
+            if path == '/favicon.svg':
+                self.respond(200, (DASHBOARD/'favicon.svg').read_bytes(), 'image/svg+xml')
+                return
+            if path.startswith('/neural/') and path.removeprefix('/neural/') in {'','app.js','app.css','neural.js','neural.css','favicon.svg'}:
+                name = path.removeprefix('/neural/') or 'index.html'
+                folder = NEURAL if (NEURAL/name).is_file() else DASHBOARD
+                data = (folder/name).read_bytes()
+                mime = 'text/html; charset=utf-8' if name.endswith('.html') else 'text/css; charset=utf-8' if name.endswith('.css') else 'image/svg+xml' if name.endswith('.svg') else 'application/javascript; charset=utf-8'
+                if name == 'index.html':
+                    for asset in ['app.js','app.css','neural.js','neural.css','favicon.svg']:
+                        data = data.replace(('/'+asset).encode(), ('/neural/'+asset).encode())
+                if name == 'app.js':
+                    data = data.replace(b"'/api/", b"'/neural/api/")
+                self.respond(200, data, mime)
+                return
+            session = self.session()
+            if session is None:
+                return
+            if path in {'/api/session', '/neural/api/session'}:
+                self.respond(200, dict(authenticated=True, csrf=session['csrf']))
+            elif path == '/api/state':
+                self.server.service.touch(self.token())
+                self.respond(200, self.server.service.state())
+            elif path == '/neural/api/state':
+                s = self.server.service.state()
+                result = s['observation'] or s['archive']
+                if result is None:
+                    self.respond(409, dict(error='Artefacto o captura no disponibles'))
+                    return
+                result['neural_explorer'] = s['neural_explorer']
+                self.respond(200, result)
+            elif path.startswith('/api/history/') or path.startswith('/neural/api/history/'):
+                self.respond(200, self.server.service.history(path.rsplit('/',1)[1]))
+            else:
+                self.respond(404, dict(error='Ruta no disponible'))
+        except KeyError:
+            self.respond(404, dict(error='Activo fuera del universo'))
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        except Exception:
+            self.respond(500, dict(error='Estado no disponible; operaciones de entrada apagadas ante fallo'))
+
+    def do_POST(self):
+        if not self.valid_host():
+            return
+        path = unquote(urlsplit(self.path).path).replace('/neural/api/', '/api/', 1)
+        allowed = {'/api/session/login','/api/session/logout','/api/control'}
+        if path not in allowed:
+            self.respond(404, dict(error='Acción no disponible'))
+            return
+        if self.headers.get('Origin') != self.server.origin:
+            self.respond(403, dict(error='Origen no autorizado'))
+            return
+        try:
+            body = self.body()
+        except Exception:
+            self.respond(400, dict(error='JSON inválido'))
+            return
+        if path == '/api/session/login':
+            try:
+                token = self.server.auth.login(body.get('password'), self.client_address[0])
+            except PermissionError:
+                self.respond(429, dict(error='Demasiados intentos; espera un minuto'))
+                return
+            if token is None:
+                self.respond(401, dict(error='Contraseña incorrecta'))
+            else:
+                self.respond(200, dict(authenticated=True, csrf=self.server.auth.get(token)['csrf']), cookie=self.session_cookie(token))
+            return
+        session = self.session()
+        if session is None:
+            return
+        if not hmac.compare_digest(self.headers.get('X-CSRF-Token',''), session['csrf']):
+            self.respond(403, dict(error='CSRF de sesión inválido'))
+            return
+        try:
+            if path == '/api/session/logout':
+                self.server.service.lost_session(self.token())
+                self.server.auth.logout(self.token())
+                self.respond(200, dict(authenticated=False), cookie=self.session_cookie(clear=True))
+            else:
+                result = self.server.service.control(body.get('action'), self.token(), body.get('id'))
+                self.respond(200 if result['ok'] else 409, result)
+        except PaperError as e:
+            self.respond(409, dict(error=str(e)))
+        except Exception:
+            if self.server.service.engine:
+                self.server.service.engine.entries = False
+            self.respond(503, dict(error='No se pudo registrar el control de forma durable; entradas apagadas'))
+
+
+class IntegratedServer(DashboardServer):
+    def __init__(self, port, service, auth, origin=None):
+        super().__init__(port, service, auth, origin)
+        self.RequestHandlerClass = IntegratedHandler
+        service.auth_valid = auth.valid

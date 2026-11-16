@@ -1,0 +1,118 @@
+"""Dedicated entry point. Never imports main.py or runs an operational launcher."""
+import argparse
+import getpass
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+from broker.alpaca_paper import Config, PaperError, regular_path
+from dashboard.auth import create_auth
+from execution.accounting_lock import contexto_datos
+from multiasset.ledger import database
+from multiasset.settings import Settings, example
+from neural_view.capture import VerifiedCapture
+from neural_view.model import Inspector
+from neural_view.service import ConsultationService
+from observation.source import ObservationSource
+from observation.service import ObservationService
+from .audit import Audit
+from .broker import ManagedProvider
+from .engine import CandidateEngine
+from .learning import BatchRegistry
+from .profile import settings
+from .server import IntegratedServer, SessionAuth
+from .service import IntegratedService
+
+ROOT=Path(__file__).resolve().parent.parent
+RUN=ROOT/'research/experiments/v1-iex-20261108'
+EXISTING_PAPER=Path.home()/'Documents/Codex/2026-11-04/trading-bot-alpaca-paper-20261104/repositorio/config/alpaca-paper.local.json'
+
+
+def read_config(path, root=ROOT):
+    path=regular_path(path)
+    if not path.name.endswith('.local.json'):raise PaperError('Archivo privado *.local.json requerido')
+    raw=json.loads(path.read_text(encoding='utf-8-sig'))
+    if set(raw)!={'account_id','key_id','secret','mode','base_url'}:raise PaperError('Configuración paper incompatible')
+    config=Config(**raw,root=root);config.require_credentials()
+    return config
+
+
+def main(argv=None):
+    p=argparse.ArgumentParser(description='Candidata integrada Alpaca PAPER; activación manual y arranque apagado')
+    sub=p.add_subparsers(dest='command',required=True)
+    auth=sub.add_parser('configure-auth');auth.add_argument('--auth-file',default=str(ROOT/'config/integrated-auth.local.json'))
+    serve=sub.add_parser('serve');serve.add_argument('--port',type=int,default=8792)
+    serve.add_argument('--origin');serve.add_argument('--demo',action='store_true')
+    serve.add_argument('--auth-file',default=str(ROOT.parent/'config/dashboard-auth.local.json'))
+    serve.add_argument('--paper-config',default=str(EXISTING_PAPER))
+    serve.add_argument('--capture',default=str(ROOT.parent/'red-neuronal-v1/captura-20261109'))
+    learn=sub.add_parser('train-candidate');learn.add_argument('--manifest',required=True)
+    promote=sub.add_parser('promote-analysis');promote.add_argument('--version',required=True)
+    sub.add_parser('rollback-analysis')
+    prepare=sub.add_parser('prepare-account');prepare.add_argument('--source',required=True);prepare.add_argument('--paper-config',default=str(EXISTING_PAPER))
+    backup=sub.add_parser('backup');backup.add_argument('--output',required=True)
+    restore=sub.add_parser('restore-data');restore.add_argument('--source',required=True);restore.add_argument('--output',required=True)
+    simulation=sub.add_parser('simulate');simulation.add_argument('--output',required=True)
+    args=p.parse_args(argv)
+    server=service=None
+    try:
+        if args.command=='configure-auth':
+            first=getpass.getpass('Contraseña (14 caracteres como mínimo): ')
+            if first!=getpass.getpass('Repetir contraseña: '):raise PaperError('Contraseñas distintas')
+            create_auth(args.auth_file,first);print('Hash privado creado; contraseña no guardada.');return 0
+        registry=BatchRegistry(ROOT,RUN)
+        if args.command=='train-candidate':
+            report=registry.train(args.manifest);print(json.dumps(report,ensure_ascii=False));return 0
+        if args.command=='promote-analysis':
+            print(json.dumps(registry.promote(args.version),ensure_ascii=False));return 0
+        if args.command=='rollback-analysis':
+            print(json.dumps(registry.rollback(),ensure_ascii=False));return 0
+        if args.command in {'backup','restore-data','prepare-account','simulate'}:
+            from .recovery import backup_runtime,restore_data,prepare_account,demonstrate
+            if args.command=='backup':print(json.dumps(backup_runtime(ROOT,args.output),ensure_ascii=False))
+            elif args.command=='restore-data':print(json.dumps(restore_data(args.source,args.output),ensure_ascii=False))
+            elif args.command=='prepare-account':prepare_account(args.source,read_config(args.paper_config));print('Libro preparado en destino nuevo; operaciones apagadas. Requiere conciliación/protecciones.')
+            else:print(json.dumps(demonstrate(args.output),ensure_ascii=False))
+            return 0
+        if not 1024<=args.port<=65535 or args.port in {8787,8791}:raise PaperError('Usa puerto independiente; 8787/8791 reservados a originales')
+        with contexto_datos(ROOT/'runtime/integrated-server-owner',timeout=0):
+            consult_settings=Settings.parse(example())
+            capture=VerifiedCapture(args.capture) if Path(args.capture).exists() else None
+            consultation=ConsultationService(consult_settings,RUN,capture)
+            observer=engine=None
+            if args.demo:
+                from .simulation import SimulatedProvider,ACCOUNT,bootstrap
+                from .fixtures import FixtureObserver
+                directory=Path(tempfile.mkdtemp(prefix='demo-',dir=ROOT/'runtime'))
+                provider=SimulatedProvider(Config(ACCOUNT,root=directory));bootstrap(provider)
+                engine=CandidateEngine(provider,settings(True),clock=lambda:provider.now)
+                observer=FixtureObserver(provider)
+                audit=Audit(directory/'controls.sqlite3')
+            else:
+                if Path(args.paper_config).is_file():
+                    config=read_config(args.paper_config)
+                    source=ObservationSource(args.paper_config,consult_settings,RUN,ROOT/'observation-data/candidate-v1')
+                    observer=ObservationService(source,consult_settings)
+                    if database(config).is_file():engine=CandidateEngine(ManagedProvider(config,settings()),settings())
+                audit=Audit(ROOT/'runtime/integrated/controls.sqlite3')
+            service=IntegratedService(audit,observer,consultation,engine,Inspector(RUN),
+                clock=(lambda:engine.provider.now) if args.demo else None,registry=registry)
+            auth=SessionAuth(args.auth_file)
+            server=IntegratedServer(args.port,service,auth,args.origin)
+            service.start_worker()
+            print('Candidata: '+server.origin+' · '+('SIMULACIÓN OFFLINE' if args.demo else 'ALPACA PAPER'),flush=True)
+            print('Operaciones APAGADAS. Activación desde el dashboard. Ctrl+C cierra gestión local y conserva órdenes nativas.',flush=True)
+            server.serve_forever(poll_interval=.2)
+    except KeyboardInterrupt:
+        print('Cierre solicitado; conservar datos y reconciliar en el próximo inicio manual.')
+    except Exception as e:
+        print(str(e) if isinstance(e,PaperError) else 'No disponible: revisa configuración, autenticación, bloqueo y puerto. Detalles privados ocultos.',file=sys.stderr)
+        return 2
+    finally:
+        if server:server.server_close()
+        if service:service.close()
+    return 0
+
+
+if __name__=='__main__':sys.exit(main())

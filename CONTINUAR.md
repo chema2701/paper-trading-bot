@@ -31,6 +31,17 @@ Implementar y probar autónomamente la solicitud adjunta completa. Nunca enviar 
 - `python` no está en PATH: usar el ejecutable existente anterior.
 - No se han ejecutado entrenamientos ni pruebas costosas en esta tarea.
 
+## Avance de implementación (2026-11-15)
+
+- `integrated/`: perfil cash-10 versionado, motor derivado de Engine/Ledger, controles durables/idempotentes, servidor autenticado con CSRF, caché/observación independiente, explorador neuronal reutilizado, interfaz responsive española, aprendizaje por lotes y simulador explícito.
+- Salidas por tiempo/señal reemplazan take-profit propio conservando stop; guardan identidad antes de PATCH y recuperan por GET. Alias e identidad auténtica quedan en ix_exits/ix_evidence. Nunca gestionan SPY ni posiciones importadas.
+- Se detectó durante revisión que el lock propietario heredado no podía liberarse desde otro hilo HTTP: `integrated/lease.py` usa descriptor de proceso compatible con el lock anterior. Añadida prueba de inicio/parada entre hilos.
+- Primera suite dirigida: 25 pruebas, 24 correctas; falló propagación de timeout previo. Corregido. Reejecución dirigida de timeout, dos instancias y salida temporal: 3/3 correctas, red bloqueada.
+- Comando ejecutado (Python con ruta absoluta anterior): `-B -X utf8 tests/run_multiasset_tests.py . test-output/integrated-directed-01 test_integrated`; luego `... test-output/integrated-directed-02 test_integrated.EngineTests.test_timeout_before_remains_pending_after_restart test_integrated.EngineTests.test_two_instances test_integrated.EngineTests.test_pause_manages_time_exit_retaining_stop`.
+- Python existente requiere ejecución fuera del sandbox porque su ejecutable base da Acceso denegado. La revisión automática permitió las pruebas. No se instalaron paquetes.
+
+Siguiente acción exacta: terminar `integrated/recovery.py`, añadir pruebas HTTP/E2E y lote sintético pequeño, ejecutar solo esas pruebas y los dos casos nuevos de lease; después integración/regresión final, QA visual, documentación y bundle final restaurado. No ejecutar aún el lanzador conectado ni órdenes externas.
+
 ## Comandos y siguiente acción exacta
 
 Desde este directorio, usar el Python anterior con `-B -X utf8`. Siguiente: implementar `integrated/` y sus pruebas offline reutilizando Engine/Ledger/ObservationSource/Inspector; después ejecutar solo la nueva suite y registrar sus resultados aquí. Todos los datos de prueba en directorios temporales, originales solo lectura.
