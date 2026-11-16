@@ -64,6 +64,17 @@ Siguiente acción exacta: ejecutar integración final sin `BatchTests` (ya entre
 
 Siguiente acción exacta: guardar commit final de código/documentación/evidencia; crear ../entregas-paper-v1/candidata-final.bundle; restaurar en ../entregas-paper-v1/restauracion-codigo y verificar fsck/HEAD/contenido. Ejecutar solo humo DOM y CLI --help restaurados, sin entrenamiento ni repetir 245 pruebas. Guardar recibo externo entrega-final.json. Verificar originales/parche previo y cierre del helper propio. Después entregar resumen y enlace a ENTREGA_PAPER.md. No activar observación u operaciones conectadas.
 
+## Cierre de desarrollo
+
+- Código integrado/documentado en `d5dc50a`, con working tree limpio. Bundle completo creado/verificado y restaurado en ../entregas-paper-v1/restauracion-codigo; fsck correcto y HEAD idéntico. El último commit posterior solo actualiza este punto de recuperación y se incorpora también al bundle/restauración.
+- Modelo del código restaurado: hashes congelados exactos, carga real y cálculo sobre vector sintético verificados; ninguna red ni lectura de test histórico. CLI --help y DOM de humo del restaurado comprobados. No se repitió entrenamiento ni la integración costosa.
+- Helper propio preview-02 cerrado, proceso terminó con código 0. Original neuronal y protocolo siguen limpios en Git; el parche ajeno del dashboard padre permanece intacto.
+- Recibo externo de cierre: ../entregas-paper-v1/entrega-final.json (commit efectivo del último checkpoint, bundle SHA256, restauración y pruebas). Su ubicación externa evita un hash autorreferencial.
+
+Estado entregado: candidata lista para apertura local y observación manual; **no habilitada para compras**. Bloqueos conservados: libro independiente pendiente, SPY sin protección acreditada, NO OPERAR del congelado, ausencia de ruta móvil nueva y QA visual bloqueada. No enviar órdenes ni eliminar bloqueos para producir actividad.
+
+Siguiente acción exacta del usuario: abrir Abrir-Paper.cmd, entrar a http://127.0.0.1:8792 con su contraseña existente, revisar Estado/perfil y pulsar Iniciar observación si desea recopilar datos. Para nuevas tareas, leer primero este archivo y entrega-final.json y verificar git status/log; no empezar desde cero ni repetir entrenamiento/pruebas ya acreditadas. Resolver SPY o preparar libro exige el procedimiento explícito descrito en ENTREGA_PAPER.md, conservando movimientos nuevos. Nunca usar main.py/run_bot.ps1 para esta entrega.
+
 ## Comandos y siguiente acción exacta
 
 Desde este directorio, usar el Python anterior con `-B -X utf8`. Siguiente: implementar `integrated/` y sus pruebas offline reutilizando Engine/Ledger/ObservationSource/Inspector; después ejecutar solo la nueva suite y registrar sus resultados aquí. Todos los datos de prueba en directorios temporales, originales solo lectura.
