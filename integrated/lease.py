@@ -38,3 +38,17 @@ class Lease:
                 try:_desbloquear(self.fd)
                 finally:
                     os.close(self.fd);self.fd=None;_held.discard(self.key)
+
+
+class ExistingLease(Lease):
+    """Fence legacy writers using their actual existing kernel lock, no file writes."""
+    def __enter__(self):
+        with _guard:
+            if self.key in _held:raise PaperError('Otro escritor activo en el libro original')
+            try:
+                fd=os.open(regular_path(self.directory/NOMBRE_BLOQUEO),os.O_RDWR)
+                try:_bloquear(fd)
+                except BaseException:os.close(fd);raise
+            except OSError:raise PaperError('Otro escritor activo o bloqueo original no accesible; no iniciar') from None
+            self.fd=fd;_held.add(self.key)
+        return self

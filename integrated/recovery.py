@@ -14,7 +14,7 @@ from .audit import Audit
 from .engine import CandidateEngine
 from .fixtures import FixtureObserver
 from .learning import save, sha
-from .lease import Lease
+from .lease import Lease, ExistingLease
 from .profile import settings
 from .service import IntegratedService
 from .simulation import ACCOUNT, SimulatedProvider, bootstrap
@@ -32,13 +32,25 @@ def prepare_account(source,config):
     """Explicit user-run operation, destination must not exist; no account GET/POST."""
     source=regular_path(source);target=database(config)
     if target.exists() or source==target:raise PaperError('Destino ya existe: conservar movimientos; nunca sobrescribir')
-    with Lease(config.root/'runtime/integrated-server-owner'), Lease(config.root/'runtime/model-session-owner'):
+    from contextlib import nullcontext
+    from datetime import datetime,timezone
+    import tempfile
+    backup=config.root/'runtime/preparation-backups'/datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')/'source.sqlite3'
+    from execution.accounting_lock import NOMBRE_BLOQUEO
+    fence=ExistingLease(source.parent) if (source.parent/NOMBRE_BLOQUEO).is_file() else nullcontext()
+    with Lease(config.root/'runtime/model-session-owner'), Lease(Path(tempfile.gettempdir())/'trading-bot-paper-account-leases'/config.account_id),fence:
         with closing(sqlite3.connect(source.as_uri()+'?mode=ro',uri=True)) as src:
             if src.execute('PRAGMA application_id').fetchone()[0]!=APP_ID:raise PaperError('Libro de origen no reconocido')
             version=src.execute('PRAGMA user_version').fetchone()[0]
             binding=src.execute('SELECT account_id,mode,endpoint FROM binding').fetchone()
             if binding!=(config.account_id,MODE,PAPER_URL):raise PaperError('Origen de otra cuenta o modalidad')
-        if version==1:return migrate_copy(source,config)
+        _sqlite_copy(source,backup)
+        if version==1:
+            report=migrate_copy(backup,config)
+            save(backup.parent/'receipt.json',dict(source=str(source),backup_sha256=sha(backup),destination=str(target),
+                consistent_sqlite_backup=True,original_opened_read_only=True,balances_reset=False,blocked=report['blocked'],
+                fills_copied=len(report['fills']),entries_enabled=False))
+            return report
         if version!=2:raise PaperError('Versión contable no compatible')
         with contexto_datos(target.parent):
             _sqlite_copy(source,target)
@@ -47,6 +59,9 @@ def prepare_account(source,config):
                 c.execute('UPDATE ma_meta SET paused=1,session_owner=NULL,session_active=0');c.commit()
             report=Ledger(config).report()
             Ledger(config).event('copy_prepared',dict(source_sha256=sha(source),cash_or_fills_changed=False))
+            save(backup.parent/'receipt.json',dict(source=str(source),backup_sha256=sha(backup),destination=str(target),
+                consistent_sqlite_backup=True,original_opened_read_only=True,balances_reset=False,blocked=report['blocked'],
+                fills_copied=len(report['fills']),entries_enabled=False))
             return report
 
 

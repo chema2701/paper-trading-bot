@@ -1,7 +1,6 @@
 """Candidate engine reuses the transactional outbox, reconciliation and OS lock.
 
-Connected entries remain NO OPERAR. Synthetic accepted decisions test the entire
-execution path. Time/signal exits replace an owned take-profit, retaining the
+Connected entries evaluate a separately authorized experiment. Time/signal exits replace an owned take-profit, retaining the
 native stop; they never cancel a bracket or create an independent short sale.
 """
 import copy
@@ -11,27 +10,48 @@ import uuid
 import tempfile
 from pathlib import Path
 from contextlib import closing
-from decimal import Decimal, ROUND_UP
+from decimal import Decimal, ROUND_UP, ROUND_DOWN
 
 from broker.alpaca_paper import PaperError, UncertainResponse, APIError, number
 from execution.accounting_lock import contexto_datos
 from execution.alpaca_ledger import TERMINAL
-from multiasset.engine import Engine, analyze, protection_issues
+from multiasset.engine import Engine, analyze
 from multiasset.ledger import encoded, identity, stamp
 from multiasset.provider import instant
 from multiasset.strategy import quote_info
 from multiasset.evidence import PendingEvidence
 from .profile import PROFILE, entry_decision
 from .lease import Lease
+from .fractional import CandidateLedger, protection_issues
+from .policy import VERSION, decide, validation_status
 
 
 class CandidateEngine(Engine):
     def __init__(self, *args, **kwargs):
+        self.legacy_directory=kwargs.pop('legacy_directory',None)
         super().__init__(*args, **kwargs)
+        self.book=CandidateLedger(self.config)
         self.management = False
         self.deterioration = {}
         self.model_lease = None
         self.account_lease = None
+        self.legacy_lease = None
+        self.entry_signals={}
+
+    def policy_status(self):
+        return (dict(authorized=True,version=VERSION,reason='SIMULACIÓN: autorización de fixture sin credenciales')
+            if self.provider.synthetic else validation_status(self.config.root))
+
+    def check_writer(self):
+        if self.session:return 'Escritor exclusivo: bloqueo de cuenta, instancia y libro original retenidos'
+        from contextlib import ExitStack
+        from .lease import ExistingLease
+        with ExitStack() as stack:
+            stack.enter_context(Lease(Path(tempfile.gettempdir())/'trading-bot-paper-account-leases'/self.config.account_id))
+            stack.enter_context(Lease(self.config.root/'runtime/model-session-owner'))
+            stack.enter_context(Lease(self.book.path.parent/'engine-owner'))
+            if self.legacy_directory:stack.enter_context(ExistingLease(self.legacy_directory))
+        return 'Sin otro escritor local compatible; al iniciar se retienen los bloqueos. Aplicaciones externas ajenas no comparten locks.'
 
     def begin(self, account, enable=False):
         self._authorize(account)
@@ -42,6 +62,10 @@ class CandidateEngine(Engine):
             try:
                 self.account_lease = Lease(Path(tempfile.gettempdir())/'trading-bot-paper-account-leases'/self.config.account_id)
                 self.account_lease.__enter__()
+                if self.legacy_directory:
+                    from .lease import ExistingLease
+                    self.legacy_lease=ExistingLease(self.legacy_directory)
+                    self.legacy_lease.__enter__()
                 self.model_lease.__enter__()
                 self.owner_lock = Lease(self.book.path.parent/'engine-owner')
                 self.owner_lock.__enter__()
@@ -59,6 +83,8 @@ class CandidateEngine(Engine):
                 state TEXT NOT NULL, new_broker_id TEXT, at TEXT NOT NULL)''')
                     c.execute('''CREATE TABLE IF NOT EXISTS ix_evidence(
                 seq INTEGER PRIMARY KEY, at TEXT NOT NULL, payload TEXT NOT NULL)''')
+                    c.execute('''CREATE TABLE IF NOT EXISTS ix_cancels(
+                broker_id TEXT PRIMARY KEY, reason TEXT NOT NULL, at TEXT NOT NULL)''')
                 if enable:
                     self.enable(account)
             except BaseException:
@@ -66,6 +92,8 @@ class CandidateEngine(Engine):
                 raise
 
     def enable(self, account):
+        if not self.policy_status()['authorized']:
+            raise PaperError('Estrategia sin autorización para comprar: '+self.policy_status()['reason'])
         super().enable(account)
         self.management = True
 
@@ -80,6 +108,9 @@ class CandidateEngine(Engine):
             if self.account_lease:
                 self.account_lease.__exit__(None,None,None)
                 self.account_lease=None
+            if self.legacy_lease:
+                self.legacy_lease.__exit__(None,None,None)
+                self.legacy_lease=None
 
     def _risk(self, snap, proposed=None):
         self.settings.require_ready()
@@ -112,7 +143,7 @@ class CandidateEngine(Engine):
         for o in report['orders']:
             if o['side'] == 'buy' and o['status'] not in TERMINAL:
                 req = json.loads(o['request'])
-                if req.get('order_class') != 'bracket':
+                if req.get('order_class') != 'bracket' and not (req.get('order_class')=='simple' and o['intent_key'].startswith('paper-fraction-v2:')):
                     raise PaperError('Entrada pendiente sin protección nativa')
                 reserved += max(Decimal(0), number(req['qty'])-number(o['filled_qty'])) * number(req['limit_price'])
                 pending.add(o['symbol'])
@@ -122,9 +153,9 @@ class CandidateEngine(Engine):
             value = number(proposed['qty']) * number(proposed['limit_price'])
             if proposed['symbol'] == 'SPY' or proposed['symbol'] in symbols:
                 raise PaperError('SPY es referencia o el símbolo ya tiene posición/entrada')
-            if number(proposed['qty']) != 1 or value > 10:
-                raise PaperError('Máximo USD 10 y una acción entera por entrada protegida')
-            if number(proposed['stop_loss']['stop_price']) < number(proposed['limit_price']) * number('.98'):
+            if value > 10 or number(proposed['qty'])<=0:
+                raise PaperError('Máximo USD 10 por entrada')
+            if proposed.get('order_class')=='bracket' and number(proposed['stop_loss']['stop_price']) < number(proposed['limit_price']) * number('.98'):
                 raise PaperError('La protección ampliaría el disparador de pérdida del 2%')
             symbols.add(proposed['symbol'])
         if len(symbols) > 10:
@@ -137,9 +168,21 @@ class CandidateEngine(Engine):
     def _payload(self, signal, session, quote):
         if signal['symbol'] == 'SPY':
             raise PaperError('SPY excluida de nuevas compras')
-        allowed, reason = entry_decision(signal, synthetic=self.provider.synthetic)
+        allowed, reason = entry_decision(signal, synthetic=self.provider.synthetic,authorization=self.policy_status())
         if not allowed:
             raise PaperError(reason)
+        info=quote_info(quote,self.clock(),30)
+        price=(number(info['ask'])*number('1.001')).quantize(Decimal('.01'),rounding=ROUND_UP)
+        if price>10:
+            asset=self.provider.assets().get(signal['symbol'],{})
+            if asset.get('fractionable') is not True:raise PaperError('Activo sin fracciones verificadas por GET assets')
+            qty=(number('10')/price).quantize(Decimal('.000000001'),rounding=ROUND_DOWN)
+            key='paper-fraction-v2:'+session+':'+signal['symbol']+':entry'
+            payload=dict(symbol=signal['symbol'],side='buy',type='limit',time_in_force='day',
+                qty=str(qty),limit_price=str(price),order_class='simple',extended_hours=False,
+                client_order_id=identity(self.config.account_id,key))
+            self.entry_signals[payload['client_order_id']]=dict(signal)
+            return key,payload
         key, payload = super()._payload(signal, session, quote)
         # One share limits partial exposure and preserves budget; never increase
         # the permitted loss fraction to compensate for cent rounding.
@@ -151,7 +194,142 @@ class CandidateEngine(Engine):
             raise PaperError('Protección del 2% incompatible con precio/spread; entrada bloqueada')
         key = 'paper-cash-10-v1:'+session+':'+signal['symbol']
         payload['client_order_id'] = identity(self.config.account_id, key)
+        self.entry_signals[payload['client_order_id']]=dict(signal)
         return key, payload
+
+    def _entry_signal_guard(self,payload):
+        if self.provider.synthetic:return
+        signal=dict(self.entry_signals.get(payload['client_order_id'],{}))
+        try:signal['fresh']=0<=(self.clock()-instant(signal.get('observed_at'))).total_seconds()<=90 and self.clock()<instant(signal.get('valid_until'))
+        except PaperError:signal['fresh']=False
+        allowed,reason=entry_decision(signal,authorization=self.policy_status())
+        if not allowed:raise PaperError('Señal caducada/no autorizada antes de POST: '+reason)
+
+    def _send(self,key,payload):
+        if payload.get('order_class')!='simple':
+            submit=self.provider.submit
+            def checked(p,guard=None):
+                def final():
+                    if guard:guard()
+                    self._entry_signal_guard(p)
+                return submit(p,guard=final)
+            self.provider.submit=checked
+            try:return super()._send(key,payload)
+            finally:self.provider.submit=submit
+        if not self.entries or self._control()['paused']:raise PaperError('Nuevas entradas pausadas')
+        snap=self._sync();self._risk(snap,payload)
+        market=self.provider.market(clock=self.clock)
+        if not self.entries or market['session'] not in key:raise PaperError('Reactivar manualmente o renovar señal de sesión')
+        quote=self.provider.quote(payload['symbol'])
+        def guard():
+            self._fraction_guard()
+            self._entry_signal_guard(payload)
+            if not self.entries or self._control()['paused']:raise PaperError('Entradas pausadas antes de POST')
+            info=quote_info(quote,self.clock(),30)
+            if info['spread_bps']>self.settings.rules['max_spread_bps'] or number(info['ask'])>number(payload['limit_price']):
+                raise PaperError('Cotización fraccionaria cambió; entrada bloqueada')
+        return self._simple_attempt(key,payload,guard)
+
+    def _fraction_guard(self):
+        if not self.management or not self.session:raise PaperError('Gestión manual apagada')
+        clock=(self.last_snapshot or {}).get('clock',{})
+        if (clock.get('is_open') is not True or abs((self.clock()-instant(clock.get('timestamp'))).total_seconds())>30
+            or self.clock()>=instant(clock['next_close'])):
+            raise PaperError('Mercado cerrado o reloj antiguo: no enviar órdenes DAY')
+
+    def _simple_attempt(self,key,payload,guard):
+        old=next((o for o in self.book.orders() if o['client_order_id']==payload['client_order_id']),None)
+        if old:return False  # Even rejected or uncertain identities cannot repeat.
+        guard();self.book.stage(key,payload)
+        if self.provider.find(payload['client_order_id']) is not None:
+            self._sync();return False
+        self.book.submitting(payload['client_order_id'])
+        try:self.provider.submit(payload,guard=guard)
+        except (APIError,UncertainResponse):
+            self.book.uncertain(payload['client_order_id']);self.pause()
+        except PaperError:
+            self.book.uncertain(payload['client_order_id']);self.entries=False;raise
+        self._sync()
+        current=next(o for o in self.book.orders() if o['client_order_id']==payload['client_order_id'])
+        if current['status'] in {'rejected','expired','canceled'}:self.pause()
+        return True
+
+    def _cancel_once(self,order,reason):
+        # Confirmation comes from order GET, never from the DELETE response.
+        with self.book.tx() as c:
+            prior=c.execute('SELECT 1 FROM ix_cancels WHERE broker_id=?',(order['broker_id'],)).fetchone()
+            if prior:return
+            c.execute('INSERT INTO ix_cancels VALUES(?,?,?)',(order['broker_id'],reason,stamp()))
+        self.book.event('fraction_cancel_attempt',dict(symbol=order['symbol'],reason=reason,broker_id=order['broker_id']))
+        try:self.provider.cancel_owned(order['broker_id'],self._fraction_guard)
+        except (APIError,UncertainResponse):self.entries=False
+
+    def _manage_fractions(self,signals):
+        actions=[]
+        for parent in self.book.orders():
+            if parent['side']!='buy' or not parent['intent_key'].startswith('paper-fraction-v2:'):continue
+            symbol=parent['symbol'];report=self.book.report()
+            qty=number(report['positions'].get(symbol,{}).get('qty',0))
+            if qty<=0:continue
+            if parent['status'] not in TERMINAL:
+                self.pause();self._cancel_once(parent,'partial_entry_freeze_remainder');self._sync()
+                parent=next(o for o in self.book.orders() if o['client_order_id']==parent['client_order_id'])
+                if parent['status'] not in TERMINAL:
+                    actions.append(dict(symbol=symbol,reason='Parcial expuesto: cancelación pendiente de GET; no vender ni duplicar'))
+                    continue
+                report=self.book.report();qty=number(report['positions'][symbol]['qty'])
+            owned=[o for o in report['orders'] if o['side']=='sell' and o['intent_key'].startswith(parent['intent_key']+':')]
+            active=[o for o in owned if o['status'] not in TERMINAL]
+            if any(o['status'] in {'prepared','submitting','uncertain'} for o in active):
+                self.pause();continue
+            if any(json.loads(o['request'])['type']=='market' for o in active):
+                self.pause();continue  # Market partial/response missing: retain identity until GET terminal.
+            fills=[f for f in report['fills'] if f['client_order_id']==parent['client_order_id']]
+            filled=sum((number(f['qty']) for f in fills),Decimal(0))
+            basis=sum((number(f['qty'])*number(f['price']) for f in fills),Decimal(0))/filled
+            elapsed=(self.clock()-instant(min(f['transaction_time'] for f in fills))).total_seconds()
+            quote=self.provider.quote(symbol);info=quote_info(quote,self.clock(),30)
+            signal=signals.get(symbol,{})
+            if signal.get('observed_at') and 0<=(self.clock()-instant(signal['observed_at'])).total_seconds()<=90:
+                prior=self.deterioration.get(symbol,(None,0))
+                if prior[0]!=signal['observed_at']:
+                    self.deterioration[symbol]=(signal['observed_at'],prior[1]+1 if signal.get('deteriorated') is True else 0)
+            else:self.deterioration.pop(symbol,None)
+            reason=('stop_2pct_local_backup' if number(info['bid'])<=basis*number('.98') else
+                'take_profit_4pct' if number(info['bid'])>=basis*number('1.04') else
+                'time_60m' if elapsed>=3600 else 'signal_two_observations' if self.deterioration.get(symbol,(None,0))[1]>=2 else None)
+            stop=next((o for o in active if json.loads(o['request'])['type']=='stop'),None)
+            if stop and number(json.loads(stop['request'])['qty'])-number(stop['filled_qty'])!=qty:
+                reason=reason or 'resize_after_partial_stop'
+            if stop and reason:
+                self.pause();self._cancel_once(stop,reason);self._sync()
+                refreshed=next(o for o in self.book.orders() if o['client_order_id']==stop['client_order_id'])
+                if refreshed['status'] not in TERMINAL:
+                    actions.append(dict(symbol=symbol,reason='Stop conservado hasta cancelación terminal GET; venta bloqueada'))
+                    continue
+                qty=number(self.book.report()['positions'][symbol]['qty'])
+                if qty<=0:continue  # Stop filled while cancellation was in flight.
+                stop=None
+            if stop:continue
+            # Rejects and lost responses are not silently replaced by fresh IDs.
+            if any(o['status']=='rejected' for o in owned):
+                self.pause();actions.append(dict(symbol=symbol,reason='Protección/salida rechazada; revisión requerida'));continue
+            generation=len(owned)
+            kind='market' if reason and reason!='resize_after_partial_stop' else 'stop'
+            key=parent['intent_key']+':'+kind+':'+str(generation)
+            payload=dict(symbol=symbol,side='sell',type=kind,time_in_force='day',qty=str(qty),
+                order_class='simple',extended_hours=False,client_order_id=identity(self.config.account_id,key))
+            if kind=='stop':payload['stop_price']=str((basis*number('.98')).quantize(Decimal('.01'),rounding=ROUND_UP))
+            def guard():
+                self._fraction_guard()
+                snap=self.last_snapshot
+                remote=next((p for p in snap['positions'] if p['symbol']==symbol),{})
+                if number(remote.get('qty_available',remote.get('qty',0)))<qty or any(o['symbol']==symbol and o['side']=='sell' for o in snap['open_orders']):
+                    raise PaperError('Cantidad reservada o venta concurrente; no abrir cortos')
+                quote_info(quote,self.clock(),30)
+            self._simple_attempt(key,payload,guard)
+            actions.append(dict(symbol=symbol,reason=reason or 'native_fractional_day_stop',identity=payload['client_order_id']))
+        return actions
 
     def _adopt(self, cohort):
         # The very first begin() runs before the candidate tables exist.
@@ -226,7 +404,7 @@ class CandidateEngine(Engine):
             return []  # Leave native protection intact; do not stage a doomed PATCH.
         signals = signals or {}
         report = self.book.report()
-        actions = []
+        actions = self._manage_fractions(signals)
         for parent in report['orders']:
             if parent['parent'] or parent['side'] != 'buy' or parent['status'] != 'filled' or parent['symbol']=='SPY':
                 continue
@@ -298,32 +476,41 @@ class CandidateEngine(Engine):
             try:
                 snap = self._sync()
                 exits = self.manage(signals)
-                if not self.provider.synthetic:
-                    result = dict(at=self.clock().isoformat(), policy='frozen-no-trade-1.01',
-                        decision='no_operar', ranking=[], execution=[], exits=exits)
-                else:
-                    result = analyze(self.provider, self.settings, clock=self.clock)
-                    result.update(execution=[], exits=exits)
-                    for row in result['ranking']:
-                        row.update(getattr(self.provider, 'fixture_signals', {}).get(row['symbol'], {}))
-                        if row['symbol']=='SPY':
-                            row.update(decision='referencia', reasons=['SPY excluida de compras'])
-                            continue
-                        if not self.entries or row['decision'] != 'candidato':
-                            continue
-                        try:
-                            key, payload = self._payload(row, result['market']['session'], self.provider.quote(row['symbol']))
-                            self._risk(self.last_snapshot or snap, payload)
-                            sent = self._send(key, payload)
-                            result['execution'].append(dict(symbol=row['symbol'], sent=sent))
-                            # A partial must suspend new risk immediately.
-                            if protection_issues(self.book.report()):
-                                self.pause()
-                                break
-                        except PaperError as e:
-                            result['execution'].append(dict(symbol=row['symbol'], sent=False, reason=str(e)))
-                            if isinstance(e, (PendingEvidence, UncertainResponse, APIError)) or self.book.report()['blocked']:
-                                raise
+                result = analyze(self.provider, self.settings, clock=self.clock)
+                result.update(execution=[], exits=exits,policy=VERSION,authorization=self.policy_status())
+                if self._control()['paused']:self.entries=False
+                for row in result['ranking']:
+                    quote=self.provider.quote(row['symbol'])
+                    # Connected forecasts come only from the independent observer;
+                    # synthetic fixtures are never read by a connected provider.
+                    source=(getattr(self.provider,'fixture_signals',{}).get(row['symbol'],{}) if self.provider.synthetic
+                        else (signals or {}).get(row['symbol'],{}))
+                    row.update(source)
+                    try:row['spread_bps']=quote_info(quote,self.clock(),30)['spread_bps']
+                    except PaperError:row['quality_ok']=False
+                    if not self.provider.synthetic:
+                        try:row['fresh']=0<=(self.clock()-instant(row.get('observed_at'))).total_seconds()<=90 and self.clock()<instant(row.get('valid_until'))
+                        except PaperError:row['fresh']=False
+                    decision=decide(row,synthetic=self.provider.synthetic,authorization=self.policy_status())
+                    row['policy_decision']=decision
+                    if row['symbol']=='SPY':
+                        row.update(decision='referencia',reasons=['SPY excluida de compras']);continue
+                    if row['decision']!='candidato' or not decision['allowed']:
+                        row['decision']='esperar';row['reasons'].append(decision['reason']);continue
+                    if not self.entries:continue
+                    try:
+                        key,payload=self._payload(row,result['market']['session'],quote)
+                        self._risk(self.last_snapshot or snap,payload)
+                        sent=self._send(key,payload)
+                        result['execution'].append(dict(symbol=row['symbol'],sent=sent))
+                        if payload.get('order_class')=='simple':
+                            result['exits'].extend(self._manage_fractions(signals or {}))
+                        if protection_issues(self.book.report()):
+                            self.pause();break
+                    except PaperError as e:
+                        result['execution'].append(dict(symbol=row['symbol'],sent=False,reason=str(e)))
+                        if isinstance(e,(PendingEvidence,UncertainResponse,APIError)) or self.book.report()['blocked']:raise
+                result['decision']='candidatos' if any(r['decision']=='candidato' and r.get('policy_decision',{}).get('allowed') for r in result['ranking']) else 'no_operar'
                 self.book.analysis(result)
                 self.last_error = None
                 return result
@@ -351,4 +538,6 @@ class CandidateEngine(Engine):
         with self.mutex,contexto_datos(self.book.path.parent),self.book.read() as c:
             exists=c.execute("SELECT 1 FROM sqlite_master WHERE name='ix_exits'").fetchone()
             result['exit_actions']=[dict(r) for r in c.execute('SELECT * FROM ix_exits')] if exists else []
+            result['protection_issues']=protection_issues(result)
+            result['policy']=self.policy_status()
         return result

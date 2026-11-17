@@ -7,21 +7,23 @@ from pathlib import Path
 
 from broker.alpaca_paper import PaperError
 from execution.accounting_lock import contexto_datos
-from multiasset.engine import protection_issues
+from .fractional import protection_issues
 from multiasset.provider import instant
 from neural_view.model import Inspector
 from research.predictive.features import TARGETS
 from .profile import PROFILE
+from .policy import VERSION, validation_status
 
 
 class IntegratedService:
     def __init__(self, audit, observer=None, consultation=None, engine=None, inspector=None,
-                 clock=None, monotonic=time.monotonic, registry=None):
+                 clock=None, monotonic=time.monotonic, registry=None, configuration=None):
         self.audit, self.observer, self.consultation, self.engine = audit, observer, consultation, engine
         self.inspector = inspector
         self.clock = clock or (lambda: __import__('datetime').datetime.now(__import__('datetime').timezone.utc))
         self.monotonic = monotonic
         self.registry = registry
+        self.configuration=configuration
         self.lock = threading.RLock()
         self.stop_event, self.wake = threading.Event(), threading.Event()
         self.thread = None
@@ -64,18 +66,31 @@ class IntegratedService:
                 detail = str(e) if isinstance(e, PaperError) else 'No disponible; revisar configuración o registro local'
                 checks.append(dict(name=name, ok=False, detail=detail))
         engine = self.engine
+        if self.configuration:checks.extend(copy.deepcopy(self.configuration))
         if engine is None:
-            checks.append(dict(name='Configuración de cuenta', ok=False,
-                detail='Faltan credenciales paper y/o libro contable independiente preparado. Consulta ENTREGA_PAPER.md.'))
+            if not self.configuration:
+                checks.extend([dict(name='Credenciales PAPER',ok=False,detail='Credenciales ausentes; configurar archivo privado existente'),
+                    dict(name='Libro independiente',ok=False,detail='Libro sin preparar; ejecutar prepare-account mediante copia consistente')])
         else:
             check('Endpoint y cuenta PAPER', lambda: engine.provider.account() and 'Endpoint paper fijo; UUID y estado de cuenta verificados')
-            if not engine.session:
-                check('Bloqueo de instancia y conciliación', lambda: engine.begin(engine.config.account_id))
-            else:
-                check('Conciliación', lambda: engine._sync() and 'Evidencia GET coherente')
+            account_ok=checks[-1]['ok']
+            check('Otro escritor activo',engine.check_writer)
+            writer_ok=checks[-1]['ok']
+            if account_ok and writer_ok:
+                if not engine.session:check('Conciliación GET',lambda:engine.begin(engine.config.account_id) or 'Órdenes, FILL, efectivo y posiciones conciliados')
+                else:check('Conciliación GET',lambda:engine._sync() and 'Evidencia GET coherente')
             if engine.last_snapshot:
-                check('Efectivo, reservas y protecciones (incluida SPY)', lambda: engine._risk(engine.last_snapshot))
+                check('Libro conciliado sin bloqueo persistente',lambda:engine.book.ready())
+                def protections():
+                    issues=protection_issues(engine.book.report())
+                    if issues:raise PaperError('; '.join(issues))
+                    return 'Protecciones verificadas; stop DAY fraccionario vence al cierre. TP/tiempo fraccionarios son locales.'
+                check('Protección pendiente (incluida SPY)',protections)
+                check('Efectivo y reservas, sin margen',lambda:engine._risk(engine.last_snapshot))
                 check('Mercado y reloj', lambda: self._market_check())
+            else:
+                checks.append(dict(name='Conciliación',ok=False,detail='Pendiente o inconsistente; revisar GET y bloqueo del escritor sin borrar movimientos'))
+            self.finance=engine.status()
         if self.observer is None:
             checks.append(dict(name='Datos auténticos recientes', ok=False, detail='Observador paper no configurado'))
         else:
@@ -90,8 +105,10 @@ class IntegratedService:
                     raise PaperError('Datos sintéticos no pueden habilitar cuenta conectada')
                 return 'Barras cerradas recibidas; seguimiento REST por minuto'
             check('Datos auténticos recientes', fresh)
-        checks.append(dict(name='Política de compra', ok=True,
-            detail='NO OPERAR / umbral 1.01. Una sesión válida puede terminar con cero operaciones.'))
+        policy=engine.policy_status() if engine else dict(authorized=False,reason='Requiere motor y validación independiente de la política '+VERSION)
+        checks.append(dict(name='Estrategia autorizada para comprar',ok=policy['authorized'],detail=policy['reason']))
+        for c in checks:
+            c['resolution']='Cumplido' if c['ok'] else c['detail']
         self.preflight_result = checks
         return checks
 
@@ -113,7 +130,7 @@ class IntegratedService:
         with self.lock:
             if self.stop_event.is_set():
                 raise PaperError('Servidor en cierre; no admite nueva activación')
-            if kind not in {'observe', 'preflight', 'start', 'pause', 'stop'}:
+            if kind not in {'observe', 'preflight', 'start', 'manage', 'pause', 'stop'}:
                 raise PaperError('Control desconocido')
             self._owner(token)
             def perform():
@@ -122,10 +139,18 @@ class IntegratedService:
                         if self.observer is None:
                             raise PaperError('Configura credenciales paper para iniciar observación auténtica')
                         self.observer.start()
-                    elif kind in {'preflight', 'start'}:
+                    elif kind in {'preflight', 'start','manage'}:
                         with contexto_datos(self.engine.book.path.parent) if self.engine else _null():
                             checks = self._checks()
-                        if kind == 'start':
+                        if kind=='manage':
+                            if not self.engine or not self.engine.session or not self.engine.last_snapshot:
+                                raise PaperError('Gestión bloqueada: requiere cuenta, escritor exclusivo y conciliación GET coherente')
+                            with contexto_datos(self.engine.book.path.parent):self.engine.book.ready()
+                            self.engine.management=True;self.engine.pause()
+                            self.owner,self.heartbeat=token,self.monotonic()
+                            self.audit.event('manual_exit_management',dict(entries_enabled=False,spy_managed=False))
+                            self.wake.set()
+                        elif kind == 'start':
                             if not all(c['ok'] for c in checks):
                                 raise PaperError('Inicio bloqueado: '+ '; '.join(c['name']+': '+c['detail'] for c in checks if not c['ok']))
                             with contexto_datos(self.engine.book.path.parent):
@@ -175,7 +200,9 @@ class IntegratedService:
                         for row in state.get('rows', []):
                             p = row.get('prediction')
                             if p and not p.get('stale') and p.get('p_net') is not None:
-                                signals[row['symbol']] = dict(observed_at=p['issued_at'], deteriorated=p['p_net'] < .5)
+                                signals[row['symbol']] = dict(observed_at=p['issued_at'],valid_until=p.get('valid_until'),
+                                    deteriorated=p['p_net'] < .5,probability_net=p['p_net'],
+                                    model_sha256=state.get('model_sha256'),quality_ok=True)
                         received = state['metadata'].get('last_received_at')
                         if engine.entries and (not received or state['metadata'].get('last_error')
                                 or not 0 <= (self.clock()-instant(received)).total_seconds() <= 90):
@@ -239,6 +266,8 @@ class IntegratedService:
                 running=bool(self.engine and self.engine.management), entries_enabled=bool(self.engine and self.engine.entries),
                 owner_present=self.owner is not None, automatic_restart=False, last_error=self.last_error,
                 account_suffix=self.engine.config.account_id[-6:] if self.engine else None),
+                policy=self.engine.policy_status() if self.engine else dict(version=VERSION,authorized=False,reason='Motor sin configurar'),
+                can_start=bool(self.preflight_result and all(c['ok'] for c in self.preflight_result)),
                 preflight=copy.deepcopy(self.preflight_result), finance=copy.deepcopy(self.finance),
                 environment='software_test_fixture' if self.engine and self.engine.provider.synthetic else 'alpaca_paper',
                 candidate_analysis=copy.deepcopy(getattr(self,'candidate_analysis',{})),

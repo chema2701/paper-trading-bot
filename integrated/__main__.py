@@ -51,6 +51,7 @@ def main(argv=None):
     promote=sub.add_parser('promote-analysis');promote.add_argument('--version',required=True)
     sub.add_parser('rollback-analysis')
     prepare=sub.add_parser('prepare-account');prepare.add_argument('--source',required=True);prepare.add_argument('--paper-config',default=str(EXISTING_PAPER))
+    review=sub.add_parser('account-review');review.add_argument('--output',required=True);review.add_argument('--paper-config',default=str(EXISTING_PAPER))
     backup=sub.add_parser('backup');backup.add_argument('--output',required=True)
     restore=sub.add_parser('restore-data');restore.add_argument('--source',required=True);restore.add_argument('--output',required=True)
     simulation=sub.add_parser('simulate');simulation.add_argument('--output',required=True)
@@ -62,6 +63,11 @@ def main(argv=None):
             if first!=getpass.getpass('Repetir contraseña: '):raise PaperError('Contraseñas distintas')
             create_auth(args.auth_file,first);print('Hash privado creado; contraseña no guardada.');return 0
         registry=BatchRegistry(ROOT,RUN)
+        if args.command=='account-review':
+            from .account_review import review
+            config=read_config(args.paper_config)
+            result=review(config,args.output,Path(args.paper_config).resolve().parent.parent/'runtime/alpaca-paper'/config.account_id)
+            print(json.dumps(result,ensure_ascii=False));return 0
         if args.command=='train-candidate':
             report=registry.train(args.manifest);print(json.dumps(report,ensure_ascii=False));return 0
         if args.command=='promote-analysis':
@@ -80,7 +86,7 @@ def main(argv=None):
             consult_settings=Settings.parse(example())
             capture=VerifiedCapture(args.capture) if Path(args.capture).exists() else None
             consultation=ConsultationService(consult_settings,RUN,capture)
-            observer=engine=None
+            observer=engine=None;configuration=[]
             if args.demo:
                 from .simulation import SimulatedProvider,ACCOUNT,bootstrap
                 from .fixtures import FixtureObserver
@@ -91,13 +97,24 @@ def main(argv=None):
                 audit=Audit(directory/'controls.sqlite3')
             else:
                 if Path(args.paper_config).is_file():
-                    config=read_config(args.paper_config)
-                    source=IncrementalObservationSource(args.paper_config,consult_settings,RUN,ROOT/'observation-data/candidate-v1')
-                    observer=ObservationService(source,consult_settings)
-                    if database(config).is_file():engine=CandidateEngine(ManagedProvider(config,settings()),settings())
+                    try:
+                        config=read_config(args.paper_config)
+                        configuration.append(dict(name='Credenciales PAPER locales',ok=True,detail='Estructura privada válida; autenticación remota se comprueba por GET'))
+                        source=IncrementalObservationSource(args.paper_config,consult_settings,RUN,ROOT/'observation-data/candidate-v1')
+                        observer=ObservationService(source,consult_settings)
+                        prepared=database(config).is_file()
+                        configuration.append(dict(name='Libro independiente',ok=prepared,detail='Copia preparada; conserva movimientos' if prepared else 'Libro sin preparar: ejecutar prepare-account --source con el libro original; nunca sobrescribir'))
+                        if prepared:
+                            original=Path(args.paper_config).resolve().parent.parent/'runtime/alpaca-paper'/config.account_id
+                            engine=CandidateEngine(ManagedProvider(config,settings()),settings(),legacy_directory=original)
+                    except (PaperError,ValueError,OSError):
+                        configuration.append(dict(name='Credenciales PAPER locales',ok=False,detail='Archivo privado inválido o no accesible; revisar formato, permisos y endpoint PAPER'))
+                else:
+                    configuration.append(dict(name='Credenciales PAPER locales',ok=False,detail='Credenciales ausentes: seleccionar archivo privado existente con --paper-config'))
+                    configuration.append(dict(name='Libro independiente',ok=False,detail='No verificable hasta configurar identidad PAPER'))
                 audit=Audit(ROOT/'runtime/integrated/controls.sqlite3')
             service=IntegratedService(audit,observer,consultation,engine,Inspector(RUN),
-                clock=(lambda:engine.provider.now) if args.demo else None,registry=registry)
+                clock=(lambda:engine.provider.now) if args.demo else None,registry=registry,configuration=configuration)
             auth=SessionAuth(args.auth_file)
             server=IntegratedServer(args.port,service,auth,args.origin)
             service.start_worker()

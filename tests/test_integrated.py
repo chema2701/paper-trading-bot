@@ -185,9 +185,12 @@ class EngineTests(unittest.TestCase):
         self.provider.fixture_signals['AAPL']['expected_gross_bps']=20
         self.start();self.engine.cycle();self.assertFalse(self.provider.posts)
 
-    def test_unaffordable_whole_share_blocks_fractional(self):
+    def test_unaffordable_whole_share_uses_day_fraction_with_native_stop(self):
         self.provider.mark=__import__('decimal').Decimal('100')
-        self.start();self.engine.cycle();self.assertFalse(self.provider.posts)
+        self.start();self.engine.cycle()
+        self.assertEqual([p['type'] for p in self.provider.posts],['limit','stop'])
+        self.assertEqual(self.provider.posts[0]['time_in_force'],'day')
+        self.assertFalse(self.report()['protection_issues'])
 
     def test_close_keeps_native_orders(self):
         self.buy();before=copy.deepcopy(self.provider.orders);self.engine.close()
@@ -237,7 +240,8 @@ class ControlsTests(unittest.TestCase):
         service=IntegratedService(self.audit)
         response=service.control('start','token','action-1234567890123456')
         self.assertFalse(response['ok'])
-        self.assertIn('Configuración de cuenta',response['error'])
+        self.assertIn('Credenciales PAPER',response['error'])
+        self.assertIn('Libro independiente',response['error'])
         self.assertFalse(service.state()['operations']['running'])
 
     def test_browser_session_lost_pauses_but_manages(self):

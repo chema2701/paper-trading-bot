@@ -1,7 +1,7 @@
 """Offline broker for dedicated demonstrations. No HTTP, credentials or real account."""
 import copy
 from datetime import datetime, timedelta, timezone
-from decimal import Decimal
+from decimal import Decimal,ROUND_DOWN
 
 from broker.alpaca_paper import PaperError, UncertainResponse, number
 from execution.accounting_lock import contexto_datos
@@ -23,7 +23,8 @@ class SimulatedProvider:
         self.now = datetime(2026,11,16,15,tzinfo=timezone.utc)
         self.cash, self.mark = Decimal('1000'), Decimal('5.60')
         self.quantities, self.orders, self.fills = {}, {}, []
-        self.posts, self.patches = [], []
+        self.posts, self.patches, self.deletes = [], [], []
+        self.cancel_behavior='canceled'
         self.behavior, self.exit_behavior = 'filled', 'filled'
         self.disconnected, self.stale, self.open = False, False, True
         self.fixture_signals = {'AAPL':dict(probability_net=.9, expected_gross_bps=50,
@@ -56,7 +57,7 @@ class SimulatedProvider:
             observed_at=self.now.isoformat(),source='SOFTWARE_TEST_FIXTURE')
 
     def assets(self):
-        return {s:dict(symbol=s,tradable=True,status='active',exchange='NASDAQ',**{'class':'us_equity'}) for s in UNIVERSE}
+        return {s:dict(symbol=s,tradable=True,fractionable=True,status='active',exchange='NASDAQ',**{'class':'us_equity'}) for s in UNIVERSE}
 
     def data(self,symbols,market):
         days=market['sessions'][-240:]
@@ -94,11 +95,13 @@ class SimulatedProvider:
         if o.get('order_class')=='bracket' and status=='filled':
             self.orders[cid+'-tp']['status']=self.orders[cid+'-sl']['status']='new'
         if o['side']=='sell' and status=='filled':
-            parent=next(p for p in self.orders.values() if p.get('order_class')=='bracket' and p['symbol']==o['symbol'])
-            sibling=parent['client_order_id']+'-sl' if o['type']=='limit' else parent['take_id']
-            self.orders[sibling]['status']='canceled'
+            parent=next((p for p in self.orders.values() if p.get('order_class')=='bracket' and p['symbol']==o['symbol']),None)
+            if parent:
+                sibling=parent['client_order_id']+'-sl' if o['type']=='limit' else parent['take_id']
+                self.orders[sibling]['status']='canceled'
 
     def submit(self,payload,guard=None):
+        if payload.get('order_class')=='simple':return self._submit_simple(payload,guard)
         validate_entry(payload)
         if guard:guard()
         self.posts.append(copy.deepcopy(payload))
@@ -116,6 +119,31 @@ class SimulatedProvider:
             self.orders[cid]['status']='rejected';self.orders[cid+'-sl']['status']=self.orders[cid+'-tp']['status']='canceled'
         if self.behavior in {'timeout_after','timeout_after_fill'}:raise UncertainResponse('Respuesta simulada perdida')
         return self.find(cid)
+
+    def _submit_simple(self,payload,guard):
+        from .fractional import validate_simple
+        validate_simple(payload)
+        if guard:guard()
+        self.posts.append(copy.deepcopy(payload))
+        if self.behavior=='timeout_before':raise UncertainResponse('Timeout antes de simple')
+        cid=payload['client_order_id']
+        if cid in self.orders:raise PaperError('POST duplicado')
+        self.orders[cid]=dict(payload,id='simple-'+str(len(self.posts)),status='new',filled_qty='0',filled_avg_price=None)
+        if self.behavior=='rejected':self.orders[cid]['status']='rejected'
+        elif payload['type']!='stop':
+            if self.behavior=='partial':self.fill(cid,str((number(payload['qty'])/2).quantize(Decimal('.000000001'),rounding=ROUND_DOWN)),self.mark,'partially_filled')
+            elif self.behavior in {'filled','timeout_after_fill'}:self.fill(cid,payload['qty'],self.mark)
+        if self.behavior in {'timeout_after','timeout_after_fill'}:raise UncertainResponse('Respuesta simple perdida')
+        return self.find(cid)
+
+    def cancel_owned(self,bid,guard):
+        guard();self.deletes.append(bid)
+        if self.cancel_behavior=='timeout_before':raise UncertainResponse('Cancelación perdida')
+        order=next(o for o in self.orders.values() if o['id']==bid)
+        if self.cancel_behavior=='fill_race':
+            self.fill(order['client_order_id'],str(number(order['qty'])-number(order['filled_qty'])),order.get('stop_price',self.mark))
+        else:order['status']='canceled'
+        if self.cancel_behavior=='timeout_after':raise UncertainResponse('Respuesta de cancelación perdida')
 
     def replace_take(self,bid,price,identity,guard):
         guard();self.patches.append(identity)
