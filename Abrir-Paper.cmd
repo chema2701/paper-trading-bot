@@ -7,6 +7,6 @@ if not exist "%PAPER_PYTHON%" (
   pause
   exit /b 2
 )
-"%PAPER_PYTHON%" -B -X utf8 -m integrated serve %*
+"%PAPER_PYTHON%" -B -X utf8 -m integrated serve --open-browser %*
 if errorlevel 1 pause
 endlocal

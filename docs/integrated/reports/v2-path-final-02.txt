@@ -1,0 +1,8 @@
+test_daily_cache_restart_only_downloads_missing_days (test_integrated_v2.Fractions.test_daily_cache_restart_only_downloads_missing_days) ... ok
+test_fraction_transport_exact_day_contract_and_final_guard (test_integrated_v2.Fractions.test_fraction_transport_exact_day_contract_and_final_guard) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.440s
+
+OK
+RESULTADO: 2 pruebas; fallos=0; errores=0; solo loopback

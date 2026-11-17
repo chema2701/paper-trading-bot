@@ -15,6 +15,12 @@ from integrated.service import IntegratedService
 from integrated.fixtures import FixtureObserver
 from integrated.audit import Audit
 from integrated.lease import ExistingLease
+from integrated.engine import CandidateEngine
+from integrated.profile import settings
+from integrated.broker import ManagedProvider,ExitTransport
+from integrated.simulation import ACCOUNT
+from broker.alpaca_paper import Config,UncertainResponse
+from integrated.precision_review import resolve as resolve_precision,BLOCK
 from test_integrated import EngineTests
 from test_integrated_http import HTTPTests
 
@@ -119,6 +125,93 @@ class Fractions(unittest.TestCase):
         with ExistingLease(original):
             with self.assertRaises(TimeoutError):
                 with contexto_datos(original,timeout=0):pass
+
+    def test_precision_reconciliation_preserves_subcent_cash_and_fills(self):
+        with contexto_datos(self.engine.book.path.parent),self.engine.book.tx() as c:
+            c.execute("UPDATE binding SET initial_cash='1000.01000044202',cash='1000.01000044202'")
+        self.start()
+        self.assertEqual(self.report()['cash'],'1000.01000044202')
+        self.assertFalse(self.report()['blocked'])
+
+    def test_explicit_precision_review_only_clears_recorded_false_block(self):
+        with contexto_datos(self.engine.book.path.parent),self.engine.book.tx() as c:
+            c.execute("UPDATE binding SET initial_cash='1000.01000044202',cash='1000.01000044202',blocked=?",(BLOCK,))
+        report=self.report();prior=self.root/'runtime/prior-review.json';prior.parent.mkdir(exist_ok=True)
+        prior.write_text(json.dumps(dict(ledger_block=BLOCK,external_orders_sent=0,entries_activated=False,
+            error='Discrepancia financiera confirmada en tres observaciones completas estables',cash=report['cash'],
+            positions=report['positions'],remote_evidence=dict(cash='1000'))),encoding='utf-8')
+        result=resolve_precision(self.engine,prior)
+        self.assertFalse(result['balances_changed']);self.assertFalse(self.report()['blocked'])
+        self.assertFalse(self.engine.entries)
+
+    def test_connected_engine_evaluates_real_signal_path_in_offline_transport(self):
+        # A simulation marked as connected exercises the exact connected branch;
+        # the provider remains in-memory, never credentials or a real POST.
+        self.engine.close();self.provider.synthetic=False;self.provider.mark=Decimal('100')
+        engine=CandidateEngine(self.provider,settings(),clock=lambda:self.provider.now)
+        authorization=Policy().authorization()
+        try:
+            with patch.object(engine,'policy_status',return_value=authorization):
+                engine.begin(self.provider.config.account_id,True)
+                signal=dict(Policy().signal(),observed_at=self.provider.now.isoformat(),valid_until=(self.provider.now+timedelta(minutes=1)).isoformat())
+                result=engine.cycle({'AAPL':signal})
+                self.assertEqual([o['type'] for o in self.provider.posts],['limit','stop'])
+                self.assertTrue(next(r for r in result['ranking'] if r['symbol']=='AAPL')['policy_decision']['allowed'])
+                self.assertTrue(all(r['policy_decision']['allowed'] is False for r in result['ranking'] if r['symbol'] not in {'AAPL','SPY'}))
+                self.assertTrue(any(e['kind']=='entry_final_policy_check' for e in engine.status()['events']))
+        finally:engine.close();self.provider.synthetic=True
+
+    def test_daily_cache_restart_only_downloads_missing_days(self):
+        provider=object.__new__(ManagedProvider);provider.config=self.config;provider.settings=settings();calls=[]
+        market=self.provider.market();market['last_complete']='2026-11-13'
+        def get(path,service='trade',**params):
+            calls.append((path,params))
+            return dict(quotes={'AAPL':self.provider.quote('AAPL')}) if 'quotes' in path else dict(bars={'AAPL':[dict(t=market['last_complete']+'T05:00:00Z',c=100,v=1)]})
+        provider.get=get
+        provider.data(['AAPL'],market);provider.data(['AAPL'],market)
+        self.assertEqual(sum('bars' in p for p,_ in calls),1)
+        other=object.__new__(ManagedProvider);other.config=self.config;other.settings=settings();other.get=get
+        other.data(['AAPL'],market);self.assertEqual(sum('bars' in p for p,_ in calls),1)
+        market['last_complete']='2026-11-16';other.data(['AAPL'],market)
+        self.assertEqual([p['start'] for name,p in calls if 'bars' in name][-1],'2026-11-09')
+
+    def test_fraction_transport_exact_day_contract_and_final_guard(self):
+        from unittest.mock import MagicMock
+        transport=ExitTransport(Config(ACCOUNT,'synthetic-key','synthetic-secret',root=self.root),settings())
+        key,payload=self.engine._payload(self.provider.fixture_signals['AAPL']|{'symbol':'AAPL'},'2026-11-16',self.provider.quote('AAPL'))
+        # Explicit fraction payload, with no real credential or network.
+        payload=dict(symbol='AAPL',side='buy',type='limit',time_in_force='day',qty='.01',limit_price='100.00',
+            order_class='simple',extended_hours=False,client_order_id=payload['client_order_id'])
+        response=MagicMock(status=200);response.read.return_value=b'{"status":"accepted"}'
+        connection=MagicMock();connection.getresponse.return_value=response
+        guards=[]
+        with patch('integrated.broker.http.client.HTTPSConnection',return_value=connection) as factory:
+            transport.request('trade','POST','/v2/orders',payload,guard=lambda:guards.append(True))
+            self.assertEqual(factory.call_args.args[0],'paper-api.alpaca.markets')
+            args,kwargs=connection.request.call_args
+            self.assertEqual(args,('POST','/v2/orders'));self.assertEqual(json.loads(kwargs['body']),payload)
+            self.assertEqual(guards,[True])
+            factory.reset_mock()
+            def deny():raise PaperError('Sesión apagada')
+            with self.assertRaises(PaperError):transport.request('trade','POST','/v2/orders',payload,guard=deny)
+            factory.assert_not_called()
+            with self.assertRaises(PaperError):transport.request('trade','POST','/v2/orders',dict(payload,time_in_force='gtc'),guard=lambda:None)
+            previous_calls=connection.request.call_count
+            connection.request.side_effect=OSError('synthetic timeout')
+            with self.assertRaises(UncertainResponse):transport.request('trade','POST','/v2/orders',payload,guard=lambda:None)
+            self.assertEqual(connection.request.call_count-previous_calls,1)  # No retry.
+
+    def test_connected_final_guard_recalculates_net_cost_after_spread_change(self):
+        self.provider.synthetic=False
+        engine=CandidateEngine(self.provider,settings(),clock=lambda:self.provider.now)
+        signal=dict(Policy().signal(),observed_at=self.provider.now.isoformat(),valid_until=(self.provider.now+timedelta(minutes=1)).isoformat())
+        engine.entry_signals['intent']=signal
+        quote=dict(self.provider.quote('AAPL'),bp='99.75',ap='100')
+        try:
+            with patch.object(engine,'policy_status',return_value=Policy().authorization()):
+                engine._entry_signal_guard(dict(client_order_id='intent',limit_price='100.10'))
+                with self.assertRaises(PaperError):engine._entry_signal_guard(dict(client_order_id='intent',limit_price='100.10'),quote)
+        finally:engine.close();self.provider.synthetic=True
 
 
 class Policy(unittest.TestCase):

@@ -1,0 +1,11 @@
+test_connected_final_guard_recalculates_net_cost_after_spread_change (test_integrated_v2.Fractions.test_connected_final_guard_recalculates_net_cost_after_spread_change) ... ok
+test_connected_engine_evaluates_real_signal_path_in_offline_transport (test_integrated_v2.Fractions.test_connected_engine_evaluates_real_signal_path_in_offline_transport) ... ok
+test_daily_cache_restart_only_downloads_missing_days (test_integrated_v2.Fractions.test_daily_cache_restart_only_downloads_missing_days) ... ok
+test_fraction_transport_exact_day_contract_and_final_guard (test_integrated_v2.Fractions.test_fraction_transport_exact_day_contract_and_final_guard) ... ok
+test_e2e_double_click_pause_stop_across_threads (test_integrated_http.HTTPTests.test_e2e_double_click_pause_stop_across_threads) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 5.424s
+
+OK
+RESULTADO: 5 pruebas; fallos=0; errores=0; solo loopback

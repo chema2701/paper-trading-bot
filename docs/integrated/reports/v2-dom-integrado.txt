@@ -1,0 +1,1 @@
+Integrated DOM: login, 7 sections, 6 controls, profile confirmation, blocked start reasons, double click, CSRF, synthetic label, safe text and logout PASS. No visual approval.

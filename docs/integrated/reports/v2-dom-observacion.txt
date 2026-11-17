@@ -1,0 +1,11 @@
+ok probabilities separated and fixture identified
+ok SPY absence is not zero probability
+ok expiry is updated locally without network
+ok pause marks cached probability stale
+ok empty score sample remains unknown
+ok chart SVG hidden attribute toggles correctly
+ok legacy mode hides model card
+ok protocol future counts stay unknown and registration stays inactive
+ok closed unobserved session is explicit without zero probabilities
+ok legacy profile hides protocol progress
+{"software_only":true,"dom_fixture_tests":10,"passed":10,"network_calls":0,"visual_approval":false}

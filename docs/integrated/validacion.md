@@ -1,4 +1,6 @@
-# Validación técnica y límites de entrega
+# Validación técnica y límites de entrega (archivo histórico del 15-11-2026)
+
+La entrega vigente y sus comprobaciones del 17-11-2026 están en [validacion-v2.md](validacion-v2.md). Los impedimentos de configuración y la ruta fraccionaria descritos abajo corresponden a la versión anterior, conservada aquí como evidencia histórica.
 
 Fecha de referencia: 15 de noviembre de 2026, Ciudad de México. No se ejecutó main.py/run_bot.ps1 ni un servidor conectado. No se enviaron órdenes externas, cambiaron credenciales, configuraron tareas/proxy/firewall o modificaron carteras/SPY originales.
 

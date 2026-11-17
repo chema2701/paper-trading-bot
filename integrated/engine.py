@@ -29,6 +29,7 @@ from .policy import VERSION, decide, validation_status
 class CandidateEngine(Engine):
     def __init__(self, *args, **kwargs):
         self.legacy_directory=kwargs.pop('legacy_directory',None)
+        kwargs.setdefault('read_timeout',30)
         super().__init__(*args, **kwargs)
         self.book=CandidateLedger(self.config)
         self.management = False
@@ -37,6 +38,7 @@ class CandidateEngine(Engine):
         self.account_lease = None
         self.legacy_lease = None
         self.entry_signals={}
+        self.final_entry_checks={}
 
     def policy_status(self):
         return (dict(authorized=True,version=VERSION,reason='SIMULACIÓN: autorización de fixture sin credenciales')
@@ -145,7 +147,7 @@ class CandidateEngine(Engine):
                 req = json.loads(o['request'])
                 if req.get('order_class') != 'bracket' and not (req.get('order_class')=='simple' and o['intent_key'].startswith('paper-fraction-v2:')):
                     raise PaperError('Entrada pendiente sin protección nativa')
-                reserved += max(Decimal(0), number(req['qty'])-number(o['filled_qty'])) * number(req['limit_price'])
+                reserved += max(Decimal(0), number(req['qty'])-number(o['filled_qty'])) * number(req['limit_price']) * number('1.0001')
                 pending.add(o['symbol'])
         value = Decimal(0)
         symbols = held | pending
@@ -153,14 +155,14 @@ class CandidateEngine(Engine):
             value = number(proposed['qty']) * number(proposed['limit_price'])
             if proposed['symbol'] == 'SPY' or proposed['symbol'] in symbols:
                 raise PaperError('SPY es referencia o el símbolo ya tiene posición/entrada')
-            if value > 10 or number(proposed['qty'])<=0:
-                raise PaperError('Máximo USD 10 por entrada')
+            if value*number('1.0001') > 10 or number(proposed['qty'])<=0:
+                raise PaperError('Máximo USD 10 por entrada incluyendo reserva de comisión estimada')
             if proposed.get('order_class')=='bracket' and number(proposed['stop_loss']['stop_price']) < number(proposed['limit_price']) * number('.98'):
                 raise PaperError('La protección ampliaría el disparador de pérdida del 2%')
             symbols.add(proposed['symbol'])
         if len(symbols) > 10:
             raise PaperError('Máximo diez posiciones, incluidas SPY y entradas pendientes')
-        if reserved + value > number(account['cash']):
+        if reserved + value*number('1.0001') > number(account['cash']):
             raise PaperError('Efectivo disponible insuficiente; margen prohibido')
         return dict(cash=str(number(account['cash'])), reserved=str(reserved), positions=len(symbols),
             budget='available_cash', daily_cutoff=None)
@@ -176,7 +178,7 @@ class CandidateEngine(Engine):
         if price>10:
             asset=self.provider.assets().get(signal['symbol'],{})
             if asset.get('fractionable') is not True:raise PaperError('Activo sin fracciones verificadas por GET assets')
-            qty=(number('10')/price).quantize(Decimal('.000000001'),rounding=ROUND_DOWN)
+            qty=(number('10')/(price*number('1.0001'))).quantize(Decimal('.000000001'),rounding=ROUND_DOWN)
             key='paper-fraction-v2:'+session+':'+signal['symbol']+':entry'
             payload=dict(symbol=signal['symbol'],side='buy',type='limit',time_in_force='day',
                 qty=str(qty),limit_price=str(price),order_class='simple',extended_hours=False,
@@ -197,25 +199,41 @@ class CandidateEngine(Engine):
         self.entry_signals[payload['client_order_id']]=dict(signal)
         return key, payload
 
-    def _entry_signal_guard(self,payload):
+    def _entry_signal_guard(self,payload,quote=None):
         if self.provider.synthetic:return
         signal=dict(self.entry_signals.get(payload['client_order_id'],{}))
+        if quote is not None:
+            info=quote_info(quote,self.clock(),30)
+            signal['spread_bps']=info['spread_bps']
+            if number(info['ask'])>number(payload['limit_price']) or info['spread_bps']>self.settings.rules['max_spread_bps']:
+                raise PaperError('Cotización final excede precio/spread permitido')
         try:signal['fresh']=0<=(self.clock()-instant(signal.get('observed_at'))).total_seconds()<=90 and self.clock()<instant(signal.get('valid_until'))
         except PaperError:signal['fresh']=False
-        allowed,reason=entry_decision(signal,authorization=self.policy_status())
-        if not allowed:raise PaperError('Señal caducada/no autorizada antes de POST: '+reason)
+        authorization=self.policy_status()
+        decision=decide(signal,authorization=authorization)
+        self.final_entry_checks[payload['client_order_id']]=dict(decision=decision,
+            quote=None if quote is None else info,checked_at=self.clock().isoformat(),
+            authorization_sha256=authorization.get('report_sha256'),model_sha256=signal.get('model_sha256'))
+        if not decision['allowed']:raise PaperError('Señal caducada/no autorizada antes de POST: '+decision['reason'])
+
+    def _record_entry_check(self,payload):
+        check=self.final_entry_checks.pop(payload['client_order_id'],None)
+        if check:self.book.event('entry_final_policy_check',dict(client_order_id=payload['client_order_id'],**check))
 
     def _send(self,key,payload):
         if payload.get('order_class')!='simple':
             submit=self.provider.submit
             def checked(p,guard=None):
+                quote=self.provider.quote(p['symbol'])
                 def final():
                     if guard:guard()
-                    self._entry_signal_guard(p)
+                    self._entry_signal_guard(p,quote)
                 return submit(p,guard=final)
             self.provider.submit=checked
             try:return super()._send(key,payload)
-            finally:self.provider.submit=submit
+            finally:
+                self.provider.submit=submit
+                self._record_entry_check(payload)
         if not self.entries or self._control()['paused']:raise PaperError('Nuevas entradas pausadas')
         snap=self._sync();self._risk(snap,payload)
         market=self.provider.market(clock=self.clock)
@@ -223,12 +241,13 @@ class CandidateEngine(Engine):
         quote=self.provider.quote(payload['symbol'])
         def guard():
             self._fraction_guard()
-            self._entry_signal_guard(payload)
+            self._entry_signal_guard(payload,quote)
             if not self.entries or self._control()['paused']:raise PaperError('Entradas pausadas antes de POST')
             info=quote_info(quote,self.clock(),30)
             if info['spread_bps']>self.settings.rules['max_spread_bps'] or number(info['ask'])>number(payload['limit_price']):
                 raise PaperError('Cotización fraccionaria cambió; entrada bloqueada')
-        return self._simple_attempt(key,payload,guard)
+        try:return self._simple_attempt(key,payload,guard)
+        finally:self._record_entry_check(payload)
 
     def _fraction_guard(self):
         if not self.management or not self.session:raise PaperError('Gestión manual apagada')
@@ -480,13 +499,15 @@ class CandidateEngine(Engine):
                 result.update(execution=[], exits=exits,policy=VERSION,authorization=self.policy_status())
                 if self._control()['paused']:self.entries=False
                 for row in result['ranking']:
-                    quote=self.provider.quote(row['symbol'])
+                    quote=getattr(self.provider,'analysis_quote',self.provider.quote)(row['symbol'])
                     # Connected forecasts come only from the independent observer;
                     # synthetic fixtures are never read by a connected provider.
                     source=(getattr(self.provider,'fixture_signals',{}).get(row['symbol'],{}) if self.provider.synthetic
                         else (signals or {}).get(row['symbol'],{}))
                     row.update(source)
-                    try:row['spread_bps']=quote_info(quote,self.clock(),30)['spread_bps']
+                    try:
+                        row['execution_quote']=quote_info(quote,self.clock(),30)
+                        row['spread_bps']=row['execution_quote']['spread_bps']
                     except PaperError:row['quality_ok']=False
                     if not self.provider.synthetic:
                         try:row['fresh']=0<=(self.clock()-instant(row.get('observed_at'))).total_seconds()<=90 and self.clock()<instant(row.get('valid_until'))

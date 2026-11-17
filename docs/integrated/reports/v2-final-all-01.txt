@@ -1,0 +1,151 @@
+test_browser_session_lost_pauses_but_manages (test_integrated.ControlsTests.test_browser_session_lost_pauses_but_manages) ... ok
+test_control_specific_missing_configuration (test_integrated.ControlsTests.test_control_specific_missing_configuration) ... ok
+test_durable_double_click_and_reload (test_integrated.ControlsTests.test_durable_double_click_and_reload) ... ok
+test_failed_save_never_replays_effect (test_integrated.ControlsTests.test_failed_save_never_replays_effect) ... ok
+test_real_endpoint_and_environment_paths_forbidden (test_integrated.ControlsTests.test_real_endpoint_and_environment_paths_forbidden) ... ok
+test_activation_required_and_restart_disarmed (test_integrated.EngineTests.test_activation_required_and_restart_disarmed) ... ok
+test_close_keeps_native_orders (test_integrated.EngineTests.test_close_keeps_native_orders) ... ok
+test_disconnect_does_not_reactivate (test_integrated.EngineTests.test_disconnect_does_not_reactivate) ... ok
+test_discrepant_cash_never_repaired (test_integrated.EngineTests.test_discrepant_cash_never_repaired) ... ok
+test_existing_spy_discrepancy_blocks_without_modification (test_integrated.EngineTests.test_existing_spy_discrepancy_blocks_without_modification) ... ok
+test_frozen_and_high_probability_alone_never_buy (test_integrated.EngineTests.test_frozen_and_high_probability_alone_never_buy) ... ok
+test_full_budget_and_no_daily_cutoff (test_integrated.EngineTests.test_full_budget_and_no_daily_cutoff) ... ok
+test_native_stop_fill_accounted_once (test_integrated.EngineTests.test_native_stop_fill_accounted_once) ... ok
+test_partial_then_complete_not_duplicated (test_integrated.EngineTests.test_partial_then_complete_not_duplicated) ... ok
+test_pause_manages_time_exit_retaining_stop (test_integrated.EngineTests.test_pause_manages_time_exit_retaining_stop) ... ok
+test_pending_orders_reserve_cash_and_ten_slots (test_integrated.EngineTests.test_pending_orders_reserve_cash_and_ten_slots) ... ok
+test_reject_and_cancel_no_duplicate (test_integrated.EngineTests.test_reject_and_cancel_no_duplicate) ... ok
+test_signal_requires_distinct_recent_observations (test_integrated.EngineTests.test_signal_requires_distinct_recent_observations) ... ok
+test_spy_excluded (test_integrated.EngineTests.test_spy_excluded) ... ok
+test_stale_quote_no_orders (test_integrated.EngineTests.test_stale_quote_no_orders) ... ok
+test_start_and_stop_from_different_http_threads (test_integrated.EngineTests.test_start_and_stop_from_different_http_threads) ... ok
+test_timeout_after_fill_uses_get_not_duplicate (test_integrated.EngineTests.test_timeout_after_fill_uses_get_not_duplicate) ... ok
+test_timeout_before_remains_pending_after_restart (test_integrated.EngineTests.test_timeout_before_remains_pending_after_restart) ... ok
+test_training_promotion_blocked_during_session (test_integrated.EngineTests.test_training_promotion_blocked_during_session) ... ok
+test_two_independent_roots_same_account_blocked (test_integrated.EngineTests.test_two_independent_roots_same_account_blocked) ... ok
+test_two_instances (test_integrated.EngineTests.test_two_instances) ... ok
+test_unaffordable_whole_share_uses_day_fraction_with_native_stop (test_integrated.EngineTests.test_unaffordable_whole_share_uses_day_fraction_with_native_stop) ... ok
+test_uncertain_exit_not_retried_and_blocks_new_enable (test_integrated.EngineTests.test_uncertain_exit_not_retried_and_blocks_new_enable) ... ok
+test_uncertain_exit_recovery (test_integrated.EngineTests.test_uncertain_exit_recovery) ... ok
+test_write_failed_no_post (test_integrated.EngineTests.test_write_failed_no_post) ... ok
+test_http_fractional_roundtrip_partial_pause_disconnect_restart (test_integrated_v2.DashboardFraction.test_http_fractional_roundtrip_partial_pause_disconnect_restart) ... ok
+test_cancel_lost_after_acceptance_recovers_via_get (test_integrated_v2.Fractions.test_cancel_lost_after_acceptance_recovers_via_get) ... ok
+test_cancel_lost_before_acceptance_does_not_duplicate_or_sell (test_integrated_v2.Fractions.test_cancel_lost_before_acceptance_does_not_duplicate_or_sell) ... ok
+test_connected_engine_evaluates_real_signal_path_in_offline_transport (test_integrated_v2.Fractions.test_connected_engine_evaluates_real_signal_path_in_offline_transport) ... ok
+test_daily_cache_restart_only_downloads_missing_days (test_integrated_v2.Fractions.test_daily_cache_restart_only_downloads_missing_days) ... ok
+test_explicit_precision_review_only_clears_recorded_false_block (test_integrated_v2.Fractions.test_explicit_precision_review_only_clears_recorded_false_block) ... ok
+test_fraction_transport_exact_day_contract_and_final_guard (test_integrated_v2.Fractions.test_fraction_transport_exact_day_contract_and_final_guard) ... FAIL
+test_fraction_unavailable_blocks (test_integrated_v2.Fractions.test_fraction_unavailable_blocks) ... ok
+test_insufficient_cash_has_no_reservation_or_post (test_integrated_v2.Fractions.test_insufficient_cash_has_no_reservation_or_post) ... ok
+test_original_writer_kernel_lock_is_fenced (test_integrated_v2.Fractions.test_original_writer_kernel_lock_is_fenced) ... ok
+test_partial_cancels_remainder_then_protects_exact_fill (test_integrated_v2.Fractions.test_partial_cancels_remainder_then_protects_exact_fill) ... ok
+test_precision_reconciliation_preserves_subcent_cash_and_fills (test_integrated_v2.Fractions.test_precision_reconciliation_preserves_subcent_cash_and_fills) ... ok
+test_restart_expired_stop_requires_manual_management (test_integrated_v2.Fractions.test_restart_expired_stop_requires_manual_management) ... ok
+test_stop_fill_during_cancel_never_sells_twice (test_integrated_v2.Fractions.test_stop_fill_during_cancel_never_sells_twice) ... ok
+test_stop_rejected_blocks_entries (test_integrated_v2.Fractions.test_stop_rejected_blocks_entries) ... ok
+test_take_profit_cancels_stop_before_exact_sell (test_integrated_v2.Fractions.test_take_profit_cancels_stop_before_exact_sell) ... ok
+test_ten_slots_include_fractional_reservations (test_integrated_v2.Fractions.test_ten_slots_include_fractional_reservations) ... ok
+test_time_exit_in_pause_and_stop_leaves_native_orders (test_integrated_v2.Fractions.test_time_exit_in_pause_and_stop_leaves_native_orders) ... ok
+test_connected_can_accept_actual_criteria_with_independent_payoffs (test_integrated_v2.Policy.test_connected_can_accept_actual_criteria_with_independent_payoffs) ... ok
+test_connected_no_self_approved_signal_or_fabricated_expectancy (test_integrated_v2.Policy.test_connected_no_self_approved_signal_or_fabricated_expectancy) ... ok
+test_quality_stale_probability_and_model_rejections (test_integrated_v2.Policy.test_quality_stale_probability_and_model_rejections) ... ok
+test_e2e_double_click_pause_stop_across_threads (test_integrated_http.HTTPTests.test_e2e_double_click_pause_stop_across_threads) ... ok
+test_login_loss_and_second_session_authorization (test_integrated_http.HTTPTests.test_login_loss_and_second_session_authorization) ... ok
+test_missing_recent_data_and_closed_market (test_integrated_http.HTTPTests.test_missing_recent_data_and_closed_market) ... ok
+test_neural_embedding_and_security_headers (test_integrated_http.HTTPTests.test_neural_embedding_and_security_headers) ... ok
+test_refresh_get_cannot_activate_and_hosts_rejected (test_integrated_http.HTTPTests.test_refresh_get_cannot_activate_and_hosts_rejected) ... ok
+test_requires_auth_and_csrf_and_exact_origin (test_integrated_http.HTTPTests.test_requires_auth_and_csrf_and_exact_origin) ... ok
+test_daily_increment_is_bounded_and_daily_merges_preserve_vintage (test_integrated_incremental.IncrementalTests.test_daily_increment_is_bounded_and_daily_merges_preserve_vintage) ... ok
+test_three_minute_overlap_and_restart_warmup_bound (test_integrated_incremental.IncrementalTests.test_three_minute_overlap_and_restart_warmup_bound) ... ok
+test_cli_closes_inside_server_lease (test_integrated_lifecycle.LifecycleTests.test_cli_closes_inside_server_lease) ... Candidata: http://127.0.0.1:8792 · ALPACA PAPER
+Operaciones APAGADAS. Activación desde el dashboard. Ctrl+C cierra gestión local y conserva órdenes nativas.
+Cierre solicitado; conservar datos y reconciliar en el próximo inicio manual.
+ok
+test_closing_rejects_controls (test_integrated_lifecycle.LifecycleTests.test_closing_rejects_controls) ... ok
+test_e2e_partial_protection_exit_restart_backup_restore (test_integrated_learning.RehearsalTests.test_e2e_partial_protection_exit_restart_backup_restore) ... ok
+test_accounting_discrepancy_does_not_repair (test_multiasset.MultiassetTests.test_accounting_discrepancy_does_not_repair) ... ok
+test_analysis_all_45_assets_no_orders (test_multiasset.MultiassetTests.test_analysis_all_45_assets_no_orders) ... ok
+test_changed_duplicate_fill_blocks_without_rewrite (test_multiasset.MultiassetTests.test_changed_duplicate_fill_blocks_without_rewrite) ... ok
+test_cli_analysis_status_and_pause_without_orders (test_multiasset.MultiassetTests.test_cli_analysis_status_and_pause_without_orders) ... ok
+test_cli_enable_cannot_use_pending_financial_defaults (test_multiasset.MultiassetTests.test_cli_enable_cannot_use_pending_financial_defaults) ... ok
+test_cli_run_starts_off_and_control_c_stops_cleanly (test_multiasset.MultiassetTests.test_cli_run_starts_off_and_control_c_stops_cleanly) ... ok
+test_closed_market_does_not_queue_entries (test_multiasset.MultiassetTests.test_closed_market_does_not_queue_entries) ... ok
+test_concurrent_cycles_cannot_duplicate_orders (test_multiasset.MultiassetTests.test_concurrent_cycles_cannot_duplicate_orders) ... ok
+test_copy_migration_preserves_existing_spy_and_identifiers (test_multiasset.MultiassetTests.test_copy_migration_preserves_existing_spy_and_identifiers) ... ok
+test_crash_marker_submitting_no_automatic_post (test_multiasset.MultiassetTests.test_crash_marker_submitting_no_automatic_post) ... ok
+test_daily_loss_latches_across_restart (test_multiasset.MultiassetTests.test_daily_loss_latches_across_restart) ... ok
+test_disconnection_pauses_and_never_auto_enables (test_multiasset.MultiassetTests.test_disconnection_pauses_and_never_auto_enables) ... ok
+test_eastern_date_dst_rules (test_multiasset.MultiassetTests.test_eastern_date_dst_rules) ... ok
+test_exposure_and_cash_limits_across_assets (test_multiasset.MultiassetTests.test_exposure_and_cash_limits_across_assets) ... ok
+test_final_gate_blocks_stale_data_after_throttle_wait (test_multiasset.MultiassetTests.test_final_gate_blocks_stale_data_after_throttle_wait) ... ok
+test_financial_defaults_block_enable (test_multiasset.MultiassetTests.test_financial_defaults_block_enable) ... ok
+test_foreign_open_order_blocks_persistently (test_multiasset.MultiassetTests.test_foreign_open_order_blocks_persistently) ... ok
+test_foreign_or_missing_protections_never_silently_repaired (test_multiasset.MultiassetTests.test_foreign_or_missing_protections_never_silently_repaired) ... ok
+test_http_contract_batched_data_pagination_and_feed (test_multiasset.MultiassetTests.test_http_contract_batched_data_pagination_and_feed) ... ok
+test_insufficient_funds_whole_share_no_post (test_multiasset.MultiassetTests.test_insufficient_funds_whole_share_no_post) ... ok
+test_interrupted_migration_destination_is_not_reinitialized (test_multiasset.MultiassetTests.test_interrupted_migration_destination_is_not_reinitialized) ... ok
+test_invalid_parameters_rejected (test_multiasset.MultiassetTests.test_invalid_parameters_rejected) ... ok
+test_liquidity_volatility_and_price_filter (test_multiasset.MultiassetTests.test_liquidity_volatility_and_price_filter) ... ok
+test_migration_does_not_overwrite_or_modify_source (test_multiasset.MultiassetTests.test_migration_does_not_overwrite_or_modify_source) ... ok
+test_missing_or_duplicate_sessions_wait (test_multiasset.MultiassetTests.test_missing_or_duplicate_sessions_wait) ... ok
+test_multi_symbol_budget_and_idempotent_cycles (test_multiasset.MultiassetTests.test_multi_symbol_budget_and_idempotent_cycles) ... ok
+test_native_take_profit_and_stop_exits_accounted_once (test_multiasset.MultiassetTests.test_native_take_profit_and_stop_exits_accounted_once) ... ok
+test_no_opportunities_does_not_buy (test_multiasset.MultiassetTests.test_no_opportunities_does_not_buy) ... ok
+test_partial_entry_blocks_further_entries (test_multiasset.MultiassetTests.test_partial_entry_blocks_further_entries) ... ok
+test_partial_take_profit_adjusts_native_sibling_and_recovers (test_multiasset.MultiassetTests.test_partial_take_profit_adjusts_native_sibling_and_recovers) ... ok
+test_pause_and_stop_preserve_pending_orders (test_multiasset.MultiassetTests.test_pause_and_stop_preserve_pending_orders) ... ok
+test_pause_marker_during_submission_prevents_post (test_multiasset.MultiassetTests.test_pause_marker_during_submission_prevents_post) ... ok
+test_pending_orders_reserve_budget_and_positions (test_multiasset.MultiassetTests.test_pending_orders_reserve_budget_and_positions) ... ok
+test_prepared_unattempted_is_not_sent_after_restart (test_multiasset.MultiassetTests.test_prepared_unattempted_is_not_sent_after_restart) ... ok
+test_provider_verifies_assets_calendar_and_account (test_multiasset.MultiassetTests.test_provider_verifies_assets_calendar_and_account) ... ok
+test_rejection_same_session_never_replaced (test_multiasset.MultiassetTests.test_rejection_same_session_never_replaced) ... ok
+test_second_engine_is_excluded (test_multiasset.MultiassetTests.test_second_engine_is_excluded) ... ok
+test_stale_quotes_and_spreads_wait (test_multiasset.MultiassetTests.test_stale_quotes_and_spreads_wait) ... ok
+test_start_off_and_restart_off (test_multiasset.MultiassetTests.test_start_off_and_restart_off) ... ok
+test_synthetic_settings_cannot_connect (test_multiasset.MultiassetTests.test_synthetic_settings_cannot_connect) ... ok
+test_throttle_enforces_budget_and_429_cooldown (test_multiasset.MultiassetTests.test_throttle_enforces_budget_and_429_cooldown) ... ok
+test_timeout_after_receipt_recovers_by_get (test_multiasset.MultiassetTests.test_timeout_after_receipt_recovers_by_get) ... ok
+test_timeout_before_is_never_reposted_after_restart (test_multiasset.MultiassetTests.test_timeout_before_is_never_reposted_after_restart) ... ok
+test_transport_fixed_hosts_no_redirects_no_secrets_and_last_guard (test_multiasset.MultiassetTests.test_transport_fixed_hosts_no_redirects_no_secrets_and_last_guard) ... ok
+test_unavailable_asset_discarded (test_multiasset.MultiassetTests.test_unavailable_asset_discarded) ... ok
+test_wrong_authorization_does_not_start (test_multiasset.MultiassetTests.test_wrong_authorization_does_not_start) ... ok
+test_account_and_positions_can_lag_in_either_direction (test_multiasset_recovery.RecoveryTests.test_account_and_positions_can_lag_in_either_direction) ... ok
+test_changed_financial_evidence_does_not_confirm_a_discrepancy (test_multiasset_recovery.RecoveryTests.test_changed_financial_evidence_does_not_confirm_a_discrepancy) ... ok
+test_exhausted_activity_lag_remains_pending_and_rolls_back_entire_cohort (test_multiasset_recovery.RecoveryTests.test_exhausted_activity_lag_remains_pending_and_rolls_back_entire_cohort) ... ok
+test_explicit_start_timestamp_cannot_freeze_freshness (test_multiasset_recovery.RecoveryTests.test_explicit_start_timestamp_cannot_freeze_freshness) ... ok
+test_fill_between_activities_and_snapshot_recovers (test_multiasset_recovery.RecoveryTests.test_fill_between_activities_and_snapshot_recovers) ... ok
+test_fill_between_order_and_activities_recovers_without_permanent_block (test_multiasset_recovery.RecoveryTests.test_fill_between_order_and_activities_recovers_without_permanent_block) ... ok
+test_fresh_quotes_after_slow_download_and_quota_wait_are_candidates (test_multiasset_recovery.RecoveryTests.test_fresh_quotes_after_slow_download_and_quota_wait_are_candidates) ... ok
+test_future_quotes_keep_original_five_second_tolerance (test_multiasset_recovery.RecoveryTests.test_future_quotes_keep_original_five_second_tolerance) ... ok
+test_gets_run_outside_accounting_transactions_even_during_recovery (test_multiasset_recovery.RecoveryTests.test_gets_run_outside_accounting_transactions_even_during_recovery) ... ok
+test_incompatible_identity_blocks_immediately_and_is_never_auto_cleared (test_multiasset_recovery.RecoveryTests.test_incompatible_identity_blocks_immediately_and_is_never_auto_cleared) ... ok
+test_native_exit_between_reads_is_not_a_discrepancy_or_new_buy (test_multiasset_recovery.RecoveryTests.test_native_exit_between_reads_is_not_a_discrepancy_or_new_buy) ... ok
+test_order_ahead_of_activity_feed_recovers (test_multiasset_recovery.RecoveryTests.test_order_ahead_of_activity_feed_recovers) ... ok
+test_partial_fill_recovery_keeps_protection_block_and_same_ids (test_multiasset_recovery.RecoveryTests.test_partial_fill_recovery_keeps_protection_block_and_same_ids) ... ok
+test_pending_entry_can_explain_repeated_ahead_snapshots (test_multiasset_recovery.RecoveryTests.test_pending_entry_can_explain_repeated_ahead_snapshots) ... ok
+test_provider_clock_is_checked_at_receipt_after_quota_wait (test_multiasset_recovery.RecoveryTests.test_provider_clock_is_checked_at_receipt_after_quota_wait) ... ok
+test_quota_wait_and_transport_timeout_respect_read_budget (test_multiasset_recovery.RecoveryTests.test_quota_wait_and_transport_timeout_respect_read_budget) ... ok
+test_quotes_are_re_evaluated_after_wait_for_clock_refresh (test_multiasset_recovery.RecoveryTests.test_quotes_are_re_evaluated_after_wait_for_clock_refresh) ... ok
+test_quotes_growing_stale_in_transit_are_rejected_at_receipt (test_multiasset_recovery.RecoveryTests.test_quotes_growing_stale_in_transit_are_rejected_at_receipt) ... ok
+test_ranking_samples_clock_for_each_asset (test_multiasset_recovery.RecoveryTests.test_ranking_samples_clock_for_each_asset) ... ok
+test_repeated_old_snapshots_are_not_confirmed_discrepancies (test_multiasset_recovery.RecoveryTests.test_repeated_old_snapshots_are_not_confirmed_discrepancies) ... ok
+test_snapshot_behind_new_order_and_fills_recovers (test_multiasset_recovery.RecoveryTests.test_snapshot_behind_new_order_and_fills_recovers) ... ok
+test_three_stable_unexplained_discrepancies_stay_blocked_after_recovery (test_multiasset_recovery.RecoveryTests.test_three_stable_unexplained_discrepancies_stay_blocked_after_recovery) ... ok
+test_time_budget_stops_additional_gets_without_post_or_permanent_block (test_multiasset_recovery.RecoveryTests.test_time_budget_stops_additional_gets_without_post_or_permanent_block) ... ok
+test_true_clock_skew_and_backward_local_clock_still_block (test_multiasset_recovery.RecoveryTests.test_true_clock_skew_and_backward_local_clock_still_block) ... ok
+test_two_skewed_snapshots_then_good_third_do_not_block (test_multiasset_recovery.RecoveryTests.test_two_skewed_snapshots_then_good_third_do_not_block) ... ok
+
+======================================================================
+FAIL: test_fraction_transport_exact_day_contract_and_final_guard (test_integrated_v2.Fractions.test_fraction_transport_exact_day_contract_and_final_guard)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\jmns2\Documents\Codex\2026-11-05\trading-bot-dashboard-8c1cce6\repositorio\candidata-paper-v1\tests\test_integrated_v2.py", line 200, in test_fraction_transport_exact_day_contract_and_final_guard
+    self.assertEqual(connection.request.call_count,2)  # One success + one failed request; no retry.
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 2
+
+----------------------------------------------------------------------
+Ran 133 tests in 252.412s
+
+FAILED (failures=1)
+RESULTADO: 133 pruebas; fallos=1; errores=0; solo loopback

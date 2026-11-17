@@ -1,0 +1,53 @@
+test_http_fractional_roundtrip_partial_pause_disconnect_restart (test_integrated_v2.DashboardFraction.test_http_fractional_roundtrip_partial_pause_disconnect_restart) ... ok
+test_cancel_lost_after_acceptance_recovers_via_get (test_integrated_v2.Fractions.test_cancel_lost_after_acceptance_recovers_via_get) ... ok
+test_cancel_lost_before_acceptance_does_not_duplicate_or_sell (test_integrated_v2.Fractions.test_cancel_lost_before_acceptance_does_not_duplicate_or_sell) ... ok
+test_connected_engine_evaluates_real_signal_path_in_offline_transport (test_integrated_v2.Fractions.test_connected_engine_evaluates_real_signal_path_in_offline_transport) ... ok
+test_daily_cache_restart_only_downloads_missing_days (test_integrated_v2.Fractions.test_daily_cache_restart_only_downloads_missing_days) ... ERROR
+test_explicit_precision_review_only_clears_recorded_false_block (test_integrated_v2.Fractions.test_explicit_precision_review_only_clears_recorded_false_block) ... ok
+test_fraction_transport_exact_day_contract_and_final_guard (test_integrated_v2.Fractions.test_fraction_transport_exact_day_contract_and_final_guard) ... ok
+test_fraction_unavailable_blocks (test_integrated_v2.Fractions.test_fraction_unavailable_blocks) ... ok
+test_insufficient_cash_has_no_reservation_or_post (test_integrated_v2.Fractions.test_insufficient_cash_has_no_reservation_or_post) ... ok
+test_original_writer_kernel_lock_is_fenced (test_integrated_v2.Fractions.test_original_writer_kernel_lock_is_fenced) ... ok
+test_partial_cancels_remainder_then_protects_exact_fill (test_integrated_v2.Fractions.test_partial_cancels_remainder_then_protects_exact_fill) ... ok
+test_precision_reconciliation_preserves_subcent_cash_and_fills (test_integrated_v2.Fractions.test_precision_reconciliation_preserves_subcent_cash_and_fills) ... ok
+test_restart_expired_stop_requires_manual_management (test_integrated_v2.Fractions.test_restart_expired_stop_requires_manual_management) ... ok
+test_stop_fill_during_cancel_never_sells_twice (test_integrated_v2.Fractions.test_stop_fill_during_cancel_never_sells_twice) ... ok
+test_stop_rejected_blocks_entries (test_integrated_v2.Fractions.test_stop_rejected_blocks_entries) ... ok
+test_take_profit_cancels_stop_before_exact_sell (test_integrated_v2.Fractions.test_take_profit_cancels_stop_before_exact_sell) ... ok
+test_ten_slots_include_fractional_reservations (test_integrated_v2.Fractions.test_ten_slots_include_fractional_reservations) ... ok
+test_time_exit_in_pause_and_stop_leaves_native_orders (test_integrated_v2.Fractions.test_time_exit_in_pause_and_stop_leaves_native_orders) ... ok
+test_connected_can_accept_actual_criteria_with_independent_payoffs (test_integrated_v2.Policy.test_connected_can_accept_actual_criteria_with_independent_payoffs) ... ok
+test_connected_no_self_approved_signal_or_fabricated_expectancy (test_integrated_v2.Policy.test_connected_no_self_approved_signal_or_fabricated_expectancy) ... ok
+test_quality_stale_probability_and_model_rejections (test_integrated_v2.Policy.test_quality_stale_probability_and_model_rejections) ... ok
+test_e2e_double_click_pause_stop_across_threads (test_integrated_http.HTTPTests.test_e2e_double_click_pause_stop_across_threads) ... ok
+test_login_loss_and_second_session_authorization (test_integrated_http.HTTPTests.test_login_loss_and_second_session_authorization) ... ok
+test_missing_recent_data_and_closed_market (test_integrated_http.HTTPTests.test_missing_recent_data_and_closed_market) ... ok
+test_neural_embedding_and_security_headers (test_integrated_http.HTTPTests.test_neural_embedding_and_security_headers) ... ok
+test_refresh_get_cannot_activate_and_hosts_rejected (test_integrated_http.HTTPTests.test_refresh_get_cannot_activate_and_hosts_rejected) ... ok
+test_requires_auth_and_csrf_and_exact_origin (test_integrated_http.HTTPTests.test_requires_auth_and_csrf_and_exact_origin) ... ok
+test_cli_closes_inside_server_lease (test_integrated_lifecycle.LifecycleTests.test_cli_closes_inside_server_lease) ... Candidata: http://127.0.0.1:8792 · ALPACA PAPER
+Operaciones APAGADAS. Activación desde el dashboard. Ctrl+C cierra gestión local y conserva órdenes nativas.
+Cierre solicitado; conservar datos y reconciliar en el próximo inicio manual.
+ok
+test_closing_rejects_controls (test_integrated_lifecycle.LifecycleTests.test_closing_rejects_controls) ... ok
+
+======================================================================
+ERROR: test_daily_cache_restart_only_downloads_missing_days (test_integrated_v2.Fractions.test_daily_cache_restart_only_downloads_missing_days)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\jmns2\Documents\Codex\2026-11-05\trading-bot-dashboard-8c1cce6\repositorio\candidata-paper-v1\tests\test_integrated_v2.py", line 170, in test_daily_cache_restart_only_downloads_missing_days
+    provider.data(['AAPL'],market);provider.data(['AAPL'],market)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\jmns2\Documents\Codex\2026-11-05\trading-bot-dashboard-8c1cce6\repositorio\candidata-paper-v1\integrated\broker.py", line 128, in data
+    if not history.exists():save(history,snapshot)
+                            ~~~~^^^^^^^^^^^^^^^^^^
+  File "C:\Users\jmns2\Documents\Codex\2026-11-05\trading-bot-dashboard-8c1cce6\repositorio\candidata-paper-v1\integrated\learning.py", line 29, in save
+    os.replace(temp,path)
+    ~~~~~~~~~~^^^^^^^^^^^
+FileNotFoundError: [WinError 3] El sistema no puede encontrar la ruta especificada: 'C:\\Users\\jmns2\\Documents\\Codex\\2026-11-05\\trading-bot-dashboard-8c1cce6\\repositorio\\candidata-paper-v1\\test-output\\v2-final-corrections-01\\tmpxz4wit3k\\runtime\\integrated\\market-cache-history\\2fc2e685bdb4d055a07ccbc8d927247ea0c0a1a943ed681e0114accb78fdc536.tmp' -> 'C:\\Users\\jmns2\\Documents\\Codex\\2026-11-05\\trading-bot-dashboard-8c1cce6\\repositorio\\candidata-paper-v1\\test-output\\v2-final-corrections-01\\tmpxz4wit3k\\runtime\\integrated\\market-cache-history\\2fc2e685bdb4d055a07ccbc8d927247ea0c0a1a943ed681e0114accb78fdc536.json'
+
+----------------------------------------------------------------------
+Ran 29 tests in 50.961s
+
+FAILED (errors=1)
+RESULTADO: 29 pruebas; fallos=0; errores=1; solo loopback

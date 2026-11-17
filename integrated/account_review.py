@@ -29,6 +29,8 @@ def review(config,output,legacy_directory=None):
         snapshot=provider.snapshot();activities=provider.activities()
         result['remote_evidence']=dict(cash=snapshot['account']['cash'],positions=snapshot['positions'],
             open_orders=snapshot['open_orders'],fills=activities)
+        result['spy_quote']=provider.quote('SPY')
+        result['fractionable_assets']={s:a.get('fractionable') for s,a in provider.assets().items() if s in engine.settings.universe}
         with contexto_datos(engine.book.path.parent):engine.begin(config.account_id)
         result['reconciliation']=engine.sync_status
     except PaperError as e:result['error']=str(e)

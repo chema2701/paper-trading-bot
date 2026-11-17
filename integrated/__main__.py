@@ -44,6 +44,7 @@ def main(argv=None):
     auth=sub.add_parser('configure-auth');auth.add_argument('--auth-file',default=str(ROOT/'config/integrated-auth.local.json'))
     serve=sub.add_parser('serve');serve.add_argument('--port',type=int,default=8792)
     serve.add_argument('--origin');serve.add_argument('--demo',action='store_true')
+    serve.add_argument('--open-browser',action='store_true')
     serve.add_argument('--auth-file',default=str(ROOT.parent/'config/dashboard-auth.local.json'))
     serve.add_argument('--paper-config',default=str(EXISTING_PAPER))
     serve.add_argument('--capture',default=str(ROOT.parent/'red-neuronal-v1/captura-20261109'))
@@ -54,7 +55,7 @@ def main(argv=None):
     review=sub.add_parser('account-review');review.add_argument('--output',required=True);review.add_argument('--paper-config',default=str(EXISTING_PAPER))
     backup=sub.add_parser('backup');backup.add_argument('--output',required=True)
     restore=sub.add_parser('restore-data');restore.add_argument('--source',required=True);restore.add_argument('--output',required=True)
-    simulation=sub.add_parser('simulate');simulation.add_argument('--output',required=True)
+    simulation=sub.add_parser('simulate');simulation.add_argument('--output',required=True);simulation.add_argument('--fractional',action='store_true')
     args=p.parse_args(argv)
     server=service=None
     try:
@@ -75,11 +76,11 @@ def main(argv=None):
         if args.command=='rollback-analysis':
             print(json.dumps(registry.rollback(),ensure_ascii=False));return 0
         if args.command in {'backup','restore-data','prepare-account','simulate'}:
-            from .recovery import backup_runtime,restore_data,prepare_account,demonstrate
+            from .recovery import backup_runtime,restore_data,prepare_account,demonstrate,demonstrate_fractional
             if args.command=='backup':print(json.dumps(backup_runtime(ROOT,args.output),ensure_ascii=False))
             elif args.command=='restore-data':print(json.dumps(restore_data(args.source,args.output),ensure_ascii=False))
             elif args.command=='prepare-account':prepare_account(args.source,read_config(args.paper_config));print('Libro preparado en destino nuevo; operaciones apagadas. Requiere conciliación/protecciones.')
-            else:print(json.dumps(demonstrate(args.output),ensure_ascii=False))
+            else:print(json.dumps((demonstrate_fractional if args.fractional else demonstrate)(args.output),ensure_ascii=False))
             return 0
         if not 1024<=args.port<=65535 or args.port in {8787,8791}:raise PaperError('Usa puerto independiente; 8787/8791 reservados a originales')
         with contexto_datos(ROOT/'runtime/integrated-server-owner',timeout=0):
@@ -118,6 +119,9 @@ def main(argv=None):
             auth=SessionAuth(args.auth_file)
             server=IntegratedServer(args.port,service,auth,args.origin)
             service.start_worker()
+            if args.open_browser:
+                import webbrowser
+                webbrowser.open(server.origin)
             print('Candidata: '+server.origin+' · '+('SIMULACIÓN OFFLINE' if args.demo else 'ALPACA PAPER'),flush=True)
             print('Operaciones APAGADAS. Activación desde el dashboard. Ctrl+C cierra gestión local y conserva órdenes nativas.',flush=True)
             try:

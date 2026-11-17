@@ -74,6 +74,16 @@ class ManagedProvider(Provider):
         super().__init__(config, settings, ExitTransport(config, settings))
         self.market_cache=None
 
+    def find(self,identity):
+        try:
+            order=self.get('/v2/orders:by_client_order_id',client_order_id=identity)
+            # A simple order has no bracket hierarchy to expand. Keep the exact
+            # canonical GET response, avoiding a redundant ID request.
+            return order if order.get('order_class')=='simple' else self.order(order['id'])
+        except APIError as e:
+            if e.status==404:return None
+            raise
+
     def market(self,at=None,clock=None):
         from datetime import datetime,timezone
         evaluate=clock or ((lambda:at) if at is not None else lambda:datetime.now(timezone.utc))
@@ -114,11 +124,21 @@ class ManagedProvider(Provider):
             else:raise PaperError('Paginación incompleta')
             snapshot=dict(symbols=symbols,feed=self.settings.feed,bars=bars,last_complete=market['last_complete'])
             fingerprint=hashlib.sha256(json.dumps(snapshot,sort_keys=True).encode()).hexdigest()
-            history=path.parent/'market-cache-history'/(fingerprint+'.json')
-            if not history.exists():save(history,snapshot)
+            # Keep Windows paths below MAX_PATH in nested synthetic/restored
+            # workspaces. Compare content to detect even a prefix collision.
+            history=path.parent/'market-cache-history'/(fingerprint[:24]+'.json')
+            if history.exists():
+                if json.loads(history.read_text(encoding='utf-8'))!=snapshot:raise PaperError('Colisión de identidad de caché; conservar ambos datos y revisar')
+            else:save(history,snapshot)
             save(path,snapshot)
         quotes=self.get('/v2/stocks/quotes/latest',service='data',symbols=','.join(symbols),feed=self.settings.feed)['quotes']
+        self.analysis_quotes=copy.deepcopy(quotes)
         return bars,quotes
+
+    def analysis_quote(self,symbol):
+        # Policy analysis uses the same batched authentic quotes as ranking.
+        # Freshness is rechecked per row; sending obtains a fresh single quote.
+        return copy.deepcopy(getattr(self,'analysis_quotes',{}).get(symbol))
 
     def replace_take(self, broker_id, price, identity, guard):
         return self.transport.request('trade', 'PATCH', '/v2/orders/'+broker_id,

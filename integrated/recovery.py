@@ -167,3 +167,78 @@ def demonstrate(output):
         active_after_restart=False,profitable_strategy_demonstrated=False)
     save(output/'demonstration.json',result)
     return result
+
+
+def demonstrate_fractional(output):
+    """Persistent HTTP-authenticated offline rehearsal, including restore proof."""
+    import http.client
+    import threading
+    from dashboard.auth import create_auth
+    from .server import IntegratedServer,SessionAuth
+    output=regular_path(output)
+    if output.exists():raise PaperError('Ensayo solo en directorio nuevo')
+    output.mkdir(parents=True)
+    provider=SimulatedProvider(Config(ACCOUNT,root=output));bootstrap(provider)
+    provider.mark=number('100');provider.behavior='partial'
+    engine=CandidateEngine(provider,settings(True),clock=lambda:provider.now)
+    observer=FixtureObserver(provider)
+    service=IntegratedService(Audit(output/'runtime/integrated/controls.sqlite3'),observer=observer,
+        engine=engine,clock=lambda:provider.now)
+    authfile=output/'fixture-auth.local.json';password='offline-rehearsal-fixture-only'
+    create_auth(authfile,password)
+    server=IntegratedServer(0,service,SessionAuth(authfile))
+    thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+    cookie=csrf='';steps=[]
+    def request(path,body):
+        connection=http.client.HTTPConnection('127.0.0.1',server.server_port,timeout=30)
+        try:
+            connection.request('POST',path,body=json.dumps(body),headers=dict(Origin=server.origin,
+                Cookie=cookie,**{'Content-Type':'application/json','X-CSRF-Token':csrf}))
+            response=connection.getresponse();result=json.loads(response.read())
+            assert response.status==200,(response.status,result)
+            return result,dict(response.getheaders())
+        finally:connection.close()
+    try:
+        result,headers=request('/api/session/login',dict(password=password))
+        cookie=headers['Set-Cookie'].split(';')[0];csrf=result['csrf']
+        def control(kind,key):return request('/api/control',dict(action=kind,id=key))[0]
+        control('observe','observe-fraction-000001')
+        assert not engine.entries and not provider.posts
+        control('preflight','preflight-fraction-0001')
+        assert not engine.entries and not engine.management
+        assert control('start','start-fraction-00000001')['ok']
+        control('start','start-fraction-00000001')
+        steps.append('HTTP login, CSRF, observación sin órdenes, preflight, activación manual e idempotencia')
+        service.tick()
+        partial=engine.status()
+        assert len(provider.posts)==2 and len(provider.deletes)==1 and not engine.entries
+        assert not partial['protection_issues']
+        steps.append('Señal aceptada, reserva <=10, compra parcial, cancelación terminal y stop DAY exacto')
+        control('pause','pause-fraction-00000001')
+        assert engine.management and not engine.entries
+        provider.disconnected=True;service.tick();provider.disconnected=False;service.tick()
+        assert not engine.entries
+        steps.append('Pausa conserva salidas; desconexión y GET de recuperación no reactivan entradas')
+        provider.behavior='timeout_after_fill';provider.now+=timedelta(minutes=61);service.tick()
+        report=engine.status()
+        assert number(report['positions']['AAPL']['qty'])==0 and len(provider.posts)==3 and len(provider.deletes)==2
+        steps.append('Salida temporal: cancelar stop, confirmar GET, vender restante una vez y recuperar respuesta perdida')
+        control('stop','stop-fraction-000000001')
+        engine.begin(ACCOUNT);engine.cycle()
+        assert not engine.entries and not engine.management and len(provider.posts)==3
+        report=engine.status()
+        steps.append('Parada y reinicio con entradas y gestión apagadas; ninguna orden duplicada')
+    finally:
+        server.shutdown();server.server_close();thread.join();service.close()
+    backup=output.parent/(output.name+'-backup');restored=output.parent/(output.name+'-restored')
+    backup_runtime(output,backup);restoration=restore_data(backup,restored)
+    with contexto_datos(database(Config(ACCOUNT,root=restored)).parent):
+        restored_report=Ledger(Config(ACCOUNT,root=restored)).report()
+    assert report['cash']==restored_report['cash'] and report['fills']==restored_report['fills']
+    steps.append('Respaldo consistente y restauración nueva: efectivo y FILL idénticos')
+    result=dict(source='software_test_fixture',external_requests=0,external_orders=0,http_authenticated=True,
+        steps=steps,entry_posts=1,stop_posts=1,exit_posts=1,cancel_attempts=2,fills=len(report['fills']),
+        partial_snapshot=partial,final_report=report,restoration=restoration,active_after_restart=False,
+        provider_acceptance_verified=False,profitable_strategy_demonstrated=False)
+    save(output/'demonstration-fractional.json',result)
+    return {k:v for k,v in result.items() if k not in {'partial_snapshot','final_report'}}
