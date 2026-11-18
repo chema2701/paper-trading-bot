@@ -1,0 +1,37 @@
+{
+  "date": "2026-11-18",
+  "base_commit": "fd1ac06",
+  "scope": "dashboard appearance and cache-only historical exploration",
+  "design_reference": "https://github.com/tabler/tabler",
+  "license": "MIT; attribution and reference license retained",
+  "operational_python_modified": false,
+  "models_or_portfolio_modified": false,
+  "external_frontend_dependencies_added": false,
+  "external_orders_sent": 0,
+  "operating_servers_restarted": false,
+  "checks": {
+    "authenticated_http_cases": 7,
+    "http_failures": 0,
+    "http_errors": 0,
+    "expanded_dom": "passed: original controls, CSRF, confirmation, double-click, logout, SPY reference, themes, filters and historical ranges",
+    "javascript_syntax": "passed",
+    "html_structure": "balanced, no duplicate IDs",
+    "read_only_preview": "passed: native assets, archived state, cache history and rejection of POST",
+    "spy_cached_daily_bars_in_preview": 381,
+    "historical_ranges": "63/252/all cached daily closes; no extra request on range change",
+    "missing_history": "no invented curve or price"
+  },
+  "visual_review_approved": false,
+  "visual_failures": [
+    "Computer Use: failed to write kernel assets (os error 3)",
+    "Isolated Edge headless render: CreateAppContainerProfile failed (0x80070057)"
+  ],
+  "physical_samsung_verified": false,
+  "third_party_trading_skill_installed": false,
+  "third_party_reference_review": "docs/integrated/referencia-day-trader.md",
+  "private_test_evidence": [
+    "test-output/terminal-design-20261118/controls-http.json",
+    "test-output/terminal-design-20261118/controls-http.log",
+    "test-output/terminal-design-http-20261118/http-check.json"
+  ]
+}

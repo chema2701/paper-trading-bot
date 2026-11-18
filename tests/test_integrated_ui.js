@@ -2,24 +2,26 @@
 // DOM logic only. This is NOT a browser/visual/mobile approval.
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const html=fs.readFileSync('integrated/static/index.html','utf8');
-const ids=new Map(),views=[],nav=[],controls=[],calls=[];
+const ids=new Map(),views=[],nav=[],controls=[],ranges=[],calls=[];
 class Node{
  constructor(tag='div',id=''){this.tag=tag;this.id=id;this.textContent='';this.children=[];this.dataset={};this.hidden=false;this.value='';this.disabled=false;this.events={};this.options=this.children;this.classList={toggle:(name,value)=>{this[name]=value;}};}
  append(...nodes){this.children.push(...nodes);}
  replaceChildren(...nodes){this.children.length=0;this.children.push(...nodes);}
  addEventListener(name,fn){this.events[name]=fn;}
  removeAttribute(name){delete this[name];}
+ setAttribute(name,value){this[name]=String(value);}
  showModal(){this.open=true;}
  close(){this.open=false;}
 }
 for(const match of html.matchAll(/<([a-z][a-z0-9]*)\b[^>]*\bid="([^"]+)"[^>]*>/g)){const n=new Node(match[1],match[2]);ids.set(n.id,n);if(n.id.startsWith('view-'))views.push(n);}
 for(const match of html.matchAll(/data-view="([^"]+)"/g)){const n=new Node('button');n.dataset.view=match[1];nav.push(n);}
 for(const match of html.matchAll(/data-action="([^"]+)"/g)){const n=new Node('button');n.dataset.action=match[1];controls.push(n);}
+for(const match of html.matchAll(/data-range="([^"]+)"/g)){const n=new Node('button');n.dataset.range=match[1];ranges.push(n);}
 const state={profile:{version:'paper-cash-10-v1',max_positions:10,per_entry_usd:'10'},policy:{authorized:true,version:'test',reason:'synthetic'},can_start:true,operations:{entries_enabled:false,running:false,last_error:null},
  environment:'software_test_fixture',preflight:[],finance:null,execution:null,observation:{model_observation:{enabled:false,metadata:{},rows:[{symbol:'AAPL',status:'awaiting_closed_bars',prediction:null}]}},
  archive:null,neural_explorer:null,activity:[],learning:{state:'recopilando',active_model:'frozen'},last_cycle:null};
-const document={getElementById:id=>{assert(ids.has(id),'Unknown HTML id '+id);return ids.get(id);},createElement:tag=>new Node(tag),
- querySelectorAll:q=>q==='.view'?views:q==='[data-view]'?nav:q==='[data-action]'?controls:[]};
+const document={documentElement:{dataset:{}},getElementById:id=>{assert(ids.has(id),'Unknown HTML id '+id);return ids.get(id);},createElement:tag=>new Node(tag),createElementNS:(_,tag)=>new Node(tag),
+ querySelectorAll:q=>q==='.view'?views:q==='[data-view]'?nav:q==='[data-action]'?controls:q==='[data-range]'?ranges:[]};
 const context=vm.createContext({document,console,Intl,Date,Error,String,Object,Number,JSON,Option:function(label,value){const n=new Node('option');n.textContent=label;n.value=value;return n;},
  crypto:{randomUUID:()=> 'fixture-1234567890123456'},setTimeout:()=>1,clearTimeout:()=>{},
  fetch:async(path,options)=>{calls.push({path,options});return {ok:true,status:200,json:async()=>path==='/api/session'?{csrf:'synthetic-csrf'}:path==='/api/state'?state:{ok:true}};}});
@@ -52,6 +54,15 @@ async function main(){
  run('render('+JSON.stringify(blocked)+')');assert.strictEqual(start.disabled,true);assert(start.title.includes('SPY pendiente'));assert.strictEqual(ids.get('policy-state').textContent,'NO OPERAR');
  const trial=JSON.parse(JSON.stringify(state));trial.policy={authorized:true,mode:'experimental_paper',version:'paper-manual-trial-v1',strategy_validated:false,reason:'Ensayo sin validar'};
  run('render('+JSON.stringify(trial)+')');assert(ids.get('policy-state').textContent.includes('SIN VALIDAR'));assert(ids.get('spy-title').textContent.includes('referencia'));assert.strictEqual(ids.get('spy-form').hidden,true);assert(ids.get('start-warning').textContent.includes('no validada'));
+ assert.strictEqual(document.documentElement.dataset.theme,'dark');ids.get('theme-toggle').events.click();assert.strictEqual(document.documentElement.dataset.theme,'light');
+ const market=JSON.parse(JSON.stringify(state));market.observation.model_observation.rows=[{symbol:'SPY',status:'reference',prediction:null},{symbol:'AAPL',status:'recent',prediction:{p_up_5m:.6,p_net:.1,stale:false}}];
+ run('render('+JSON.stringify(market)+')');ids.get('market-search').value='AAP';ids.get('market-search').events.input();assert(ids.get('market-count').textContent.startsWith('1 de 2'));
+ ids.get('market-search').value='';ids.get('market-filter').value='reference';ids.get('market-filter').events.change();assert.strictEqual(ids.get('market-rows').children.length,1);assert.strictEqual(ids.get('market-rows').children[0].children[0].children[0].textContent,'SPY');
+ const bars=run('normalizedBars([{date:"2026-01-02",close:101},{date:"2026-01-01",close:100},{date:"bad",close:5},{date:"2026-01-02",close:102},{date:"2026-01-03",close:-1}])');assert.strictEqual(bars.length,2);assert.strictEqual(bars[1].close,102);
+ calls.length=0;run('chartBars=normalizedBars([{date:"2026-01-01",close:100},{date:"2026-01-02",close:102}]);chartRange="all";drawChart()');assert.strictEqual(ids.get('price-chart').children[0].tag,'svg');assert(ids.get('chart-state').textContent.includes('2026-01-02'));assert(ids.get('chart-close').textContent.includes('102'));
+ for(const b of ranges)b.events.click();assert.strictEqual(calls.length,0,'Range selection must only use loaded cache');
+ run('chartBars=[];drawChart()');assert.strictEqual(ids.get('price-chart').children[0].tag,'p','Never draw an invented line without bars');
+ assert.strictEqual(ids.get('chart-up').textContent,'Referencia');
  console.log('Integrated DOM: login, 7 sections, 7 controls, profile confirmation, blocked start reasons, double click, CSRF, synthetic label, safe text and logout PASS. No visual approval.');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

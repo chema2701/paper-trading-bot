@@ -1,15 +1,78 @@
 'use strict';
 const $=id=>document.getElementById(id);
 let csrf=null,current=null,busy=false,timer=null,spyChallenge=null;
+let chartSymbol='SPY',chartRange='252',chartBars=[],chartRequest=0,chartLoaded=false;
 const fmt=v=>v==null?'—':typeof v==='object'?JSON.stringify(v):String(v);
 const date=v=>v?new Intl.DateTimeFormat('es-MX',{dateStyle:'short',timeStyle:'medium',timeZone:'America/Mexico_City'}).format(new Date(v)):'—';
 const probability=v=>typeof v==='number'?(100*v).toFixed(2)+'%':'—';
 function node(tag,text,cls=''){const e=document.createElement(tag);e.textContent=text;e.className=cls;return e;}
 function table(id,rows){$(id).replaceChildren(...rows.map(values=>{const tr=document.createElement('tr');for(const v of values)tr.append(node('td',fmt(v)));return tr;}));}
 function definition(id,rows){$(id).replaceChildren(...rows.flatMap(([a,b])=>[node('dt',a),node('dd',fmt(b))]));}
+function setTheme(theme){
+ theme=theme==='light'?'light':'dark';document.documentElement.dataset.theme=theme;
+ $('theme-toggle').textContent=theme==='dark'?'Modo claro':'Modo oscuro';
+ $('theme-toggle').setAttribute('aria-label',theme==='dark'?'Cambiar a modo claro':'Cambiar a modo oscuro');
+ try{globalThis.localStorage?.setItem('paper-theme',theme);}catch{}
+}
+let savedTheme='dark';try{savedTheme=globalThis.localStorage?.getItem('paper-theme')||'dark';}catch{}setTheme(savedTheme);
+$('theme-toggle').addEventListener('click',()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
+function normalizedBars(rows){
+ const unique=new Map();for(const r of rows||[]){const raw=r.date??r.t,close=Number(r.close??r.c);
+  if(raw==null||typeof raw==='boolean'||typeof (r.close??r.c)==='boolean'||!Number.isFinite(close)||close<=0)continue;
+  const t=typeof raw==='number'?new Date(raw<1e12?raw*1000:raw):new Date(raw);
+  if(Number.isFinite(t.getTime()))unique.set(t.toISOString().slice(0,10),{date:t.toISOString().slice(0,10),close});
+ }return [...unique.values()].sort((a,b)=>a.date.localeCompare(b.date));
+}
+const dollars=v=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(v);
+function svgNode(tag,attrs={},text){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(text!=null)e.textContent=text;return e;}
+function chartPrediction(){const observed=current?.observation?.model_observation||current?.archive?.model_observation;
+ const p=observed?.rows?.find(r=>r.symbol===chartSymbol)?.prediction;
+ $('chart-up').textContent=chartSymbol==='SPY'?'Referencia':p&&!p.stale?probability(p.p_up_5m):'—';
+ $('chart-net').textContent=chartSymbol==='SPY'?'Referencia':p&&!p.stale?probability(p.p_net):'—';
+}
+function drawChart(){
+ const rows=chartRange==='all'?chartBars:chartBars.slice(-Number(chartRange));
+ const box=$('price-chart');box.replaceChildren();$('chart-title').textContent=chartSymbol;
+ for(const button of document.querySelectorAll('[data-range]'))button.classList.toggle('selected',button.dataset.range===chartRange);
+ $('chart-close').textContent=rows.length?dollars(rows.at(-1).close):'—';chartPrediction();
+ if(rows.length<2){box.append(node('p',rows.length?'Hace falta otro cierre para dibujar el histórico.':'Histórico no disponible en la caché.','chart-empty'));box.setAttribute('aria-label','Sin suficientes cierres para dibujar el histórico');return;}
+ const w=420,h=235,left=4,right=48,top=12,bottom=27;
+ const lo=Math.min(...rows.map(r=>r.close)),hi=Math.max(...rows.map(r=>r.close)),pad=Math.max((hi-lo)*.1,hi*.002);
+ const min=lo-pad,max=hi+pad,x=i=>left+i*(w-left-right)/(rows.length-1),y=v=>top+(max-v)*(h-top-bottom)/(max-min);
+ const svg=svgNode('svg',{viewBox:`0 0 ${w} ${h}`,role:'presentation'});
+ for(let i=0;i<4;i++){const v=min+(max-min)*i/3,yy=y(v);svg.append(svgNode('line',{x1:left,y1:yy,x2:w-right,y2:yy,class:'chart-grid'}),svgNode('text',{x:w-right+8,y:yy+3,class:'chart-axis'},v.toFixed(2)));}
+ const line=rows.map((r,i)=>(i?'L':'M')+x(i).toFixed(2)+' '+y(r.close).toFixed(2)).join(' ');
+ svg.append(svgNode('path',{d:line+` L ${x(rows.length-1)} ${h-bottom} L ${left} ${h-bottom} Z`,class:'chart-area'}),svgNode('path',{d:line,class:'chart-line'}));
+ svg.append(svgNode('text',{x:left,y:h-4,class:'chart-axis'},rows[0].date),svgNode('text',{x:w-right,y:h-4,'text-anchor':'end',class:'chart-axis'},rows.at(-1).date));
+ box.append(svg);box.setAttribute('aria-label',`${chartSymbol}: ${rows.length} cierres guardados desde ${rows[0].date} hasta ${rows.at(-1).date}. Último cierre ${dollars(rows.at(-1).close)}.`);
+ $('chart-state').textContent=`${rows.length} cierres diarios · hasta ${rows.at(-1).date}`;
+}
+async function selectChartSymbol(symbol){
+ if(!csrf)return;chartSymbol=symbol;chartBars=[];chartLoaded=true;const request=++chartRequest;
+ $('chart-symbol').value=symbol;$('chart-state').textContent='Consultando histórico guardado…';drawChart();renderMarket();
+ try{const result=await api('/api/history/'+encodeURIComponent(symbol));if(request!==chartRequest||!csrf)return;
+  chartBars=normalizedBars(result.bars);drawChart();if(chartBars.length<2)$('chart-state').textContent=result.reason||'La caché no contiene suficientes cierres.';
+  $('chart-provenance').textContent='Fuente: caché del servidor. '+(result.reason||'Se conserva la fecha de cada cierre. No es una cotización ejecutable.');
+ }catch(error){if(request===chartRequest){$('chart-state').textContent=error.message;$('chart-provenance').textContent='No se dibuja una serie estimada.';}}
+}
+function renderMarket(){
+ const observed=current?.observation?.model_observation||current?.archive?.model_observation;
+ const rows=observed?.rows||[],query=($('market-search').value||'').trim().toUpperCase(),filter=$('market-filter').value||'all';
+ const shown=rows.filter(r=>r.symbol.includes(query)&&(filter!=='reference'||r.symbol==='SPY')&&(filter!=='predictions'||r.prediction&&!r.prediction.stale));
+ const trs=shown.map(r=>{const tr=document.createElement('tr');tr.classList.toggle('selected',r.symbol===chartSymbol);const td=document.createElement('td'),button=node('button',r.symbol,'ticker-button');button.addEventListener('click',()=>selectChartSymbol(r.symbol));td.append(button);tr.append(td);
+  for(const v of [probability(r.prediction?.p_up_5m),probability(r.prediction?.p_net),date(r.prediction?.issued_at),r.symbol==='SPY'?'Referencia':r.prediction?.stale?'Caducado':r.status])tr.append(node('td',fmt(v)));return tr;});
+ if(!trs.length){const tr=document.createElement('tr'),td=node('td',rows.length?'Sin coincidencias.':'Inicia observación para recibir datos.');td.setAttribute('colspan','5');tr.append(td);trs.push(tr);}
+ $('market-rows').replaceChildren(...trs);$('market-count').textContent=`${shown.length} de ${rows.length} activos`;
+ const symbols=rows.length?rows.map(r=>r.symbol):['SPY'];if(!symbols.includes(chartSymbol))symbols.unshift(chartSymbol);
+ if($('chart-symbol').options.length!==symbols.length){$('chart-symbol').replaceChildren(...symbols.map(s=>new Option(s,s)));$('chart-symbol').value=chartSymbol;}
+ chartPrediction();
+}
+$('market-search').addEventListener('input',renderMarket);$('market-filter').addEventListener('change',renderMarket);
+$('chart-symbol').addEventListener('change',()=>selectChartSymbol($('chart-symbol').value));
+for(const button of document.querySelectorAll('[data-range]'))button.addEventListener('click',()=>{chartRange=button.dataset.range;drawChart();});
 async function api(path,method='GET',data){const r=await fetch(path,{method,credentials:'same-origin',cache:'no-store',headers:{...(data?{'Content-Type':'application/json'}:{}),...(csrf?{'X-CSRF-Token':csrf}: {})},body:data?JSON.stringify(data):undefined});const b=await r.json();if(r.status===401){showLogin();throw new Error(b.error||'Inicia sesión');}if(!r.ok){const e=new Error(b.error||'Acción no disponible');e.body=b;throw e;}return b;}
-function showLogin(){spyChallenge=null;$('spy-form').hidden=true;$('spy-info').textContent='';$('spy-phrase').value='';csrf=null;current=null;$('app').hidden=true;$('login').hidden=false;clearTimeout(timer);$('neural-frame').removeAttribute('src');$('neural-frame').hidden=true;}
-function view(name){for(const el of document.querySelectorAll('.view'))el.hidden=el.id!=='view-'+name;for(const b of document.querySelectorAll('[data-view]'))b.classList.toggle('selected',b.dataset.view===name);$('page-title').textContent=({market:'Mercado',model:'Modelo',neural:'Red neuronal',history:'Históricos',portfolio:'Cartera',activity:'Actividad',status:'Estado'})[name];}
+function showLogin(){spyChallenge=null;$('spy-form').hidden=true;$('spy-info').textContent='';$('spy-phrase').value='';csrf=null;current=null;chartRequest++;chartLoaded=false;chartBars=[];$('price-chart').replaceChildren();$('app').hidden=true;$('login').hidden=false;clearTimeout(timer);$('neural-frame').removeAttribute('src');$('neural-frame').hidden=true;}
+function view(name){for(const el of document.querySelectorAll('.view'))el.hidden=el.id!=='view-'+name;for(const b of document.querySelectorAll('[data-view]'))b.classList.toggle('selected',b.dataset.view===name);$('page-title').textContent=({market:'Panorama del mercado',model:'Modelo',neural:'Red neuronal',history:'Históricos',portfolio:'Cartera',activity:'Actividad',status:'Estado'})[name];}
 function render(s){current=s;const o=s.operations,p=s.profile,observed=s.observation?.model_observation||s.archive?.model_observation;
  if(s.environment==='software_test_fixture'){$('page-note').textContent='SIMULACIÓN OFFLINE · broker y observación sintéticos identificados. Sin red externa.';}
  $('operation-badge').textContent=o.entries_enabled?'SESIÓN PAPER HABILITADA':o.running?'ENTRADAS PAUSADAS':'OPERACIONES APAGADAS';$('operation-badge').classList.toggle('on',o.entries_enabled);
@@ -26,7 +89,7 @@ function render(s){current=s;const o=s.operations,p=s.profile,observed=s.observa
  for(const b of document.querySelectorAll('[data-action]'))if(b.dataset.action==='start'){b.disabled=busy||!s.can_start||o.entries_enabled;b.textContent=o.entries_enabled?'Sesión PAPER activa':s.can_start?'Iniciar operaciones PAPER':'Inicio bloqueado · revisar requisitos';b.title=blockers.join(' | ')||'Comprobar requisitos antes de iniciar';}
  $('source').textContent=s.observation?(observed?.enabled?'Observación activa':'Observación pausada'):s.archive?'Captura verificada':'Sin fuente disponible';$('received').textContent=date(observed?.metadata?.last_received_at||(!s.observation && s.archive?.neural_explorer?.capture?.cut));
  table('outcomes',(observed?.recent_outcomes||[]).map(({prediction,outcome})=>[prediction.symbol,outcome.status,date(outcome.observed_at),outcome.net_return==null?'—':(100*outcome.net_return).toFixed(3)+' % (proxy)']));const rows=observed?.rows||[];$('coverage').textContent=rows.filter(r=>r.prediction).length+' / '+rows.length+' con pronóstico';
- table('market-rows',rows.length?rows.map(r=>[r.symbol,probability(r.prediction?.p_up_5m),probability(r.prediction?.p_net),date(r.prediction?.issued_at),r.symbol==='SPY'?'Referencia':r.prediction?.stale?'Caducado':r.status]):[['—','—','—','—','Inicia observación para recibir datos']]);
+ renderMarket();if(!chartLoaded&&csrf)void selectChartSymbol(chartSymbol);
  definition('model-info',[['Modelo de señales','MLP congelado'],['Modelo de reanálisis',s.learning.active_model||'Congelado'],['SHA256',observed?.model_sha256||s.neural_explorer?.model?.model_sha256],['Política del protocolo original','1.01 · NO OPERAR; separada del ensayo'],['Horizonte','5 minutos'],['Calibración','Platt · validación temporal separada'],['Seguimiento','REST · barras cerradas por minuto']]);
  $('learning-state').textContent='Estado del flujo: '+s.learning.state+'. No hay entrenamiento recurrente ni promoción automática.';
  if(rows.length && $('symbol').options.length!==rows.length)$('symbol').replaceChildren();if(!$('symbol').options.length){for(const r of rows)$('symbol').append(new Option(r.symbol,r.symbol));if(!rows.length)$('symbol').append(new Option('AAPL','AAPL'));}
