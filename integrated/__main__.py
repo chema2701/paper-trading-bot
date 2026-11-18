@@ -83,7 +83,7 @@ def main(argv=None):
             else:print(json.dumps((demonstrate_fractional if args.fractional else demonstrate)(args.output),ensure_ascii=False))
             return 0
         if not 1024<=args.port<=65535 or args.port in {8787,8791}:raise PaperError('Usa puerto independiente; 8787/8791 reservados a originales')
-        with contexto_datos(ROOT/'runtime/integrated-server-owner',timeout=0):
+        with contexto_datos(ROOT/'runtime'/('integrated-demo-server-owner' if args.demo else 'integrated-server-owner'),timeout=0):
             consult_settings=Settings.parse(example())
             capture=VerifiedCapture(args.capture) if Path(args.capture).exists() else None
             consultation=ConsultationService(consult_settings,RUN,capture)
@@ -137,6 +137,8 @@ def main(argv=None):
                 service.close();service=None
     except KeyboardInterrupt:
         print('Cierre solicitado; conservar datos y reconciliar en el próximo inicio manual.')
+    except OSError as error:
+        print(f'Arranque detenido: {type(error).__name__}, código {error.errno}. Revisa el puerto, los permisos y el proceso que conserva el bloqueo.',file=sys.stderr);return 2
     except Exception as e:
         print(str(e) if isinstance(e,PaperError) else 'No disponible: revisa configuración, autenticación, bloqueo y puerto. Detalles privados ocultos.',file=sys.stderr)
         return 2

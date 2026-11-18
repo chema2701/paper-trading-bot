@@ -1,4 +1,3 @@
-import json
 from decimal import Decimal
 from unittest import TestCase
 from unittest.mock import patch
@@ -7,6 +6,7 @@ from execution.accounting_lock import contexto_datos
 from integrated.legacy_spy import CID,PHRASE,QTY
 from multiasset.ledger import encoded,stamp
 from test_integrated_http import HTTPTests as HTTPFixture
+from test_integrated import EngineTests as EngineFixture
 
 
 class LegacyHTTP(TestCase):
@@ -53,3 +53,24 @@ class LegacyHTTP(TestCase):
     def test_pause_observer_and_disarm_entries(self):
         self.login();self.control('observe');self.assertTrue(self.control('start')[1]['ok'])
         self.assertTrue(self.control('pause_observation','pause-observe-1234567890')[1]['ok']);self.assertFalse(self.engine.entries);self.assertTrue(self.engine.management);self.assertFalse(self.service.observer.enabled)
+
+
+class Reentry(TestCase):
+    setUp=EngineFixture.setUp
+
+    def test_new_lot_after_completed_fraction(self):
+        from datetime import timedelta
+        self.provider.mark=Decimal('100');self.engine.begin(self.provider.config.account_id,True);self.engine.cycle()
+        self.provider.mark=Decimal('105');self.engine.cycle();self.assertEqual(self.provider.quantities['AAPL'],0)
+        self.provider.now+=timedelta(days=1);self.provider.mark=Decimal('150');self.engine.enable(self.provider.config.account_id);self.engine.cycle()
+        self.assertEqual([p['type'] for p in self.provider.posts],['limit','stop','market','limit','stop'])
+        self.assertEqual(self.provider.posts[-1]['stop_price'],'147.00')
+
+
+class Route(TestCase):
+    def test_private_route_and_conflicts(self):
+        from integrated.mobile import inspect
+        base=dict(Web={'host.tail123.ts.net:443':{'Handlers':{'/':{'Proxy':'http://127.0.0.1:8787'}}}},TCP={'443':{'HTTPS':True}})
+        self.assertEqual(inspect(base),('https://host.tail123.ts.net:8443',False))
+        with self.assertRaises(ValueError):inspect(dict(base,AllowFunnel={'host.tail123.ts.net:8443':True}))
+        with self.assertRaises(ValueError):inspect(dict(base,TCP={'8443':{'TCPForward':'127.0.0.1:1'}}))

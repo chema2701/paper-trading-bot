@@ -1,4 +1,6 @@
-# Candidata PAPER — entrega del 17 de noviembre de 2026
+# Entrega actual: [guía de uso, evaluación y recuperación v3](CIERRE_PAPER.md)
+
+El contenido siguiente documenta la entrega histórica del 17 de noviembre. La guía v3 la sustituye, incluidos el flujo SPY, el lanzador y la ruta privada.
 
 La candidata implementa observación independiente, comprobaciones separadas, activación manual autenticada, pausa y parada. **Las compras conectadas siguen bloqueadas por SPY sin protección y por falta de validación independiente de la política experimental.** No se enviaron órdenes externas ni se activó una sesión operativa durante el desarrollo. Las pruebas simuladas no acreditan ejecución aceptada por Alpaca ni rentabilidad.
 

@@ -72,7 +72,7 @@ def backup_runtime(root,output):
     with Lease(root/'runtime/integrated-server-owner'), Lease(root/'runtime/model-session-owner'):
         output.mkdir(parents=True)
         files=[]
-        folders=['runtime/integrated','runtime/multiasset-paper','runtime/learning','runtime/market','observation-data/candidate-v1']
+        folders=['runtime/integrated','runtime/multiasset-paper','runtime/learning','runtime/market','runtime/spy-review-backups','runtime/eval-v3-iex-raw','runtime/eval-v3-quotes','observation-data/candidate-v1']
         for folder in folders:
             source_dir=root/folder
             if not source_dir.exists():continue

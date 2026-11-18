@@ -1,0 +1,8 @@
+session,symbol,rule,signal_at,outcome,entry_limit,entry_at,exit_bid_proxy,net_bps
+2026-01-29,GLD,threshold,2026-01-29T15:27:01+00:00,cross_before_confirmed_protection,,,,
+2026-01-29,GLD,threshold_and_rank,2026-01-29T15:38:01+00:00,cross_before_confirmed_protection,,,,
+2026-01-29,SLV,threshold,2026-01-29T15:17:01+00:00,cross_before_confirmed_protection,,,,
+2026-01-30,SLV,threshold,2026-01-30T16:52:01+00:00,deterioration,83.72,2026-01-30T16:52:02.000821339+00:00,85.07,154.14013466068522
+2026-02-02,SLV,threshold,2026-02-02T15:31:01+00:00,deterioration,70.23,2026-02-02T15:31:02.006629129+00:00,70.28,0.11568172529008436
+2026-02-05,SLV,threshold,2026-02-05T15:48:01+00:00,deterioration,65.64,2026-02-05T15:48:02.030615391+00:00,66.69,152.85268159655806
+2026-02-12,SLV,threshold,2026-02-12T16:14:01+00:00,cross_before_confirmed_protection,,,,

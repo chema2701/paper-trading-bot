@@ -175,7 +175,7 @@ class CandidateEngine(Engine):
             raise PaperError(reason)
         info=quote_info(quote,self.clock(),30)
         price=(number(info['ask'])*number('1.001')).quantize(Decimal('.01'),rounding=ROUND_UP)
-        if price>10:
+        if price*number('1.0001')>10:
             asset=self.provider.assets().get(signal['symbol'],{})
             if asset.get('fractionable') is not True:raise PaperError('Activo sin fracciones verificadas por GET assets')
             qty=(number('10')/(price*number('1.0001'))).quantize(Decimal('.000000001'),rounding=ROUND_DOWN)
@@ -200,6 +200,7 @@ class CandidateEngine(Engine):
         return key, payload
 
     def _entry_signal_guard(self,payload,quote=None):
+        if getattr(self,'browser_entry_guard',None):self.browser_entry_guard()
         if self.provider.synthetic:return
         signal=dict(self.entry_signals.get(payload['client_order_id'],{}))
         if quote is not None:
@@ -290,6 +291,10 @@ class CandidateEngine(Engine):
             symbol=parent['symbol'];report=self.book.report()
             qty=number(report['positions'].get(symbol,{}).get('qty',0))
             if qty<=0:continue
+            children={o['client_order_id'] for o in report['orders'] if o['side']=='sell' and o['intent_key'].startswith(parent['intent_key']+':')}
+            residual=number(parent['filled_qty'])-sum((number(f['qty']) for f in report['fills'] if f['client_order_id'] in children),Decimal(0))
+            if residual==0:continue
+            if residual!=qty:raise PaperError('Cantidad del lote fraccionario no coincide con la posición; revisar FILL antes de gestionar')
             if parent['status'] not in TERMINAL:
                 self.pause();self._cancel_once(parent,'partial_entry_freeze_remainder');self._sync()
                 parent=next(o for o in self.book.orders() if o['client_order_id']==parent['client_order_id'])
@@ -343,7 +348,7 @@ class CandidateEngine(Engine):
                 self._fraction_guard()
                 snap=self.last_snapshot
                 remote=next((p for p in snap['positions'] if p['symbol']==symbol),{})
-                if number(remote.get('qty_available',remote.get('qty',0)))<qty or any(o['symbol']==symbol and o['side']=='sell' for o in snap['open_orders']):
+                if number(remote.get('qty_available',0))<qty or any(o['symbol']==symbol and o['side']=='sell' for o in snap['open_orders']):
                     raise PaperError('Cantidad reservada o venta concurrente; no abrir cortos')
                 quote_info(quote,self.clock(),30)
             self._simple_attempt(key,payload,guard)

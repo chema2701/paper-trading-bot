@@ -1,4 +1,6 @@
-# SPY heredada: procedimiento concreto pendiente de aprobación
+# SPY heredada: [flujo autenticado vigente](../../CIERRE_PAPER.md)
+
+La propuesta histórica siguiente no es el procedimiento de envío actual. La candidata v3 permite revisar el lote y confirmarlo una sola vez desde Cartera; no vender desde otro cliente ni importar manualmente un segundo FILL.
 
 **No ejecutado.** Se conservaron posición, FILL y ausencia de órdenes externas. La autorización para retirar el falso bloqueo de precisión NO autoriza este procedimiento ni una sesión operativa.
 

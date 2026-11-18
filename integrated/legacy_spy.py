@@ -67,15 +67,19 @@ def action(service,token,body):
         from .recovery import _sqlite_copy,sha
         backup=engine.config.root/'runtime/spy-review-backups'/secrets.token_hex(8)/'account.sqlite3'
         _sqlite_copy(engine.book.path,backup)
-        with engine.book.tx() as conn:
-            conn.execute('INSERT INTO ma_orders(client_order_id,intent_key,symbol,side,request,status,updated_at) VALUES(?,?,?,?,?,?,?)',(CID,CID,'SPY','sell',encoded(ORDER),'prepared',stamp()))
-            conn.execute('INSERT INTO ma_events(at,kind,detail) VALUES(?,?,?)',(stamp(),'manual_spy_approval',encoded(dict(review=ticket[4],backup=str(backup),backup_sha256=sha(backup)))))
-        engine.book.submitting(CID)
+        backup_hash=sha(backup);attempted=False
         def guard():
+            nonlocal attempted
             eligible(engine.provider.snapshot());engine.book.ready()
             if service.monotonic()>=ticket[3] or not service.auth_valid(token):raise PaperError('Confirmación caducada antes del envío')
+            with engine.book.tx() as conn:
+                conn.execute('INSERT INTO ma_orders(client_order_id,intent_key,symbol,side,request,status,updated_at) VALUES(?,?,?,?,?,?,?)',(CID,CID,'SPY','sell',encoded(ORDER),'submitting',stamp()))
+                conn.execute('INSERT INTO ma_events(at,kind,detail) VALUES(?,?,?)',(stamp(),'manual_spy_approval',encoded(dict(review=ticket[4],backup=str(backup),backup_sha256=backup_hash))))
+            attempted=True
         try:engine.provider.submit_legacy_spy(dict(ORDER),guard)
-        except PaperError:engine.book.uncertain(CID)
+        except PaperError:
+            if not attempted:raise
+            engine.book.uncertain(CID)
         engine._sync();service.finance=engine.status();service.preflight_result=[]
         result=next(row for row in engine.book.orders() if row['client_order_id']==CID)
         return dict(ok=True,status=result['status'],filled_qty=result['filled_qty'],identity=CID,entries_enabled=False)

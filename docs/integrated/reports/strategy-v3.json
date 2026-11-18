@@ -1,0 +1,170 @@
+{
+  "policy_version": "paper-experiment-entries-exits-v2",
+  "criteria": {
+    "probability_net_min": 0.8,
+    "minimum_net_expectation_bps": 5,
+    "fee_bps_per_side": 1,
+    "slippage_bps_per_side": 5,
+    "signal_max_age_seconds": 90,
+    "stop_fraction": 0.02,
+    "take_fraction": 0.04,
+    "holding_minutes": 60
+  },
+  "accepted": false,
+  "verdict": "insufficient_independent_execution_evidence",
+  "model_sha256": "9a48f35926db02f190c5acb2df79ac661e00fca008e7ad5b961b238e6d1b8782",
+  "dataset_sha256": "cd53681dbd165b761689ac46b6656e998fccff1543b6a8f91251432edaa9fb06",
+  "plan_sha256": "331e2104d5930f52acb87e5ef1c218c7a81ff5a4507f89cba1308548b8f6a583",
+  "independent_unseen_data": false,
+  "protected_test_used": false,
+  "prospective_protocol_used": false,
+  "execution_payoffs_validated": false,
+  "sessions": 0,
+  "diagnostic_sessions": 24,
+  "raw_bars": 370924,
+  "regular_bars": 366660,
+  "predictions": 184785,
+  "threshold_signals": 155,
+  "eligible_forward_sessions": 0,
+  "minimum_forward_sessions": 20,
+  "cash_baseline_bps": 0,
+  "net_expectation_lower_bound_bps": null,
+  "payoff_bins": [],
+  "payoff_model_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "assumptions": {
+    "id": "paper-v2-diagnostic-01",
+    "start": "2026-01-26T00:00:00Z",
+    "end": "2026-02-28T00:00:00Z",
+    "role": "diagnostic_before_training_only",
+    "feed": "iex",
+    "probability_min": 0.8,
+    "references": [
+      "cash",
+      "first_eligible_feature_each_session"
+    ],
+    "assumed_full_spread_bps": [
+      8,
+      20
+    ],
+    "slippage_bps_per_side": 5,
+    "fee_bps_per_side": 1,
+    "execution": "Scenario only. Strict penetration on delayed entry bar; no guarantee of fill. Stop first on ambiguous bars; one complete bar before native protection. Local exits at next open. Missing exits and gaps unresolved.",
+    "inference": "Group by trading session and symbol. No statistical acceptance from dates before fitting, proxy spreads or simulated fills."
+  },
+  "scenarios": [
+    {
+      "rule": "threshold",
+      "spread_bps": 8,
+      "outcomes": {
+        "unprotected_entry_bar": 1,
+        "native_stop_proxy": 2,
+        "entry_unresolved": 2,
+        "deterioration": 1
+      },
+      "resolved": 3,
+      "conditional_mean_bps": -186.1590302617618
+    },
+    {
+      "rule": "threshold",
+      "spread_bps": 20,
+      "outcomes": {
+        "unprotected_entry_bar": 1,
+        "native_stop_proxy": 2,
+        "entry_unresolved": 2,
+        "deterioration": 1
+      },
+      "resolved": 3,
+      "conditional_mean_bps": -183.2999439055294
+    },
+    {
+      "rule": "first_available",
+      "spread_bps": 8,
+      "outcomes": {
+        "deterioration": 655,
+        "entry_unresolved": 66,
+        "missing_exit_evidence": 17,
+        "native_stop_proxy": 1
+      },
+      "resolved": 656,
+      "conditional_mean_bps": -28.382073611923005
+    },
+    {
+      "rule": "first_available",
+      "spread_bps": 20,
+      "outcomes": {
+        "deterioration": 654,
+        "entry_unresolved": 67,
+        "missing_exit_evidence": 17,
+        "native_stop_proxy": 1
+      },
+      "resolved": 655,
+      "conditional_mean_bps": -40.34273302898798
+    }
+  ],
+  "coverage": 24,
+  "evidence_files": {
+    "sessions-assets.csv": "81107c5c215bf316b7c59792fb228b202883967f17a14454bbc9457c606615e9",
+    "scenarios.csv": "b36699f31e45acafd5d5757578507e04e0e755be68bfc1e17f9c9d60db138b2a"
+  },
+  "diagnostic_rank_candidates": 1,
+  "completed_ranked_payoff_proxies": 0,
+  "source_quotes_sha256": {
+    "GLD-daily": "9d53efbb23f3b77f03ec02b3a77c0bd08b3aff8d6b66fb9b0d4b99ed7dff77b1",
+    "GLD-2026-01-29": "370678e9b67f3da75f6029617326cdd37080471b2ca24cc1878bf8b3d036d8bf",
+    "SLV-daily": "e9128ff5131db4de9ab010442775656dbb702f231b8a2b5c2dbb31498965d430",
+    "SLV-2026-01-29": "fec212171462f12b3c0b8e4e948d32afe52753327eb377dcd33aff963256bb46",
+    "SLV-2026-01-30": "7e75be75ed0c7764ae34502194d5ad708808ea838055b22ff2ab76fb337241f7",
+    "SLV-2026-02-02": "8ed9d44455eda942b4f122b8e4e0db0253950ed948aa1762d345b20c4a42d820",
+    "SLV-2026-02-05": "7dc97bf98da51e143973ce90e77aaafd9b8ca52a701d026051077a580b2b564d",
+    "SLV-2026-02-12": "f42fe7bc105322eb9352b764342eaa593efea3e3718d0dcb6b44e0d232ea473f"
+  },
+  "ranked_examples": [
+    {
+      "session": "2026-01-29",
+      "symbol": "GLD",
+      "at": "2026-01-29T15:38:01+00:00",
+      "prob": "0.8417210203065655",
+      "decision": "candidato",
+      "spread_bps": "9.882981295932208",
+      "reasons": "Tendencia: cierre > SMA r\u00e1pida > SMA lenta y SMA r\u00e1pida creciente: cumple; Momentum m\u00ednimo: cumple; Volatilidad m\u00e1xima: cumple; Liquidez media m\u00ednima del feed: cumple; Precio m\u00ednimo: cumple; Spread m\u00e1ximo: cumple"
+    }
+  ],
+  "diagnostic_signal_counts_by_asset": {
+    "GLD": 12,
+    "SLV": 143
+  },
+  "diagnostic_signal_counts_by_session": {
+    "2026-01-29": 47,
+    "2026-01-30": 85,
+    "2026-02-02": 1,
+    "2026-02-05": 1,
+    "2026-02-12": 21
+  },
+  "ranked_quote_paths": [
+    {
+      "session": "2026-01-29",
+      "symbol": "GLD",
+      "rule": "threshold_and_rank",
+      "signal_at": "2026-01-29T15:38:01+00:00",
+      "outcome": "cross_before_confirmed_protection"
+    }
+  ],
+  "eligibility_inventory": {
+    "training_validation_and_consulted_test": "2026-03-02 through 2026-11-06 excluded; backups are duplicates",
+    "exploratory_capture": "2026-11-09 already inspected",
+    "protected_protocol": "all sessions 2026-11-10 through 2026-11-23 excluded, including parallel copies",
+    "historical_diagnostic": "2026-01-26 through 2026-02-27 predates fitting, 24 sessions; not a forward validation",
+    "first_permissible_forward_session": "2026-11-24"
+  },
+  "deficits": {
+    "independent_sessions": 20,
+    "validated_execution_samples_per_proposed_symbol_bin": 100,
+    "estimated_lower_bound_bps": null
+  },
+  "rejection_reason": "No independent post-freeze execution sample. Correlated intraday forecasts and proxy exits cannot establish a session-clustered lower bound of +5 bps or 100 validated samples per symbol bin.",
+  "input_sha256": {
+    "bar_report": "77d4c84dc65eff8dc9f524485a9d079c65ecd93385fffc78fdec8cdae1a17689",
+    "quote_report": "ab49e512a7e210860ca882aed64cfa5ef04c064f5eabdfeaf29dd09e5068683b",
+    "quoted_scenarios": "08abe74fcab3b53053992aef22d843387f2ced2137a3d6963b08f2e266a4eb17"
+  }
+}

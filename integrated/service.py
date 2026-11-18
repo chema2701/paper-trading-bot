@@ -31,11 +31,13 @@ class IntegratedService:
         self.heartbeat = None
         self.last_error = None
         self.preflight_result = []
+        self.preflight_at = None
         self.execution = None
         self.finance = None
         self.neural = None
         self.last_cycle = None
         self.auth_valid = lambda _: False
+        if self.engine:self.engine.browser_entry_guard=self._browser_entry_guard
         self.audit.event('startup', dict(entries_enabled=False, activation='manual_required'))
 
     def start_worker(self):
@@ -53,6 +55,11 @@ class IntegratedService:
     def _owner(self, token):
         if self.owner is not None and self.owner != token and self.auth_valid(self.owner):
             raise PaperError('Operaciones pertenecen a otra sesión autenticada')
+
+    def _browser_entry_guard(self):
+        if not self.owner or self.heartbeat is None or self.monotonic()-self.heartbeat>90 or not self.auth_valid(self.owner) or self.stop_event.is_set():
+            self.engine.entries=False
+            raise PaperError('Sesión autenticada ausente o caducada antes del envío; nuevas compras pausadas')
 
     def _checks(self):
         checks = []
@@ -110,6 +117,7 @@ class IntegratedService:
         for c in checks:
             c['resolution']='Cumplido' if c['ok'] else c['detail']
         self.preflight_result = checks
+        self.preflight_at=self.monotonic()
         return checks
 
     def _market_check(self):
@@ -124,7 +132,7 @@ class IntegratedService:
         owner_hash = hashlib.sha256(token.encode()).hexdigest()
         # Pause is visible to the in-flight final network guard before the
         # HTTP request waits for the service/engine mutex.
-        if kind in {'pause','stop'} and self.engine and self.owner == token:
+        if kind in {'pause','stop','pause_observation'} and self.engine and self.owner == token:
             self.engine.entries = False
             self.engine.book.request_pause()
         with self.lock:
@@ -167,14 +175,16 @@ class IntegratedService:
                     elif kind == 'pause':
                         if self.engine and self.engine.session:
                             self.engine.pause()
-                        self.audit.event('pause_entries', dict(management_retained=True))
+                        self.audit.event('pause_entries', dict(management_retained=bool(self.engine and self.engine.management)))
                     else:
                         if self.engine and self.engine.session:
                             self.engine.close()
+                        self.preflight_result=[]
                         self.owner = None
                         self.audit.event('stop', dict(positions_closed=False, orders_canceled=False,
                             native_protection_retained=True, management_stopped=True))
                     return dict(ok=True, action=kind, checks=copy.deepcopy(self.preflight_result),
+                        management=bool(self.engine and self.engine.management),
                         entries_enabled=bool(self.engine and self.engine.entries))
                 except PaperError as e:
                     self.audit.event('control_blocked', dict(action=kind, reason=str(e)))
@@ -273,7 +283,7 @@ class IntegratedService:
                 owner_present=self.owner is not None, automatic_restart=False, last_error=self.last_error,
                 account_suffix=self.engine.config.account_id[-6:] if self.engine else None),
                 policy=self.engine.policy_status() if self.engine else dict(version=VERSION,authorized=False,reason='Motor sin configurar'),
-                can_start=bool(self.preflight_result and all(c['ok'] for c in self.preflight_result)),
+                can_start=bool(self.preflight_result and self.preflight_at is not None and self.monotonic()-self.preflight_at<=90 and all(c['ok'] for c in self.preflight_result)),
                 preflight=copy.deepcopy(self.preflight_result), finance=copy.deepcopy(self.finance),
                 environment='software_test_fixture' if self.engine and self.engine.provider.synthetic else 'alpaca_paper',
                 candidate_analysis=copy.deepcopy(getattr(self,'candidate_analysis',{})),

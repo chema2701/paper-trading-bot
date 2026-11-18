@@ -1,0 +1,21 @@
+{
+  "signals": 155,
+  "ranked_candidates": 1,
+  "decisions": {
+    "descartar": 143,
+    "esperar": 11,
+    "candidato": 1
+  },
+  "quote_and_daily_hashes": {
+    "GLD-daily": "9d53efbb23f3b77f03ec02b3a77c0bd08b3aff8d6b66fb9b0d4b99ed7dff77b1",
+    "GLD-2026-01-29": "370678e9b67f3da75f6029617326cdd37080471b2ca24cc1878bf8b3d036d8bf",
+    "SLV-daily": "e9128ff5131db4de9ab010442775656dbb702f231b8a2b5c2dbb31498965d430",
+    "SLV-2026-01-29": "fec212171462f12b3c0b8e4e948d32afe52753327eb377dcd33aff963256bb46",
+    "SLV-2026-01-30": "7e75be75ed0c7764ae34502194d5ad708808ea838055b22ff2ab76fb337241f7",
+    "SLV-2026-02-02": "8ed9d44455eda942b4f122b8e4e0db0253950ed948aa1762d345b20c4a42d820",
+    "SLV-2026-02-05": "7dc97bf98da51e143973ce90e77aaafd9b8ca52a701d026051077a580b2b564d",
+    "SLV-2026-02-12": "f42fe7bc105322eb9352b764342eaa593efea3e3718d0dcb6b44e0d232ea473f"
+  },
+  "rank_hash": "5f6e3c861a4edf859ccf5183b95095ed497769ab91f776326ea2e94c2841dc83",
+  "limitations": "IEX venue; adjusted historical daily series retrieved retrospectively; no proof of queue priority or fill."
+}
