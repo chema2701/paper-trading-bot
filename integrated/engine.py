@@ -42,7 +42,16 @@ class CandidateEngine(Engine):
 
     def policy_status(self):
         return (dict(authorized=True,version=VERSION,reason='SIMULACIÓN: autorización de fixture sin credenciales')
-            if self.provider.synthetic else validation_status(self.config.root))
+            if self.provider.synthetic else validation_status(self.config.root, self.config.account_id))
+
+    def protection_issues(self, report=None):
+        from .trial import reference_inventory
+        report = self.book.report() if report is None else report
+        issues = protection_issues(report)
+        reference = reference_inventory(report, self.policy_status())
+        if reference['exempt_from_owned_protection']:
+            issues = [issue for issue in issues if not issue.startswith('SPY:')]
+        return issues
 
     def check_writer(self):
         if self.session:return 'Escritor exclusivo: bloqueo de cuenta, instancia y libro original retenidos'
@@ -135,7 +144,7 @@ class CandidateEngine(Engine):
                     raise PaperError('Salida pendiente o rechazada requiere revisión; no repetir PATCH ni habilitar entradas')
         if any(o['status'] in {'submitting', 'uncertain', 'prepared'} for o in report['orders']):
             raise PaperError('Intenciones pendientes de evidencia; no repetir órdenes')
-        issues = protection_issues(report)
+        issues = self.protection_issues(report)
         if issues:
             raise PaperError('; '.join(issues))
         held = {p['symbol'] for p in snap['positions'] if number(p['qty']) > 0}
@@ -288,6 +297,7 @@ class CandidateEngine(Engine):
         actions=[]
         for parent in self.book.orders():
             if parent['side']!='buy' or not parent['intent_key'].startswith('paper-fraction-v2:'):continue
+            if parent['symbol']=='SPY':continue
             symbol=parent['symbol'];report=self.book.report()
             qty=number(report['positions'].get(symbol,{}).get('qty',0))
             if qty<=0:continue
@@ -442,7 +452,7 @@ class CandidateEngine(Engine):
             legs = [o for o in report['orders'] if o['parent'] == parent['client_order_id']]
             take = next((o for o in legs if json.loads(o['request'])['type']=='limit' and o['status'] in {'new','accepted'}), None)
             stop = next((o for o in legs if json.loads(o['request'])['type']=='stop' and o['status'] in {'new','accepted'}), None)
-            if not take or not stop or protection_issues(report):
+            if not take or not stop or self.protection_issues(report):
                 self.entries = False
                 actions.append(dict(symbol=symbol, reason='Protección incompleta: entradas pausadas; revisión requerida'))
                 continue
@@ -501,7 +511,7 @@ class CandidateEngine(Engine):
                 snap = self._sync()
                 exits = self.manage(signals)
                 result = analyze(self.provider, self.settings, clock=self.clock)
-                result.update(execution=[], exits=exits,policy=VERSION,authorization=self.policy_status())
+                result.update(execution=[], exits=exits,policy=self.policy_status()['version'],authorization=self.policy_status())
                 if self._control()['paused']:self.entries=False
                 for row in result['ranking']:
                     quote=getattr(self.provider,'analysis_quote',self.provider.quote)(row['symbol'])
@@ -531,7 +541,7 @@ class CandidateEngine(Engine):
                         result['execution'].append(dict(symbol=row['symbol'],sent=sent))
                         if payload.get('order_class')=='simple':
                             result['exits'].extend(self._manage_fractions(signals or {}))
-                        if protection_issues(self.book.report()):
+                        if self.protection_issues(self.book.report()):
                             self.pause();break
                     except PaperError as e:
                         result['execution'].append(dict(symbol=row['symbol'],sent=False,reason=str(e)))
@@ -564,6 +574,8 @@ class CandidateEngine(Engine):
         with self.mutex,contexto_datos(self.book.path.parent),self.book.read() as c:
             exists=c.execute("SELECT 1 FROM sqlite_master WHERE name='ix_exits'").fetchone()
             result['exit_actions']=[dict(r) for r in c.execute('SELECT * FROM ix_exits')] if exists else []
-            result['protection_issues']=protection_issues(result)
+            result['protection_issues']=self.protection_issues(result)
             result['policy']=self.policy_status()
+            from .trial import reference_inventory
+            result['reference_inventory']=reference_inventory(result,result['policy'])
         return result

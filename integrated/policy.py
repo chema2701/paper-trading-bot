@@ -15,8 +15,12 @@ CRITERIA = dict(probability_net_min=.8, minimum_net_expectation_bps=5,
     stop_fraction=.02, take_fraction=.04, holding_minutes=60)
 
 
-def validation_status(root):
-    """Load only explicit manual authorization bound to an immutable report hash."""
+def validation_status(root, account_id=None):
+    """Separate a user-authorized unvalidated trial from report-based validation."""
+    from .trial import status as trial_status
+    trial = trial_status(root, account_id)
+    if trial is not None:
+        return trial
     pin = Path(root)/'config/experimental-policy.local.json'
     if not pin.is_file():
         result=Path(root)/'docs/integrated/reports/strategy-v3.json'
@@ -55,6 +59,9 @@ def validation_status(root):
 
 
 def decide(signal, *, synthetic=False, authorization=None):
+    if not synthetic and (authorization or {}).get('mode')=='experimental_paper':
+        from .trial import decide as trial_decide
+        return trial_decide(signal, authorization)
     checks=[]
     def test(name, good):checks.append(dict(name=name, ok=bool(good)))
     authorization=authorization or {}

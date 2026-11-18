@@ -8,7 +8,7 @@ import sys
 import webbrowser
 from pathlib import Path
 
-RELEASE='paper-20261117-v3'
+RELEASE='paper-20261118-trial-v1'
 ROOT=Path(__file__).resolve().parents[1]
 
 

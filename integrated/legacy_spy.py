@@ -40,6 +40,9 @@ def snapshot(engine,snap):
 def action(service,token,body):
     kind=body.get('action');engine=service.engine
     if kind not in ('review','confirm') or not engine:raise PaperError('Revisión SPY requiere cuenta y libro PAPER preparados')
+    reference_only=engine.policy_status().get('mode')=='experimental_paper'
+    if kind=='confirm' and reference_only:
+        raise PaperError('SPY es exclusivamente referencia; no hay autorización para comprarla ni venderla en este ensayo')
     with service.lock,engine.mutex,contexto_datos(engine.book.path.parent):
         service._owner(token)
         if engine.entries or engine.management or service.stop_event.is_set():raise PaperError('Detén la gestión antes de revisar el cierre de SPY')
@@ -48,6 +51,8 @@ def action(service,token,body):
         if kind=='review':
             service.spy_review=None
             preview=snapshot(engine,engine._sync());nonce=None
+            if reference_only:
+                preview['reasons'].append('SPY solo referencia: revisión de lectura, sin autorización de venta')
             if not preview['reasons'] and not preview['prior_status']:
                 nonce=secrets.token_urlsafe(32);service.spy_review=(token,nonce,engine.session,service.monotonic()+120,preview)
             return dict(ok=True,preview=preview,challenge=nonce,phrase=PHRASE,identity=CID)

@@ -5,13 +5,12 @@ import threading
 import time
 from pathlib import Path
 
-from broker.alpaca_paper import PaperError
+from broker.alpaca_paper import PaperError, number
 from execution.accounting_lock import contexto_datos
-from .fractional import protection_issues
 from multiasset.provider import instant
 from neural_view.model import Inspector
 from research.predictive.features import TARGETS
-from .profile import PROFILE
+from .profile import PROFILE, session_profile
 from .policy import VERSION, validation_status
 
 
@@ -89,10 +88,16 @@ class IntegratedService:
             if engine.last_snapshot:
                 check('Libro conciliado sin bloqueo persistente',lambda:engine.book.ready())
                 def protections():
-                    issues=protection_issues(engine.book.report())
+                    issues=engine.protection_issues(engine.book.report())
                     if issues:raise PaperError('; '.join(issues))
                     return 'Protecciones verificadas; stop DAY fraccionario vence al cierre. TP/tiempo fraccionarios son locales.'
-                check('Protección pendiente (incluida SPY)',protections)
+                check('Protección de posiciones gestionadas',protections)
+                if engine.policy_status().get('mode')=='experimental_paper':
+                    from .trial import reference_inventory
+                    reference=reference_inventory(engine.book.report(),engine.policy_status())
+                    checks.append(dict(name='SPY exclusivamente como referencia',
+                        ok=not reference.get('qty') or number(reference['qty'])==0 or reference['exempt_from_owned_protection'],
+                        detail=reference['notice']))
                 check('Efectivo y reservas, sin margen',lambda:engine._risk(engine.last_snapshot))
                 check('Mercado y reloj', lambda: self._market_check())
             else:
@@ -170,7 +175,8 @@ class IntegratedService:
                             with contexto_datos(self.engine.book.path.parent):
                                 self.engine.enable(self.engine.config.account_id)
                             self.owner, self.heartbeat = token, self.monotonic()
-                            self.audit.event('manual_paper_activation', dict(profile=PROFILE['version'], owner=owner_hash))
+                            self.audit.event('manual_paper_activation', dict(profile=session_profile(self.engine.policy_status())['version'], owner=owner_hash,
+                                policy=self.engine.policy_status(), strategy_validated=self.engine.policy_status().get('strategy_validated')))
                             self.wake.set()
                     elif kind == 'pause':
                         if self.engine and self.engine.session:
@@ -278,7 +284,8 @@ class IntegratedService:
         with self.lock:
             observed = self.observer.state() if self.observer else None
             archived = self.consultation.state() if self.consultation else None
-            return dict(profile=copy.deepcopy(PROFILE), operations=dict(
+            policy=self.engine.policy_status() if self.engine else dict(version=VERSION,authorized=False,reason='Motor sin configurar')
+            return dict(profile=session_profile(policy), operations=dict(
                 running=bool(self.engine and self.engine.management), entries_enabled=bool(self.engine and self.engine.entries),
                 owner_present=self.owner is not None, automatic_restart=False, last_error=self.last_error,
                 account_suffix=self.engine.config.account_id[-6:] if self.engine else None),

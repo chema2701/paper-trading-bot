@@ -1,5 +1,7 @@
 # Entrega PAPER · 18 de noviembre de 2026
 
+**Actualización posterior por autorización expresa:** ver [ENSAYO_PAPER.md](ENSAYO_PAPER.md). El usuario autorizó un ensayo PAPER sin validación de rentabilidad y especificó SPY solo como referencia. La candidata incorpora un perfil separado y mantiene la evaluación científica insuficiente. Los estados y procedimientos que siguen describen el cierre anterior; la venta de SPY ya no está autorizada en el perfil de ensayo. El recibo local no activa compras: cada sesión requiere el botón autenticado.
+
 **Uso disponible: observación y simulación. Resultado conectado: NO OPERAR.** La evaluación terminó con evidencia insuficiente; no hay promoción que confirmar. No se envió ninguna orden externa durante el desarrollo. El protocolo del 10–23 de noviembre sigue separado y no se utilizó para evaluar.
 
 ## Abrir y usar

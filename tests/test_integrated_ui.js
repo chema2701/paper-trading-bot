@@ -50,6 +50,8 @@ async function main(){
  assert.strictEqual(ids.get('neural-frame').src,undefined);
  const blocked=JSON.parse(JSON.stringify(state));blocked.can_start=false;blocked.policy.authorized=false;blocked.policy.reason='Falta validación';blocked.preflight=[{name:'Protección',ok:false,detail:'SPY pendiente'}];
  run('render('+JSON.stringify(blocked)+')');assert.strictEqual(start.disabled,true);assert(start.title.includes('SPY pendiente'));assert.strictEqual(ids.get('policy-state').textContent,'NO OPERAR');
+ const trial=JSON.parse(JSON.stringify(state));trial.policy={authorized:true,mode:'experimental_paper',version:'paper-manual-trial-v1',strategy_validated:false,reason:'Ensayo sin validar'};
+ run('render('+JSON.stringify(trial)+')');assert(ids.get('policy-state').textContent.includes('SIN VALIDAR'));assert(ids.get('spy-title').textContent.includes('referencia'));assert.strictEqual(ids.get('spy-form').hidden,true);assert(ids.get('start-warning').textContent.includes('no validada'));
  console.log('Integrated DOM: login, 7 sections, 7 controls, profile confirmation, blocked start reasons, double click, CSRF, synthetic label, safe text and logout PASS. No visual approval.');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

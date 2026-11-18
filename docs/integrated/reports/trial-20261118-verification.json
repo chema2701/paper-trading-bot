@@ -1,0 +1,30 @@
+{
+  "date": "2026-11-18",
+  "policy": "paper-manual-trial-v1",
+  "authorization": "user explicitly approved an unvalidated PAPER experiment and SPY as reference only",
+  "strategy_validated": false,
+  "scientific_report_modified": false,
+  "tests": {"distinct_cases": 85, "failures": 0, "errors": 0, "new_cases": 9},
+  "final_targeted_check": "passed after policy-label correction",
+  "dom_check": "passed, including unvalidated trial notice and reference-only SPY",
+  "network_during_tests": "loopback only; external socket connections rejected by audit hook",
+  "fake_broker_roundtrip": "manual start, non-SPY purchase, fractional stop, local exit, legacy SPY preserved",
+  "spy_sale_route": "rejected in reference-only trial, including forged direct confirmation",
+  "legacy_reference_exemption": "only the original exact order, quantity, cost and fill; other positions still need protection",
+  "receipt_configured": true,
+  "activation": "authenticated manual dashboard confirmation required after every restart",
+  "external_orders_sent": 0,
+  "portfolio_mutations_during_maintenance": 0,
+  "active_servers_restarted": false,
+  "visual_review_approved": false,
+  "provider_order_acceptance_verified": false,
+  "evidence": [
+    "test-output/trial-20261118/tests.json",
+    "test-output/trial-20261118/tests.log",
+    "test-output/trial-20261118/final-targeted.log"
+  ],
+  "official_docs_consulted": [
+    "https://docs.alpaca.markets/us/docs/paper-trading",
+    "https://docs.alpaca.markets/us/docs/fractional-trading"
+  ]
+}

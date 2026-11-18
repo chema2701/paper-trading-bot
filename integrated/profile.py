@@ -48,3 +48,13 @@ def settings(synthetic=False):
 def entry_decision(signal, *, synthetic=False, authorization=None):
     result=decide(signal, synthetic=synthetic, authorization=authorization)
     return result['allowed'], result['reason']
+
+
+def session_profile(policy):
+    profile = dict(PROFILE)
+    if policy.get('mode')=='experimental_paper':
+        profile.update(version='paper-trial-cash-10-v1', execution_policy=policy['version'],
+            expected_return_required=False, minimum_net_expectation_bps=None,
+            strategy_validated=False, spy_reference_only=True, new_spy_sales=False,
+            probability_net_min=.8)
+    return profile
