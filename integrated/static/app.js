@@ -13,6 +13,7 @@ function setTheme(theme){
  $('theme-toggle').textContent=theme==='dark'?'Modo claro':'Modo oscuro';
  $('theme-toggle').setAttribute('aria-label',theme==='dark'?'Cambiar a modo claro':'Cambiar a modo oscuro');
  try{globalThis.localStorage?.setItem('paper-theme',theme);}catch{}
+ globalThis.PaperBrain?.refreshTheme();
 }
 let savedTheme='dark';try{savedTheme=globalThis.localStorage?.getItem('paper-theme')||'dark';}catch{}setTheme(savedTheme);
 $('theme-toggle').addEventListener('click',()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
@@ -29,6 +30,7 @@ function chartPrediction(){const observed=current?.observation?.model_observatio
  const p=observed?.rows?.find(r=>r.symbol===chartSymbol)?.prediction;
  $('chart-up').textContent=chartSymbol==='SPY'?'Referencia':p&&!p.stale?probability(p.p_up_5m):'—';
  $('chart-net').textContent=chartSymbol==='SPY'?'Referencia':p&&!p.stale?probability(p.p_net):'—';
+ $('chart-signal-time').textContent=chartSymbol==='SPY'?'SPY: referencia, sin clasificador propio.':p?'Señal guardada: '+date(p.issued_at)+(p.stale?' · caducada':''):'Sin pronóstico registrado para este activo.';
 }
 function drawChart(){
  const rows=chartRange==='all'?chartBars:chartBars.slice(-Number(chartRange));
@@ -71,8 +73,8 @@ $('market-search').addEventListener('input',renderMarket);$('market-filter').add
 $('chart-symbol').addEventListener('change',()=>selectChartSymbol($('chart-symbol').value));
 for(const button of document.querySelectorAll('[data-range]'))button.addEventListener('click',()=>{chartRange=button.dataset.range;drawChart();});
 async function api(path,method='GET',data){const r=await fetch(path,{method,credentials:'same-origin',cache:'no-store',headers:{...(data?{'Content-Type':'application/json'}:{}),...(csrf?{'X-CSRF-Token':csrf}: {})},body:data?JSON.stringify(data):undefined});const b=await r.json();if(r.status===401){showLogin();throw new Error(b.error||'Inicia sesión');}if(!r.ok){const e=new Error(b.error||'Acción no disponible');e.body=b;throw e;}return b;}
-function showLogin(){spyChallenge=null;$('spy-form').hidden=true;$('spy-info').textContent='';$('spy-phrase').value='';csrf=null;current=null;chartRequest++;chartLoaded=false;chartBars=[];$('price-chart').replaceChildren();$('app').hidden=true;$('login').hidden=false;clearTimeout(timer);$('neural-frame').removeAttribute('src');$('neural-frame').hidden=true;}
-function view(name){for(const el of document.querySelectorAll('.view'))el.hidden=el.id!=='view-'+name;for(const b of document.querySelectorAll('[data-view]'))b.classList.toggle('selected',b.dataset.view===name);$('page-title').textContent=({market:'Panorama del mercado',model:'Modelo',neural:'Red neuronal',history:'Históricos',portfolio:'Cartera',activity:'Actividad',status:'Estado'})[name];}
+function showLogin(){spyChallenge=null;$('spy-form').hidden=true;$('spy-info').textContent='';$('spy-phrase').value='';csrf=null;current=null;chartRequest++;chartLoaded=false;chartBars=[];$('price-chart').replaceChildren();$('app').hidden=true;$('login').hidden=false;clearTimeout(timer);$('neural-frame').removeAttribute('src');$('neural-frame').hidden=true;globalThis.PaperBrain?.clear();}
+function view(name){for(const el of document.querySelectorAll('.view'))el.hidden=el.id!=='view-'+name;for(const b of document.querySelectorAll('[data-view]'))b.classList.toggle('selected',b.dataset.view===name);$('page-title').textContent=({market:'Panorama del mercado',model:'Modelo',neural:'Cerebro digital',history:'Históricos',portfolio:'Cartera',activity:'Actividad',status:'Estado'})[name];globalThis.PaperBrain?.setVisible(name==='neural');}
 function render(s){current=s;const o=s.operations,p=s.profile,observed=s.observation?.model_observation||s.archive?.model_observation;
  if(s.environment==='software_test_fixture'){$('page-note').textContent='SIMULACIÓN OFFLINE · broker y observación sintéticos identificados. Sin red externa.';}
  $('operation-badge').textContent=o.entries_enabled?'SESIÓN PAPER HABILITADA':o.running?'ENTRADAS PAUSADAS':'OPERACIONES APAGADAS';$('operation-badge').classList.toggle('on',o.entries_enabled);
@@ -102,6 +104,7 @@ function render(s){current=s;const o=s.operations,p=s.profile,observed=s.observa
  $('system-error').textContent=o.last_error||'';
  $('events').replaceChildren(...s.activity.map(e=>{const a=document.createElement('article');a.append(node('time',date(e.at)),node('p',e.kind+' · '+fmt(e.detail)));return a;}));
  $('updated').textContent='Último ciclo: '+date(s.last_cycle);$('connection').textContent='Panel conectado';
+ globalThis.PaperBrain?.update(s);
 }
 async function refresh(){try{render(await api('/api/state'));}catch(e){$('connection').textContent='Sin conexión · revisa servidor';}finally{if(csrf)timer=setTimeout(refresh,10000);}}
 async function enter(){const s=await api('/api/session');csrf=s.csrf;$('login').hidden=true;$('app').hidden=false;clearTimeout(timer);await refresh();}
@@ -130,3 +133,252 @@ spyForm.addEventListener('submit',async event=>{event.preventDefault();if(busy||
  catch(error){$('spy-info').textContent=error.message+' · Revisa por GET; no repitas el envío.';}finally{busy=false;spyText.value='';}
 });
 enter().catch(()=>showLogin());
+
+// Read-only neural studio. The cortex is illustrative; the graph and values come
+// exclusively from the authenticated, verified cache. This code never trains or trades.
+const BrainGeometry=Object.freeze({
+ cortex(detail=24){
+  const points=[],edges=[],ridges=[];
+  function hemisphere(side,v,u,lift=0){
+   const fold=.052*Math.sin(12*u+2*Math.sin(3*v))*Math.sin(10*v+Math.sin(4*u));
+   const cv=Math.cos(v),r=fold+lift;
+   return {x:side*(.045+(.64+r)*cv*Math.cos(u)),y:.73*Math.sin(v)+.09*Math.sin(u)*cv+r*.8,
+    z:(.91+r)*cv*Math.sin(u)*(1+.10*Math.sin(u))};
+  }
+  function surface(rows,cols,point,kind,wrap=false){
+   const start=points.length;
+   for(let r=0;r<=rows;r++)for(let c=0;c<=cols;c++){
+    points.push({...point(r/rows,c/cols),kind});const i=points.length-1;
+    if(r)edges.push([i-cols-1,i]);if(c)edges.push([i-1,i]);
+   }
+   return start;
+  }
+  for(const side of [-1,1]){
+   surface(18,detail,(a,b)=>hemisphere(side,-Math.PI/2+.045+a*(Math.PI-.09),-Math.PI/2+b*Math.PI),'cortex');
+   // Curving cortical ridges, decorative anatomy rather than invented model connections.
+   for(let row=0;row<9;row++){
+    const path=[];
+    for(let c=0;c<=65;c++){
+     const u=-1.48+c*2.96/65,v=-1.14+row*.28+.065*Math.sin(u*8+row*1.8)+.045*Math.sin(u*14-row);
+     points.push({...hemisphere(side,v,u,.015),kind:'fold'});path.push(points.length-1);
+     if(c)edges.push([path[c-1],path[c]]);
+    }ridges.push(path);
+   }
+  }
+  // A distinct striated cerebellum and narrow stem make the silhouette legible in orbit.
+  surface(10,18,(a,b)=>{const v=(a-.5)*Math.PI,u=b*2*Math.PI,r=1+.035*Math.cos(a*65);
+   return {x:.39*r*Math.cos(v)*Math.cos(u),y:-.58+.27*r*Math.sin(v),z:-.53+.34*Math.cos(v)*Math.sin(u)};
+  },'cerebellum');
+  surface(9,10,(a,b)=>{const u=b*2*Math.PI,r=.105*(1-.45*a);
+   return {x:r*Math.cos(u),y:-.65-.46*a,z:-.25-.13*a+r*Math.sin(u)};
+  },'stem');
+  return {points,edges,ridges};
+ },
+ graph(network){
+  if(!network?.sizes?.length||!network.layers)return {points:[],edges:[]};
+  const points=[],edges=[],offsets=[];
+  network.sizes.forEach((count,layer)=>{
+   offsets.push(points.length);
+   for(let i=0;i<count;i++)points.push({x:-.49+layer*.98/(network.sizes.length-1),
+    y:count===1?0:.59-(i/(count-1))*1.18,z:.12*Math.sin(i*2.4+layer),layer,index:i});
+  });
+  network.layers.forEach((l,layer)=>l.weights.forEach((weights,i)=>weights.forEach((weight,j)=>{
+   if(Number.isFinite(weight)&&points[offsets[layer]+i]&&points[offsets[layer+1]+j])
+    edges.push({from:offsets[layer]+i,to:offsets[layer+1]+j,weight});
+  })));
+  return {points,edges};
+ },
+ project(p,yaw,pitch,zoom,w,h){
+  const x=p.x*Math.cos(yaw)+p.z*Math.sin(yaw),z=-p.x*Math.sin(yaw)+p.z*Math.cos(yaw);
+  const y=p.y*Math.cos(pitch)-z*Math.sin(pitch),depth=p.y*Math.sin(pitch)+z*Math.cos(pitch);
+  const scale=Math.min(w*.38,h*.39)*zoom*3.8/(3.8-depth);
+  return {x:w/2+x*scale,y:h*.48-y*scale,depth,scale};
+ }
+});
+globalThis.PaperBrain=(()=>{
+ const canvas=$('brain-canvas'),ctx=canvas.getContext?.('2d')||null;
+ const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+ const finite=v=>typeof v==='number'&&Number.isFinite(v);
+ const number=v=>finite(v)?new Intl.NumberFormat('es-MX',{maximumSignificantDigits:7}).format(v):'—';
+ const stamp=v=>v&&Number.isFinite(Date.parse(v))?date(v):'—';
+ const statusName=v=>({pending:'Pendiente',evaluated:'Evaluado',missing:'Resultado ausente',absent:'Sin vector',invalid:'Inválido',recent:'Reciente'}[v]||'Registrado');
+ const key=s=>s?.prediction?[s.prediction.symbol,s.prediction.signal_time,s.prediction.issued_at].join('|'):'';
+ let data=null,source=null,asset='',target='net_positive',recordKey='',selected=0,follow=true,held=null;
+ let visible=false,rotating=!reduced?.matches,yaw=.6,pitch=.12,zoom=1,frame=0,last=0,drag=null,screenNodes=[];
+ let graph={points:[],edges:[]},mesh=BrainGeometry.cortex(),baseline=null,lastHead=null,wasLive=false,pulseUntil=0,newRecords=0;
+ let colors={shell:'#6499c4',wire:'#587294',data:'#67d9ff',model:'#b6a0ff',text:'#e9effa'};
+ const allSamples=()=>{
+  if(!data)return [];
+  const list=[data.samples?.[asset],...(data.alternatives?.[asset]||[])].filter(Boolean);
+  if(!follow&&held?.prediction?.symbol===asset&&!list.some(s=>key(s)===key(held)))list.push(held);
+  return [...new Map(list.map(s=>[key(s),s])).values()];
+ };
+ const sample=()=>allSamples().find(s=>key(s)===recordKey)||allSamples()[0]||null;
+ const network=()=>data?.model?.networks?.[target]||null;
+ function trace(){
+  const s=sample(),t=s?.trace?.targets?.[target],n=network(),p=s?.prediction?.[target==='up_5m'?'p_up_5m':'p_net'];
+  if(!data?.capture?.verified||!data.capture.authentic||asset==='SPY'||['invalid','absent'].includes(s?.status)||!n||!t?.verified||
+   !finite(t.calibrated)||t.calibrated<0||t.calibrated>1||!finite(p)||Math.abs(t.calibrated-p)>1e-12)return null;
+  if(s.trace.scaled?.length!==n.sizes[0]||s.trace.original?.length!==n.sizes[0]||
+   !s.trace.scaled.every(finite)||!s.trace.original.every(finite)||t.layers?.length!==n.sizes.length-1)return null;
+  if(!t.layers.every((l,i)=>l.a?.length===n.sizes[i+1]&&l.z?.length===n.sizes[i+1]&&l.a.every(finite)&&l.z.every(finite)))return null;
+  return t;
+ }
+ function options(id,items,value){$(id).replaceChildren(...items.map(([v,label])=>new Option(label,v)));$(id).value=value;}
+ function values(id,items){definition(id,items);}
+ function nodeLabel(p){return p.layer===0?(data?.model?.features?.[p.index]?.label||'Entrada '+(p.index+1)):
+  p.layer===network().sizes.length-1?'Salida · antes de calibración':`Capa ${p.layer} · neurona ${p.index+1}`;}
+ function selectRecords(){
+  const list=allSamples();
+  if(follow||!list.some(s=>key(s)===recordKey))recordKey=key(list[0]);
+  options('brain-record',list.map(s=>[key(s),s.prediction?stamp(s.prediction.issued_at)+' · '+statusName(s.status):'Sin vector guardado']),recordKey);
+ }
+ function renderDetail(){
+  const p=graph.points[selected],s=sample(),t=trace(),n=network(),pred=s?.prediction;
+  const stale=s?.stale||(pred?.valid_until&&Date.parse(pred.valid_until)<Date.now());
+  $('brain-probability').textContent=t?probability(t.calibrated):'—';
+  $('brain-record-state').textContent=asset==='SPY'?'SPY es referencia; no tiene clasificador propio.':
+   t?`${target==='up_5m'?'Subida a 5 minutos':'Neto positivo con costos supuestos'} · ${statusName(s.status)}${stale?' · caducado':''}`:
+   (s?.reason||'Sin vector registrado y verificado; activaciones desconocidas.');
+  $('brain-provenance').textContent='Emitido: '+stamp(pred?.issued_at)+'. '+
+   (t?'Valores del recorrido verificado. Recopilar datos no actualiza los pesos.':'No se sustituyen valores desconocidos por cero.');
+  values('brain-record-info',[
+   ['Barra de la señal',stamp(pred?.signal_time)],['Emisión',stamp(pred?.issued_at)],
+   ['Entrada disponible',stamp(pred?.input_available_at)],['Caducidad',stamp(pred?.valid_until)],
+   ['Modelo SHA256',data?.model?.model_sha256],['Huella de captura',data?.capture?.journal_head],
+   ...(pred?.record_sha256?[['Huella del registro',pred.record_sha256]]:[]),
+   ['Resultado observado',s?.outcome?.status==='evaluated'?`Subida: ${s.outcome.up_5m}; neto positivo: ${s.outcome.net_positive}`:'Pendiente o no disponible']]);
+  $('brain-weights').replaceChildren();
+  if(!p){$('brain-detail-title').textContent='Sin arquitectura disponible';$('brain-detail-description').textContent='Los datos se cargan al autenticarte.';values('brain-values',[]);return;}
+  $('brain-detail-title').textContent=nodeLabel(p);
+  if(p.layer===0){
+   const f=data.model.features[p.index]||{};
+   $('brain-detail-description').textContent=(f.explanation||'Variable del contrato original.')+(f.reference?' SPY aporta contexto, no una orden sobre SPY.':'');
+   values('brain-values',[['Original',t?number(s.trace.original[p.index]):'—'],['Escalado',t?number(s.trace.scaled[p.index]):'—'],
+    ['Unidad',f.unit],['Media del entrenamiento',number(f.mean)],['Escala del entrenamiento',number(f.scale)],['Fórmula',f.formula]]);
+  }else{
+   const layer=p.layer-1,l=n.layers[layer],output=p.layer===n.sizes.length-1;
+   $('brain-detail-description').textContent=output?'Salida logística antes del calibrador independiente. El porcentaje de arriba ya está calibrado.':
+    'Unidad matemática de una capa oculta. Sus conexiones no son una explicación causal del mercado.';
+   values('brain-values',[['Suma antes de activar',number(t?.layers[layer].z[p.index])],['Activación '+(output?'logística':'ReLU'),number(t?.layers[layer].a[p.index])],
+    ['Sesgo',number(l.biases[p.index])],...(output?[['Probabilidad calibrada',t?probability(t.calibrated):'—'],['Calibrador',n.calibration.kind],['Coeficiente',number(n.calibration.coefficient)],['Intercepto',number(n.calibration.intercept)]]:[])]);
+   const previous=t?(layer===0?s.trace.scaled:t.layers[layer-1].a):null;
+   table('brain-weights',l.weights.map((weights,i)=>[layer===0?(data.model.features[i]?.label||'Entrada '+(i+1)):`Neurona ${i+1}`,
+    number(weights[p.index]),number(previous?.[i]),previous?number(previous[i]*weights[p.index]):'—']));
+  }
+ }
+ function renderFeed(){
+  const entries=[];for(const [symbol,s] of Object.entries(data?.samples||{}))
+   for(const item of [s,...(data.alternatives?.[symbol]||[])])if(item?.prediction)entries.push({symbol,item});
+  const unique=[...new Map(entries.map(e=>[key(e.item),e])).values()].sort((a,b)=>
+   (Date.parse(b.item.prediction.issued_at)||0)-(Date.parse(a.item.prediction.issued_at)||0));
+  const summary=source?.summary||source?.model_observation?.summary;
+  $('brain-counts').textContent=summary?`${summary.registered??'—'} registrados · ${summary.evaluated??'—'} evaluados`:
+   `${unique.length} vectores disponibles en esta vista`;
+  $('brain-feed-note').textContent=(data?.capture?.no_live_updates===false?'Caché de observación · ': 'Captura histórica · ')+
+   'Emisión real de cada pronóstico. Esta lista es una selección de la caché; no es el diario completo ni un entrenamiento.';
+  $('brain-feed').replaceChildren(...unique.slice(0,6).map(({symbol,item})=>{
+   const li=node('li',''),button=node('button','');button.type='button';
+   button.append(node('strong',symbol+' · '+stamp(item.prediction.issued_at)),node('span',statusName(item.status)+' · '+(item.stale?'caducado':'ver fecha de validez')));
+   button.addEventListener('click',()=>{asset=symbol;recordKey=key(item);follow=false;held=item;$('brain-follow').checked=false;rebuild();});li.append(button);return li;
+  }));
+ }
+ function rebuild(){
+  const symbols=Object.keys(data?.samples||{}).sort();
+  if(!symbols.includes(asset))asset=symbols.includes('AAPL')?'AAPL':symbols.find(s=>s!=='SPY')||symbols[0]||'';
+  options('brain-asset',symbols.map(s=>[s,s]),asset);$('brain-target').value=target;
+  selectRecords();graph=BrainGeometry.graph(network());selected=Math.min(selected,Math.max(0,graph.points.length-1));
+  options('brain-node',graph.points.map((p,i)=>[String(i),nodeLabel(p)]),String(selected));
+  $('brain-architecture').textContent=network()?network().sizes.join(' → ')+' · dos clasificadores independientes':'Arquitectura pendiente';
+  renderDetail();renderFeed();draw();
+ }
+ function update(state){
+  const next=state?.neural_explorer||state?.archive?.neural_explorer||null;
+  source=state?.observation?.model_observation||state?.archive?.model_observation||null;
+  const live=next?.capture?.no_live_updates===false&&next.capture.verified&&next.capture.authentic;
+  const keys=new Set(Object.values(next?.samples||{}).filter(s=>s.prediction&&s.trace&&!['invalid','absent'].includes(s.status)&&
+   [['up_5m','p_up_5m'],['net_positive','p_net']].every(([t,p])=>s.trace.targets?.[t]?.verified&&
+    finite(s.prediction[p])&&finite(s.trace.targets[t].calibrated)&&Math.abs(s.prediction[p]-s.trace.targets[t].calibrated)<=1e-12)).map(key));
+  const head=next?.capture?.journal_head;
+  newRecords=live&&wasLive&&source?.enabled&&baseline&&head&&head!==lastHead?[...keys].filter(k=>!baseline.has(k)).length:0;
+  if(newRecords&&!reduced?.matches)pulseUntil=(globalThis.performance?.now?.()||Date.now())+1400;
+  if(!live||!source?.enabled)pulseUntil=0;
+  if(data?.model?.model_sha256!==next?.model?.model_sha256||data?.capture?.no_live_updates!==next?.capture?.no_live_updates)held=null;
+  baseline=keys;lastHead=head;wasLive=!!live;data=next;
+  $('brain-source-state').textContent=live?(source?.enabled?'Observación · caché verificada':'Observación pausada · caché verificada'):
+   next?.capture?.available?'Captura histórica'+(next.capture.exploratory?' · exploratoria':''):'Sin captura disponible';
+  $('brain-motion-note').textContent='La silueta y el giro son visuales; los nodos interiores representan la red real. '+
+   (newRecords?`${newRecords} ${newRecords===1?'nuevo vector guardado detectado':'nuevos vectores guardados detectados'} en esta actualización.`:'Los destellos solo indican nuevos vectores verificados durante la observación.');
+  rebuild();wake();
+ }
+ function refreshTheme(){
+  if(globalThis.getComputedStyle){const c=globalThis.getComputedStyle(document.documentElement);
+   for(const [key,token] of Object.entries({shell:'--brain-shell',wire:'--brain-wire',data:'--green',model:'--violet',text:'--text'}))colors[key]=c.getPropertyValue(token).trim()||colors[key];}
+  draw();
+ }
+ function draw(now=globalThis.performance?.now?.()||Date.now()){
+  if(!ctx||!visible||document.hidden)return;
+  const rect=canvas.getBoundingClientRect(),w=rect.width,h=rect.height;if(!w||!h)return;
+  const ratio=Math.min(globalThis.devicePixelRatio||1,1.5),width=Math.round(w*ratio),height=Math.round(h*ratio);
+  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
+  ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);
+  const project=p=>BrainGeometry.project(p,yaw,pitch,zoom,w,h),shell=mesh.points.map(project);
+  const close=Math.min(1,Math.max(0,(zoom-1)/.85));
+  ctx.lineWidth=.65;ctx.strokeStyle=colors.wire;ctx.globalAlpha=.29*(1-.7*close);
+  ctx.beginPath();for(const [a,b] of mesh.edges){ctx.moveTo(shell[a].x,shell[a].y);ctx.lineTo(shell[b].x,shell[b].y);}ctx.stroke();
+  ctx.fillStyle=colors.shell;ctx.globalAlpha=.65*(1-.6*close);
+  for(let i=0;i<shell.length;i++){const p=shell[i];ctx.beginPath();ctx.arc(p.x,p.y,mesh.points[i].kind==='stem'?.65:1,0,Math.PI*2);ctx.fill();}
+  ctx.strokeStyle=colors.data;ctx.lineWidth=1.15;ctx.globalAlpha=.48*(1-.85*close);
+  for(const ridge of mesh.ridges){ctx.beginPath();ridge.forEach((index,i)=>{const p=shell[index];if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);});ctx.stroke();}
+  const nodes=graph.points.map(project);screenNodes=nodes;
+  const pulse=Math.max(0,Math.min(1,(pulseUntil-now)/1400)),t=trace(),s=sample(),known=!!t;
+  for(const e of graph.edges){const a=nodes[e.from],b=nodes[e.to],focused=e.to===selected||e.from===selected;
+   ctx.globalAlpha=focused?.50:Math.min(.15,.025+Math.abs(e.weight)*.05)*(close+.35);
+   ctx.strokeStyle=e.weight<0?colors.model:colors.data;ctx.lineWidth=focused?1:.6;
+   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+  }
+  graph.points.forEach((p,i)=>{const a=nodes[i],v=t?(p.layer===0?s.trace.scaled[p.index]:t.layers[p.layer-1].a[p.index]):null,active=finite(v)?Math.min(1,Math.abs(v)/3):0;
+   ctx.fillStyle=known?(p.layer===0?colors.data:colors.model):colors.wire;ctx.globalAlpha=.65+active*.35;
+   ctx.beginPath();ctx.arc(a.x,a.y,(i===selected?5:2.5+active*1.5)+pulse*2,0,Math.PI*2);ctx.fill();
+   if(i===selected){ctx.globalAlpha=.9;ctx.strokeStyle=colors.text;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(a.x,a.y,8,0,Math.PI*2);ctx.stroke();}
+  });
+  ctx.globalAlpha=1;
+ }
+ function loop(now){frame=0;if(!visible||document.hidden)return;
+  if(!last||now-last>=32){if(rotating)yaw+=Math.min(64,now-last||32)*.00015;draw(now);last=now;}
+  if(rotating||now<pulseUntil)frame=globalThis.requestAnimationFrame?.(loop)||0;
+ }
+ function wake(){if(!frame&&visible&&!document.hidden)frame=globalThis.requestAnimationFrame?.(loop)||0;}
+ function setVisible(value){visible=!!value;last=0;if(!visible){if(frame)globalThis.cancelAnimationFrame?.(frame);frame=0;return;}draw();wake();}
+ function clear(){setVisible(false);data=null;source=null;held=null;baseline=null;lastHead=null;wasLive=false;newRecords=0;pulseUntil=0;recordKey='';asset='';graph={points:[],edges:[]};
+  for(const id of ['brain-asset','brain-record','brain-node','brain-values','brain-record-info','brain-weights','brain-feed'])$(id).replaceChildren();
+  $('brain-probability').textContent='—';$('brain-record-state').textContent='Sin sesión';$('brain-provenance').textContent='';$('brain-source-state').textContent='Sin datos cargados';
+  $('brain-detail-title').textContent='Selecciona un nodo';$('brain-detail-description').textContent='';$('brain-counts').textContent='Sin observación';$('brain-architecture').textContent='Arquitectura pendiente';
+  ctx?.clearRect(0,0,canvas.width||0,canvas.height||0);screenNodes=[];
+ }
+ $('brain-asset').addEventListener('change',()=>{asset=$('brain-asset').value;recordKey='';held=null;rebuild();});
+ $('brain-target').addEventListener('change',()=>{target=$('brain-target').value==='up_5m'?'up_5m':'net_positive';rebuild();});
+ $('brain-record').addEventListener('change',()=>{recordKey=$('brain-record').value;follow=false;held=sample();$('brain-follow').checked=false;renderDetail();draw();});
+ $('brain-follow').addEventListener('change',()=>{follow=!!$('brain-follow').checked;if(follow)held=null;else held=sample();rebuild();});
+ $('brain-node').addEventListener('change',()=>{selected=Number($('brain-node').value)||0;renderDetail();draw();});
+ function setZoom(value){zoom=Math.min(2.2,Math.max(.8,Number(value)||1));$('brain-zoom').value=String(zoom);$('brain-zoom-value').textContent=zoom.toFixed(2)+'×';
+  $('brain-level').textContent=zoom>1.6?'Neuronas y conexiones':zoom>1.15?'Variables y activaciones':'Vista del cerebro';draw();}
+ $('brain-zoom').addEventListener('input',()=>setZoom($('brain-zoom').value));
+ $('brain-rotate').addEventListener('click',()=>{rotating=!rotating;$('brain-rotate').textContent=rotating?'Pausar giro':'Girar cerebro';$('brain-rotate').setAttribute('aria-pressed',String(rotating));wake();});
+ canvas.addEventListener('wheel',event=>{if(!visible)return;event.preventDefault();setZoom(zoom-event.deltaY*.001);},{passive:false});
+ canvas.addEventListener('pointerdown',event=>{drag={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false};canvas.setPointerCapture?.(event.pointerId);});
+ canvas.addEventListener('pointermove',event=>{if(!drag||event.pointerId!==drag.id)return;const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+  if(Math.abs(dx)+Math.abs(dy)>2)drag.moved=true;yaw+=dx*.008;pitch=Math.max(-.9,Math.min(.9,pitch+dy*.005));drag.x=event.clientX;drag.y=event.clientY;draw();});
+ canvas.addEventListener('pointerup',event=>{if(!drag||drag.id!==event.pointerId)return;
+  if(!drag.moved){const rect=canvas.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;
+   let best=18,index=-1;screenNodes.forEach((p,i)=>{const d=Math.hypot(p.x-x,p.y-y);if(d<best){best=d;index=i;}});
+   if(index>=0){selected=index;$('brain-node').value=String(index);renderDetail();draw();}}
+  canvas.releasePointerCapture?.(event.pointerId);drag=null;});
+ canvas.addEventListener('pointercancel',()=>{drag=null;});
+ document.addEventListener?.('visibilitychange',()=>{if(document.hidden){if(frame)globalThis.cancelAnimationFrame?.(frame);frame=0;}else{draw();wake();}});
+ globalThis.addEventListener?.('resize',()=>draw());
+ reduced?.addEventListener?.('change',event=>{if(event.matches){rotating=false;pulseUntil=0;$('brain-rotate').textContent='Girar cerebro';draw();}});
+ $('brain-rotate').textContent=rotating?'Pausar giro':'Girar cerebro';$('brain-rotate').setAttribute('aria-pressed',String(rotating));
+ setZoom(1);refreshTheme();
+ return Object.freeze({update,clear,setVisible,refreshTheme});
+})();

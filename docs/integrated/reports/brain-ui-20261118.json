@@ -1,0 +1,51 @@
+{
+  "version": "brain-ui-v1",
+  "date": "2026-11-18",
+  "base_commit": "28917f2",
+  "scope": "frontend_only",
+  "palette": {
+    "background": "#070b16",
+    "panels": "#0e1526",
+    "data": "#67d9ff",
+    "model": "#b6a0ff",
+    "alerts": "#ff8195"
+  },
+  "checks": {
+    "existing_dom": true,
+    "new_dom_groups": 10,
+    "authentic_archive_used": true,
+    "http_cases": 7,
+    "http_broker": "simulated",
+    "external_connections_forbidden": true,
+    "geometry_views_inspected": 3
+  },
+  "limitations": {
+    "browser_visual_approval": false,
+    "mobile_visual_approval": false,
+    "geometry_images_are_browser_screenshots": false,
+    "predictive_validation": false
+  },
+  "preservation": {
+    "backend_unchanged": true,
+    "model_unchanged": true,
+    "protocol_unchanged": true,
+    "external_orders": 0,
+    "operating_servers_restarted": false
+  },
+  "hashes": {
+    "integrated/static/app.css": "4687cd5ecdaece1628f82d7951c3d9df1fdb0289aef2fef521f0c17a505e536f",
+    "integrated/static/app.js": "af1b17f8c7769a9fe05a9c8e46b33d57f3de520089229f1e7508fc7f6f904a39",
+    "integrated/static/index.html": "54f3a80f566812ccd9c76500653f7aa930d829aeae7ee6fce6433cdec7ea194b",
+    "tests/brain_fixture.py": "60618b4ba9bb7c55f1c63ec76e48d5d8872ce6ae0606c23304fdd58ec445b204",
+    "tests/test_digital_brain.js": "70b55e0d86514849163d0c9cd883919c417ea2cacbe737f356209c12cb0acb89",
+    "docs/integrated/cerebro-digital.md": "034dc816fd15b30e2478d4cd85c745ffe02219895043c52d1438daba0fa4a960",
+    "CONTINUAR.md": "2314006ce865b8f014384c0c54f766472f1ca6808c09dc0a762edb40b7444437"
+  },
+  "evidence_hashes": {
+    "test-output/brain-20261118/integrated-dom.log": "1acfc42623f7fb495c5e655e9252d52f05cb8c3d4b34ee3ea3e264d7e1b421f6",
+    "test-output/brain-20261118/brain-dom.log": "020b9c5b606ab1cf1bf0465b772ef16a086e029a66fc0ed1237fe97792e8be9a",
+    "test-output/brain-20261118/http.log": "dffaeea05c405a08d0db08863436d6c6516457d19f98adadf56c954c246d7ed7",
+    "test-output/brain-20261118/brain-geometry.png": "4a9f5c9d8dd93b9bbfec7e3228275b1a0c778bebec9b233c450658812a3639c3"
+  },
+  "hash_scheme": "SHA256 of text normalized to LF; evidence hashes retain original bytes"
+}
