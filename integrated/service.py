@@ -130,7 +130,7 @@ class IntegratedService:
         with self.lock:
             if self.stop_event.is_set():
                 raise PaperError('Servidor en cierre; no admite nueva activación')
-            if kind not in {'observe', 'preflight', 'start', 'manage', 'pause', 'stop'}:
+            if kind not in {'observe', 'pause_observation', 'preflight', 'start', 'manage', 'pause', 'stop'}:
                 raise PaperError('Control desconocido')
             self._owner(token)
             def perform():
@@ -139,10 +139,16 @@ class IntegratedService:
                         if self.observer is None:
                             raise PaperError('Configura credenciales paper para iniciar observación auténtica')
                         self.observer.start()
+                    elif kind=='pause_observation':
+                        if self.observer is None:raise PaperError('Observador no configurado')
+                        if self.engine and self.engine.entries:self.engine.pause()
+                        self.observer.pause();self.preflight_result=[]
                     elif kind in {'preflight', 'start','manage'}:
                         with contexto_datos(self.engine.book.path.parent) if self.engine else _null():
                             checks = self._checks()
                         if kind=='manage':
+                            essential={'Endpoint y cuenta PAPER','Otro escritor activo','Conciliación GET','Libro conciliado sin bloqueo persistente'}
+                            if not essential.issubset({c['name'] for c in checks if c['ok']}):raise PaperError('Gestión bloqueada: falta cuenta, exclusividad o conciliación actual')
                             if not self.engine or not self.engine.session or not self.engine.last_snapshot:
                                 raise PaperError('Gestión bloqueada: requiere cuenta, escritor exclusivo y conciliación GET coherente')
                             with contexto_datos(self.engine.book.path.parent):self.engine.book.ready()

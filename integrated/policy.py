@@ -19,6 +19,13 @@ def validation_status(root):
     """Load only explicit manual authorization bound to an immutable report hash."""
     pin = Path(root)/'config/experimental-policy.local.json'
     if not pin.is_file():
+        result=Path(root)/'docs/integrated/reports/evaluation-v3/report.json'
+        if result.is_file():
+            try:
+                report=json.loads(result.read_bytes())
+                if report['policy_version']==VERSION and report['accepted'] is False:
+                    return dict(authorized=False,version=VERSION,reason=f"Evaluación ejecutada: evidencia insuficiente. {report['diagnostic_sessions']} sesiones retrospectivas, {report['eligible_forward_sessions']}/20 independientes posteriores. Sin autorización de compra.")
+            except (ValueError,KeyError,OSError):pass
         return dict(authorized=False, version=VERSION, reason='Falta validación independiente de expectativa y salidas 2%/4%/60m y autorización manual de la política')
     try:
         raw=json.loads(pin.read_text(encoding='utf-8'))

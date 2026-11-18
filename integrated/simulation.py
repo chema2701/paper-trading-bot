@@ -120,9 +120,15 @@ class SimulatedProvider:
         if self.behavior in {'timeout_after','timeout_after_fill'}:raise UncertainResponse('Respuesta simulada perdida')
         return self.find(cid)
 
-    def _submit_simple(self,payload,guard):
+    def submit_legacy_spy(self,payload,guard):
+        return self._submit_simple(payload,guard,legacy_spy=True)
+
+    def _submit_simple(self,payload,guard,legacy_spy=False):
         from .fractional import validate_simple
-        validate_simple(payload)
+        if legacy_spy:
+            from .legacy_spy import validate
+            validate(payload)
+        else:validate_simple(payload)
         if guard:guard()
         self.posts.append(copy.deepcopy(payload))
         if self.behavior=='timeout_before':raise UncertainResponse('Timeout antes de simple')

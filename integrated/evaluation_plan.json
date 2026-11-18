@@ -1,0 +1,8 @@
+{
+  "id": "paper-v2-diagnostic-01", "start": "2026-01-26T00:00:00Z", "end": "2026-02-28T00:00:00Z",
+  "role": "diagnostic_before_training_only", "feed": "iex", "probability_min": 0.8,
+  "references": ["cash", "first_eligible_feature_each_session"], "assumed_full_spread_bps": [8, 20],
+  "slippage_bps_per_side": 5, "fee_bps_per_side": 1,
+  "execution": "Scenario only. Strict penetration on delayed entry bar; no guarantee of fill. Stop first on ambiguous bars; one complete bar before native protection. Local exits at next open. Missing exits and gaps unresolved.",
+  "inference": "Group by trading session and symbol. No statistical acceptance from dates before fitting, proxy spreads or simulated fills."
+}

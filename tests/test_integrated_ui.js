@@ -28,7 +28,7 @@ const run=code=>vm.runInContext(code,context);
 async function main(){
  await new Promise(resolve=>setImmediate(resolve));
  assert.strictEqual(ids.get('app').hidden,false);
- assert.strictEqual(nav.length,7);assert.strictEqual(controls.length,6);
+ assert.strictEqual(nav.length,7);assert.strictEqual(controls.length,7);assert(controls.some(n=>n.dataset.action==='pause_observation'));
  run('render('+JSON.stringify(state)+')');
  assert(ids.get('page-note').textContent.includes('SIMULACIÓN OFFLINE'));
  assert(ids.get('operation-badge').textContent.includes('APAGADAS'));
@@ -50,6 +50,6 @@ async function main(){
  assert.strictEqual(ids.get('neural-frame').src,undefined);
  const blocked=JSON.parse(JSON.stringify(state));blocked.can_start=false;blocked.policy.authorized=false;blocked.policy.reason='Falta validación';blocked.preflight=[{name:'Protección',ok:false,detail:'SPY pendiente'}];
  run('render('+JSON.stringify(blocked)+')');assert.strictEqual(start.disabled,true);assert(start.title.includes('SPY pendiente'));assert.strictEqual(ids.get('policy-state').textContent,'NO OPERAR');
- console.log('Integrated DOM: login, 7 sections, 6 controls, profile confirmation, blocked start reasons, double click, CSRF, synthetic label, safe text and logout PASS. No visual approval.');
+ console.log('Integrated DOM: login, 7 sections, 7 controls, profile confirmation, blocked start reasons, double click, CSRF, synthetic label, safe text and logout PASS. No visual approval.');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

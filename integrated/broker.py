@@ -13,7 +13,7 @@ from .fractional import validate_simple
 
 
 class ExitTransport(Transport):
-    def request(self, service, method, path, payload=None, guard=None, remaining=None):
+    def request(self, service, method, path, payload=None, guard=None, remaining=None, *, legacy_spy=False):
         simple=method=='POST' and isinstance(payload,dict) and payload.get('order_class')=='simple'
         cancel=method=='DELETE'
         if simple or cancel:
@@ -21,7 +21,11 @@ class ExitTransport(Transport):
                 or (simple and path!='/v2/orders')
                 or (cancel and (payload is not None or not re.fullmatch(r'/v2/orders/[a-zA-Z0-9-]+',path)))
                 or guard is None):raise PaperError('Falta ruta/guardia de sesión PAPER para fracciones')
-            if simple:validate_simple(payload)
+            if simple:
+                if legacy_spy:
+                    from .legacy_spy import validate
+                    validate(payload)
+                else:validate_simple(payload)
             self.gate.acquire();guard()
             conn=http.client.HTTPSConnection('paper-api.alpaca.markets',timeout=15,context=ssl.create_default_context())
             try:
@@ -152,3 +156,6 @@ class ManagedProvider(Provider):
 
     def cancel_owned(self,broker_id,guard):
         return self.transport.request('trade','DELETE','/v2/orders/'+broker_id,guard=guard)
+
+    def submit_legacy_spy(self,payload,guard):
+        return self.transport.request('trade','POST','/v2/orders',payload,guard=guard,legacy_spy=True)

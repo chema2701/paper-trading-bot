@@ -1,5 +1,7 @@
 # Continuación exacta — candidata PAPER
 
+**Cierre v3 (sobre 9fdec26).** Evaluación ejecutada sin abrir el test ni el protocolo: `docs/integrated/reports/evaluation-v3/report.json`, 24 sesiones anteriores al ajuste, 184785 vectores, 155 señales. Materia prima íntegra en `runtime/eval-v3-iex-raw`; `python -m integrated.evaluate --output <directorio-nuevo>` reproduce desde caché. No es autorización. Ranking con cotizaciones: `python -m integrated.quote_replay --acquire --output <directorio-nuevo>` reutiliza las descargas privadas por símbolo/sesión. GET contable del 17/11 a las 23:37 CDMX: coherente, SPY 0.01311323, 1 FILL, cero órdenes abiertas; cotización antigua de cierre. Sin ventas externas. Implementados revisión/confirmación SPY, pausa de observación, resultados en Históricos y detección de versión al arrancar. Los detalles v2 que siguen son históricos; ver la entrega v3 para el punto de reanudación vigente.
+
 Fecha: 17-11-2026, Ciudad de México. Rama `candidate/integrated-paper-v1`. Base recibida `4898615`; árbol de la candidata limpio al comenzar. Cambio local previo del dashboard padre conservado. Primer commit de avance: `943ec58`.
 
 ## Límites

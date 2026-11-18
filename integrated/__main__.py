@@ -118,6 +118,12 @@ def main(argv=None):
                 clock=(lambda:engine.provider.now) if args.demo else None,registry=registry,configuration=configuration)
             auth=SessionAuth(args.auth_file)
             server=IntegratedServer(args.port,service,auth,args.origin)
+            if args.port==8792 and not args.demo:
+                from .mobile import inspect,status
+                try:
+                    server.mobile_origin,_=inspect(status());server.allowed_hosts.add(server.mobile_origin[8:])
+                except (ValueError,OSError,__import__('subprocess').SubprocessError) as error:
+                    print('Panel local disponible. Ruta móvil no preparada: '+str(error),file=sys.stderr)
             service.start_worker()
             if args.open_browser:
                 import webbrowser

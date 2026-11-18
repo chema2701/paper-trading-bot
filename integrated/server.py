@@ -34,7 +34,9 @@ class IntegratedHandler(Handler):
         self.end_headers();self.wfile.write(payload)
 
     def session_cookie(self, token='', clear=False):
-        return super().session_cookie(token, clear).replace('paper_dashboard_session=', 'paper_integrated_session=', 1)
+        value=super().session_cookie(token, clear).replace('paper_dashboard_session=', 'paper_integrated_session=', 1)
+        if self.server.mobile_origin and self.headers.get('Origin')==self.server.mobile_origin and '; Secure' not in value:value+='; Secure'
+        return value
 
     def token(self):
         # Reuse the hardened cookie parser, with a distinct cookie namespace.
@@ -53,6 +55,10 @@ class IntegratedHandler(Handler):
             return
         path = unquote(urlsplit(self.path).path)
         try:
+            if path=='/api/build':
+                from .launcher import RELEASE
+                self.respond(200,dict(application='candidata-paper',release=RELEASE,origin=self.server.origin,mobile_origin=self.server.mobile_origin,simulation=bool(self.server.service.engine and self.server.service.engine.provider.synthetic)))
+                return
             assets = {'/': ('index.html','text/html; charset=utf-8'),
                 '/app.js': ('app.js','application/javascript; charset=utf-8'),
                 '/app.css': ('app.css','text/css; charset=utf-8')}
@@ -106,11 +112,12 @@ class IntegratedHandler(Handler):
         if not self.valid_host():
             return
         path = unquote(urlsplit(self.path).path).replace('/neural/api/', '/api/', 1)
-        allowed = {'/api/session/login','/api/session/logout','/api/control'}
+        allowed = {'/api/session/login','/api/session/logout','/api/control','/api/legacy-spy'}
         if path not in allowed:
             self.respond(404, dict(error='Acción no disponible'))
             return
-        if self.headers.get('Origin') != self.server.origin:
+        origin=self.headers.get('Origin')
+        if not origin or origin not in (self.server.origin,self.server.mobile_origin):
             self.respond(403, dict(error='Origen no autorizado'))
             return
         try:
@@ -136,7 +143,10 @@ class IntegratedHandler(Handler):
             self.respond(403, dict(error='CSRF de sesión inválido'))
             return
         try:
-            if path == '/api/session/logout':
+            if path == '/api/legacy-spy':
+                from .legacy_spy import action
+                self.respond(200,action(self.server.service,self.token(),body))
+            elif path == '/api/session/logout':
                 self.server.service.lost_session(self.token())
                 self.server.auth.logout(self.token())
                 self.respond(200, dict(authenticated=False), cookie=self.session_cookie(clear=True))
@@ -154,5 +164,6 @@ class IntegratedHandler(Handler):
 class IntegratedServer(DashboardServer):
     def __init__(self, port, service, auth, origin=None):
         super().__init__(port, service, auth, origin)
+        self.mobile_origin=None
         self.RequestHandlerClass = IntegratedHandler
         service.auth_valid = auth.valid

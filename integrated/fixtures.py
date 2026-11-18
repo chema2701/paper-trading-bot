@@ -9,6 +9,7 @@ class FixtureObserver:
 
     def start_worker(self):pass
     def start(self):self.enabled=True
+    def pause(self):self.enabled=False
     def close(self):self.enabled=False
 
     def state(self):
