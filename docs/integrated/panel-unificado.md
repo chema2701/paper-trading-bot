@@ -1,6 +1,6 @@
 # Una candidata, un dashboard
 
-Versión del servidor: `paper-20261118-workspace-v1`. Dirección local: **http://127.0.0.1:8792/**.
+Versión del servidor: `paper-20261119-codehash-v1` (además, `/api/build` publica la huella SHA256 del código cargado y el lanzador rechaza un proceso cuyo código difiera del disco). Dirección local: **http://127.0.0.1:8792/**.
 
 ## Abrir la versión nueva
 

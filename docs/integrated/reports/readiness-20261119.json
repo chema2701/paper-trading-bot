@@ -1,0 +1,64 @@
+{
+  "schema": "paper-readiness-v1",
+  "prepared_at_cdmx": "2026-11-19T02:10-06:00",
+  "target_manual_activation_cdmx": "2026-11-20T08:40-06:00",
+  "base_commit": "f5e9a99010394ad6cc1e97e3d73db12ba3ebb855",
+  "release": "paper-20261119-codehash-v1",
+  "version_detection": {
+    "problem": "Process started 2026-11-18 23:24 CDMX kept integrated/audit.py, server.py and workspace.py from before their 23:30-23:35 edits while announcing the same RELEASE.",
+    "fix": "/api/build publishes the SHA256 of the server code set (broker, dashboard, execution, integrated, multiasset, neural_view, observation, research *.py) hashed before and after import; the launcher refuses reuse when it differs from disk. A server not started by the launcher reports code=null and is never treated as current.",
+    "running_8792_code_matches_disk": true
+  },
+  "restart_8792": {
+    "pre_checks": "controls.sqlite3: no accepted start since startup, management=false, entries_enabled=false; ledger: 1 order (SPY buy filled), 1 FILL, ix_exits=0, ix_cancels=0, no uncertain intents",
+    "method": "CTRL_C_EVENT to the candidate console (normal KeyboardInterrupt close); no forced kill; old process exited within 90 s",
+    "ledger_unchanged_after_close": true,
+    "new_startup_event": "entries_enabled=false, activation=manual_required"
+  },
+  "real_paper_get_review": {
+    "command": "python -m integrated account-review (GET-only transport; non-GET raises)",
+    "evidence_private": "runtime/account-review-20261119.json",
+    "get_requests": 16,
+    "external_orders_sent": 0,
+    "entries_activated": false,
+    "endpoint": "https://paper-api.alpaca.markets",
+    "credentials_and_account_verified": true,
+    "reconciliation": "coherent (1 attempt)",
+    "remote": {"cash": "99990", "positions": [["SPY", "0.01311323"]], "open_orders": 0, "fill_activities": 1},
+    "ledger": {"cash": "99990.01000044202", "spy_qty": "0.01311323", "spy_cost": "9.98999955798", "fills": 1, "orders": 1, "blocked": null},
+    "known_cash_difference": "raw -0.01000044202, cents -0.01, within the existing 0.01 tolerance; unchanged",
+    "trial_receipt": "authorized, paper-manual-trial-v1, experimental_paper, strategy_validated=false, account matches config, probability_min=0.8",
+    "spy_reference_exemption": "exempt_from_owned_protection=true for the exact original lot only; engine.protection_issues=[]",
+    "universe_fractionable": "45/45"
+  },
+  "requirements_depending_on_time": [
+    "Mercado y reloj: Alpaca clock is_open and age <= 30 s",
+    "Datos auténticos recientes: observation last_received_at age <= 90 s",
+    "Start within 90 s of a passing Comprobar requisitos (can_start window)"
+  ],
+  "opening_warmup": {
+    "contract": "21 consecutive regular-session one-minute bars for the asset and SPY; reset at gaps and session boundaries (research/predictive/features.py)",
+    "earliest_valid_signal_cdmx": "08:51 (bar 08:50 closed); later for any asset with an IEX gap",
+    "activation_at_0840": "possible once bars are being received; buys cannot occur before valid forecasts, rows stay 'esperar' and the session does not auto-pause for lack of forecasts",
+    "verified_by": "tests/test_activation_readiness.py (synthetic broker)"
+  },
+  "protocol_8787": {
+    "started": "2026-11-19 01:57 CDMX with the exact PROTOCOLO.md command, same registry, directories and NO OPERAR",
+    "market_updates": "start paused by design; owner must log in at https://chemaslap.tail76df7f.ts.net and press Iniciar actualización",
+    "catch_up_cut": "cut-20261119T075729-ef306924b3ef2009",
+    "sessions": {"2026-11-10": "sin_observacion", "2026-11-11": "sin_observacion", "2026-11-12": "cobertura_o_calidad_insuficiente", "2026-11-13": "cobertura_o_calidad_insuficiente", "2026-11-16": "sin_observacion", "2026-11-17": "sin_observacion", "2026-11-18": "sin_observacion", "2026-11-19": "programada", "2026-11-20": "programada", "2026-11-23": "programada"},
+    "note": "At most 3 of 10 sessions can still qualify; contextual minimum is 8. Window not extended, nothing reconstructed."
+  },
+  "tests": {
+    "full_discover_python": "417 run: 370 pass; 47 errors only from test_accounting_lock/test_transactions run outside their isolated runner",
+    "isolated_runner": "tests/run_isolated_tests.py WORKTREE NEW_SANDBOX: test_accounting_lock 27/27, test_transactions 34/34 pass. Integrated HTTP tests cannot bind loopback sockets under that runner's network ban and pass in the normal run.",
+    "directed_after_change": "test_integrated_http + test_workspace + test_paper_trial: 66 OK; test_activation_readiness: 2 OK; tests/launcher_smoke.py OK (fingerprint, reuse, stale-code refusal)",
+    "dom": "tests/test_integrated_ui.js PASS",
+    "digital_brain": "tests/test_digital_brain.js PASS with test-output/brain-20261118/brain-fixture.json and with regenerated test-output/brain-20261119/brain-fixture.json (10 groups, real archive)",
+    "visual": "Headless Edge via CDP against a synthetic server on 8793 (temp password, temp runtime): 7 sections desktop 1440 px and mobile 412 px, no console errors, only local requests; observe -> preflight -> dialog -> activate -> pause -> stop. Found and fixed mobile overflow in Actividad (long JSON events). Screenshots: test-output/visual-20261119/",
+    "not_verified": "Real dashboard login and real-account activation (owner password; activation is the owner's action); real Samsung device; Tailscale 8443 route for the candidate (not configured)"
+  },
+  "no_external_orders": true,
+  "no_training_or_promotion": true,
+  "no_financial_or_protocol_changes": true
+}
