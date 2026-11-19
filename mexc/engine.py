@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS fills(venue_seq INTEGER PRIMARY KEY, client_id TEXT N
   direction TEXT NOT NULL, qty TEXT NOT NULL, price TEXT NOT NULL, fee TEXT NOT NULL, liquidity TEXT NOT NULL,
   realized TEXT NOT NULL, at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS balances(asset TEXT PRIMARY KEY, amount TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS lots(symbol TEXT PRIMARY KEY, qty TEXT NOT NULL, cost TEXT NOT NULL, stop TEXT, take TEXT);
+CREATE TABLE IF NOT EXISTS lots(symbol TEXT PRIMARY KEY, qty TEXT NOT NULL, cost TEXT NOT NULL, stop TEXT, take TEXT, opened_at TEXT);
 CREATE TABLE IF NOT EXISTS positions(symbol TEXT NOT NULL, side TEXT NOT NULL, vol TEXT NOT NULL, entry TEXT NOT NULL,
   margin TEXT NOT NULL, leverage INTEGER NOT NULL, stop TEXT, take TEXT, realized TEXT NOT NULL, funding TEXT NOT NULL,
   opened_at TEXT NOT NULL, PRIMARY KEY(symbol, side));
@@ -149,6 +149,7 @@ class BaseEngine:
         self.entries = False
         self.quotes, self.quote_at, self.last_update = {}, {}, None
         self.review_required = None
+        self.guard = None          # service-level global limits (positions, underlying, daily loss)
         self.reconcile()
 
     # ---- session controls -------------------------------------------------
@@ -208,7 +209,7 @@ class BaseEngine:
         known = self.book.intent(request_id)
         if known:
             return dict(known, repeated=True)
-        if origin == 'manual':
+        if origin in ('manual', 'auto'):
             if not (self.session and self.entries):
                 raise RuleError('Sesión simulada sin entradas habilitadas')
             if not self._reduces(order):
@@ -218,6 +219,8 @@ class BaseEngine:
         elif self.book.intents(('prepared', 'submitted', 'uncertain')):
             raise RuleError('Salida automática aplazada: hay órdenes de resultado incierto')
         prepared = self._prepare(order)             # rules + risk; raises RuleError
+        if self.guard and prepared.get('opening'):
+            self.guard(self.market, prepared['symbol'])
         client_id = 'sim' + hashlib.sha256(f'{self.market}:{request_id}'.encode()).hexdigest()[:29]
         now = self.clock()
         with self.book.tx():
@@ -316,6 +319,61 @@ class BaseEngine:
     def _reduces(self, order):
         return False
 
+    def pending_symbols(self):
+        return {i['symbol'] for i in self.book.intents(('prepared', 'submitted', 'uncertain', 'new', 'partially_filled'))}
+
+    def _with_quote(self, symbol, quote, request_id, order):
+        """Submit an exit against a reconstructed quote, then restore the live one."""
+        live = self.quotes.get(symbol)
+        self.quotes[symbol] = quote
+        try:
+            return self.submit(request_id, order, origin='protection')
+        finally:
+            if live is not None:
+                self.quotes[symbol] = live
+
+    def replay_gap(self, bars_by_symbol, since, now):
+        """After an observation gap, check every open position against the real closed bars of the gap.
+
+        A stop / take-profit (and, in futures, the estimated liquidation) touched inside the gap is
+        executed at the trigger price, or at the bar open when the bar opened beyond it.
+        Bars are last-trade prices; the live check uses fair price for futures (documented approximation).
+        """
+        handled = []
+        for position in self.open_positions():
+            symbol = position['symbol']
+            for bar in sorted(bars_by_symbol.get(symbol, []), key=lambda b: b['open_time']):
+                if bar['open_time'] + 60_000 <= since.timestamp() * 1000:
+                    continue
+                hit = self._gap_trigger(position, bar)
+                if hit:
+                    kind, price = hit
+                    handled.append(dict(symbol=symbol, kind=kind, price=str(price), bar=bar['open_time']))
+                    self._gap_exit(position, kind, price, bar, now)
+                    break
+        self.review_required = None
+        with self.book.tx():
+            self.book.event('gap_replayed', now, since=since, positions=len(self.open_positions()) + len(handled), handled=handled)
+        return handled
+
+    def _gap_trigger(self, position, bar):
+        long = position['direction'] == 'long'
+        low, high, opened = D(bar['low']), D(bar['high']), D(bar['open'])
+        checks = []
+        if position.get('liquidation') is not None:
+            checks.append(('liquidation', D(position['liquidation'])))
+        if position.get('stop'):
+            checks.append(('stop', D(position['stop'])))
+        if position.get('take'):
+            checks.append(('take', D(position['take'])))
+        for kind, level in checks:
+            adverse = kind != 'take'
+            if long and ((adverse and low <= level) or (not adverse and high >= level)):
+                return kind, (min(level, opened) if adverse else max(level, opened))
+            if not long and ((adverse and high >= level) or (not adverse and low <= level)):
+                return kind, (max(level, opened) if adverse else min(level, opened))
+        return None
+
 
 def _parse(text):
     from datetime import datetime
@@ -377,7 +435,7 @@ class SpotEngine(BaseEngine):
                       stop_price=_s(order.get('stop_price')), take_price=_s(order.get('take_price')))
         venue_kind = dict(LIMIT='LIMIT', LIMIT_MAKER='POST_ONLY', MARKET='MARKET')[kind]
         top = quote['ask_qty'] if side == 'BUY' else quote['bid_qty']
-        return dict(symbol=symbol, record=record, venue=dict(symbol=symbol, direction='buy' if side == 'BUY' else 'sell',
+        return dict(symbol=symbol, opening=side == 'BUY', record=record, venue=dict(symbol=symbol, direction='buy' if side == 'BUY' else 'sell',
                     kind=venue_kind, qty=qty, price=price, top_qty=top, payload=record))
 
     def _reserved(self):
@@ -419,8 +477,10 @@ class SpotEngine(BaseEngine):
             realized = qty * price - fee - average * qty
             held, cost = held - qty, cost - average * qty
             stop, take = (row[2], row[3]) if row and held > 0 else (None, None)
-        self.book.db.execute('INSERT INTO lots VALUES(?,?,?,?,?) ON CONFLICT(symbol) DO UPDATE SET qty=excluded.qty,cost=excluded.cost,'
-                             'stop=excluded.stop,take=excluded.take', (symbol, str(held), str(cost), stop, take))
+        opened = fill['at'] if fill['direction'] == 'buy' and (row is None or D(row[0]) <= 0) else None
+        self.book.db.execute('INSERT INTO lots VALUES(?,?,?,?,?,?) ON CONFLICT(symbol) DO UPDATE SET qty=excluded.qty,cost=excluded.cost,'
+                             'stop=excluded.stop,take=excluded.take,opened_at=COALESCE(excluded.opened_at,CASE WHEN CAST(excluded.qty AS REAL)>0 THEN lots.opened_at END)',
+                             (symbol, str(held), str(cost), stop, take, opened))
         self.book.db.execute('INSERT INTO fills VALUES(?,?,?,?,?,?,?,?,?,?)', (fill['seq'], fill['client_id'], symbol,
             fill['direction'], str(qty), str(price), str(fee), fill['liquidity'], str(realized), fill['at']))
 
@@ -444,6 +504,27 @@ class SpotEngine(BaseEngine):
             except RuleError as error:
                 with self.book.tx():
                     self.book.event('protection_blocked', now, symbol=symbol, reason=str(error))
+
+    def open_positions(self):
+        out = []
+        for symbol, qty, stop, take, opened in self.book.db.execute('SELECT symbol,qty,stop,take,opened_at FROM lots').fetchall():
+            if D(qty) > 0:
+                out.append(dict(symbol=symbol, direction='long', size=D(qty), stop=stop, take=take, liquidation=None,
+                                opened_at=_parse(opened) if opened else None))
+        return out
+
+    def last_exit(self, symbol):
+        row = self.book.db.execute("SELECT max(at) FROM fills WHERE symbol=? AND direction='sell'", (symbol,)).fetchone()
+        return _parse(row[0]) if row and row[0] else None
+
+    def _gap_exit(self, position, kind, price, bar, now):
+        symbol = position['symbol']
+        qty = floor_step(self._available_base(symbol), self.rules[symbol].qty_step)
+        if qty <= 0:
+            return
+        quote = dict(bid=price, ask=price, bid_qty=qty, ask_qty=qty)
+        self._with_quote(symbol, quote, f'gap-{symbol}-{bar["open_time"]}-{kind}',
+                         dict(symbol=symbol, side='SELL', type='MARKET', quantity=str(qty)))
 
     def status(self):
         lots = []
@@ -527,6 +608,11 @@ class FuturesEngine(BaseEngine):
                     rules.check(vol, value, leverage, 1, False)
             if stop is not None and ((side == 1 and D(stop) >= price) or (side == 3 and D(stop) <= price)):
                 raise RuleError('El stop debe quedar del lado de pérdida respecto al precio de entrada')
+            if stop is not None and leverage:
+                q = Decimal(1) / leverage
+                liq = price * (1 - q) / (1 - rules.mmr) if side == 1 else price * (1 + q) / (1 + rules.mmr)
+                if (side == 1 and D(stop) <= liq) or (side == 3 and D(stop) >= liq):
+                    raise RuleError(f'El stop {stop} quedaría más allá de la liquidación estimada {liq:.4f}')
             if self._available() < notional / leverage + fee:
                 raise RuleError('Margen simulado disponible insuficiente incluyendo comisión')
         else:
@@ -539,7 +625,7 @@ class FuturesEngine(BaseEngine):
             stop = take = None
         record = dict(symbol=symbol, side=side, type=kind, vol=str(vol), price=str(price), leverage=leverage or None,
                       open_type=1, notional=str(notional), stop_loss_price=_s(stop), take_profit_price=_s(take))
-        return dict(symbol=symbol, record=record, venue=dict(symbol=symbol, direction='buy' if buy else 'sell',
+        return dict(symbol=symbol, opening=opening, record=record, venue=dict(symbol=symbol, direction='buy' if buy else 'sell',
                     kind=self.KIND[kind], qty=vol, price=None if kind == 5 else price, payload=record))
 
     def _reserved_margin(self):
@@ -568,7 +654,7 @@ class FuturesEngine(BaseEngine):
         realized = -fee
         self.book.add(self.asset, -fee)
         if side in (1, 3):
-            margin = notional / payload['leverage']
+            margin = (notional / payload['leverage']).quantize(Decimal('0.00000001'))
             if current:
                 total = current['vol'] + vol
                 entry = (current['entry'] * current['vol'] + price * vol) / total
@@ -616,15 +702,7 @@ class FuturesEngine(BaseEngine):
                     continue
                 if (side == 'long' and fair <= self.liquidation_price(symbol, side, p)) or \
                    (side == 'short' and fair >= self.liquidation_price(symbol, side, p)):
-                    close_side = 4 if side == 'long' else 2
-                    for item in self.book.intents(('new', 'partially_filled')):
-                        if item['symbol'] == symbol and item['payload']['side'] == close_side:
-                            self.venue.cancel(item['client_id'], now, 'Posición liquidada (simulación)')
-                    with self.book.tx():
-                        self.book.db.execute('DELETE FROM positions WHERE symbol=? AND side=?', (symbol, side))
-                        self.book.add(self.asset, -p['margin'])
-                        self.book.event('liquidation_simulated', now, symbol=symbol, side=side, fair=fair, pnl=-p['margin'],
-                                        note='Aproximación aislada: se pierde todo el margen de la posición')
+                    self._liquidate(symbol, side, p, fair, now, 'Aproximación aislada: se pierde todo el margen de la posición')
             # Keep every announced settlement until it is crossed; the rate of a settlement
             # is the last one observed while that settlement was the next one.
             pending = self.funding_seen.setdefault(symbol, {})
@@ -681,6 +759,45 @@ class FuturesEngine(BaseEngine):
         with self.book.tx():
             self.book.db.execute('UPDATE positions SET stop=?,take=? WHERE symbol=? AND side=?', (_s(stop), _s(take), symbol, side))
             self.book.event('protection_set', self.clock(), symbol=symbol, side=side, stop=stop, take=take)
+
+    def open_positions(self):
+        out = []
+        for symbol, side in self.book.db.execute('SELECT symbol,side FROM positions').fetchall():
+            p = self._position(symbol, side)
+            out.append(dict(symbol=symbol, direction=side, size=p['vol'], stop=p['stop'], take=p['take'],
+                            liquidation=self.liquidation_price(symbol, side, p), opened_at=_parse(p['opened_at'])))
+        return out
+
+    def last_exit(self, symbol):
+        rows = self.book.db.execute("SELECT max(f.at) FROM fills f JOIN intents i ON f.client_id=i.client_id "
+                                    "WHERE f.symbol=? AND json_extract(i.payload,'$.side') IN (2,4)", (symbol,)).fetchone()
+        liq = self.book.db.execute("SELECT max(at) FROM events WHERE kind='liquidation_simulated' AND json_extract(detail,'$.symbol')=?",
+                                   (symbol,)).fetchone()
+        stamps = [_parse(x) for x in (rows[0], liq[0]) if x]
+        return max(stamps) if stamps else None
+
+    def _liquidate(self, symbol, side, p, price, now, note):
+        close_side = 4 if side == 'long' else 2
+        for item in self.book.intents(('new', 'partially_filled')):
+            if item['symbol'] == symbol and item['payload']['side'] == close_side:
+                self.venue.cancel(item['client_id'], now, 'Posición liquidada (simulación)')
+        with self.book.tx():
+            self.book.db.execute('DELETE FROM positions WHERE symbol=? AND side=?', (symbol, side))
+            self.book.add(self.asset, -p['margin'])
+            self.book.event('liquidation_simulated', now, symbol=symbol, side=side, fair=price, pnl=-p['margin'], note=note)
+
+    def _gap_exit(self, position, kind, price, bar, now):
+        symbol, side = position['symbol'], position['direction']
+        p = self._position(symbol, side)
+        if p is None:
+            return
+        if kind == 'liquidation':
+            return self._liquidate(symbol, side, p, price, now, f'Reconstruida con la barra {bar["open_time"]} del hueco de observación')
+        tick = self.rules[symbol].price_unit
+        price = (price / tick).to_integral_value() * tick
+        quote = dict(bid=price, ask=price, fair=price)
+        self._with_quote(symbol, quote, f'gap-{symbol}-{side}-{bar["open_time"]}-{kind}',
+                         dict(symbol=symbol, side=4 if side == 'long' else 2, type=5, vol=str(p['vol'])))
 
     def status(self):
         out = []

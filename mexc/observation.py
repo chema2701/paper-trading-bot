@@ -9,6 +9,7 @@ Only closed bars are written; a bar already stored is never rewritten.
 """
 import json
 import os
+from collections import deque
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
@@ -17,6 +18,7 @@ from .rules import D, FuturesRules, SpotRules
 
 KLINE_EVERY = 55      # seconds between kline fetches per symbol
 RULES_EVERY = 3600
+RECENT = 2000          # bars kept in memory per symbol (policy warm-up and gap replay)
 
 
 def _append(path, rows):
@@ -38,6 +40,7 @@ class Collector:
     def __init__(self, client, directory, clock):
         self.client, self.directory, self.clock = client, Path(directory), clock
         self.last_bar = {}            # (market, symbol) -> last stored open time ms
+        self.recent = {}              # (market, symbol) -> deque of stored bars
         self.last_kline_fetch = {}
         self.funding_seen = {}
         self.rules = dict(spot={}, futures={})
@@ -51,10 +54,12 @@ class Collector:
             folder = self.directory / market / 'bars' / symbol
             files = sorted(folder.glob('*.jsonl')) if folder.exists() else []
             last = None
-            if files:
-                lines = files[-1].read_text(encoding='utf-8').strip().splitlines()
-                if lines:
-                    last = json.loads(lines[-1])['open_time']
+            cache = deque(maxlen=RECENT)
+            for path in files[-2:]:
+                cache.extend(json.loads(line) for line in path.read_text(encoding='utf-8').splitlines() if line)
+            if cache:
+                last = cache[-1]['open_time']
+            self.recent[key] = cache
             self.last_bar[key] = last
         return self.last_bar[key]
 
@@ -68,6 +73,7 @@ class Collector:
             _append(self.directory / market / 'bars' / symbol / f'{day}.jsonl', rows)
         if fresh:
             self.last_bar[(market, symbol)] = fresh[-1]['open_time']
+            self.recent[(market, symbol)].extend(fresh)
             self.counts[f'{market}_bars'] += len(fresh)
         return len(fresh)
 
@@ -156,6 +162,11 @@ class Collector:
         _append(path, rows)
         self.funding_seen[symbol].update(r['settle_ms'] for r in rows)
         self.counts['funding'] += len(rows)
+
+    def bars(self, market, symbol, since_ms=None):
+        self._last(market, symbol)
+        bars = list(self.recent.get((market, symbol), ()))
+        return bars if since_ms is None else [b for b in bars if b['open_time'] >= since_ms]
 
     def inventory(self):
         out = {}

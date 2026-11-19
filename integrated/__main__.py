@@ -27,6 +27,8 @@ from .workspace import Workspace
 
 ROOT=Path(__file__).resolve().parent.parent
 RUN=ROOT/'research/experiments/v1-iex-20261108'
+ALPACA_LOCK=('Alpaca en modo consulta: MEXC simulado es la plataforma operativa. No se envían nuevas operaciones a Alpaca; '
+    'se conservan sus datos, posiciones y el lote SPY.')
 EXISTING_PAPER=ROOT.parents[3]/'2026-11-04/trading-bot-alpaca-paper-20261104/repositorio/config/alpaca-paper.local.json'
 
 
@@ -117,6 +119,7 @@ def main(argv=None):
                 audit=Audit(ROOT/'runtime/integrated/controls.sqlite3')
             service=IntegratedService(audit,observer,consultation,engine,Inspector(RUN),
                 clock=(lambda:engine.provider.now) if args.demo else None,registry=registry,configuration=configuration,
+                operations_locked=None if args.demo else ALPACA_LOCK,
                 workspace=Workspace(ROOT,ROOT.parents[3]/'2026-11-09/trading-bot-prospective-protocol-v1'))
             auth=SessionAuth(args.auth_file)
             server=IntegratedServer(args.port,service,auth,args.origin)

@@ -12,6 +12,41 @@ function rows(id,list,cells,empty,cols){const body=$(id);body.replaceChildren(..
 function head(id,names){$(id).replaceChildren(el('tr',{},...names.map(n=>el('th',{text:n}))));}
 function rid(){const a=new Uint8Array(12);crypto.getRandomValues(a);return 'ui-'+Array.from(a,b=>b.toString(16).padStart(2,'0')).join('');}
 
+// Percent <-> fraction as decimal strings (no binary floating point): "2" <-> "0.02".
+function pctToFraction(v){v=String(v).trim();if(!/^\d+(\.\d+)?$/.test(v))return null;const[i,f='']=v.split('.');const w=i.padStart(3,'0');const s=w.slice(0,-2)+'.'+w.slice(-2)+f;return s.replace(/^0+(?=\d)/,'').replace(/\.?0+$/,'')||'0';}
+function fractionToPct(v){if(v==null||v==='')return '';const[i,f='']=String(v).split('.');const d=f+'00';const tail=d.slice(2).replace(/0+$/,'');return ((i+d.slice(0,2)).replace(/^0+(?=\d)/,'')||'0')+(tail?'.'+tail:'');}
+const CFG_FIELDS=[['virtual_capital','Capital virtual total (USDT)','dec'],['futures_allocation','Asignado a futuros como margen (USDT)','dec'],
+ ['per_entry_usd','Importe por entrada (USDT; futuros: margen)','dec'],['max_open_positions','Límite global de posiciones','int'],
+ ['stop_loss_pct','Pérdida por operación: stop (%)','pct'],['take_profit_pct','Take-profit (%)','pct'],['max_hold_minutes','Salida por tiempo (minutos)','int'],
+ ['max_daily_loss','Pérdida diaria máxima global (USDT)','dec']];
+function renderConfig(){
+ const form=$('mexc-config-form'),cfg=state.config||{},key=JSON.stringify(cfg);
+ $('mexc-config-badge').textContent=state.config_error?'PENDIENTE':state.auto_start?'COMPLETA · ARRANQUE AUTOMÁTICO':'COMPLETA · ARRANQUE MANUAL';
+ $('mexc-config-badge').classList.toggle('on',!state.config_error);
+ if(form.dataset.key===key)return;form.dataset.key=key;
+ const val=(k,kind)=>kind==='pct'?fractionToPct(cfg[k]):cfg[k]==null?(k==='per_entry_usd'?'10':''):String(cfg[k]);
+ const spot=cfg.spot||{},fut=cfg.futures||{};
+ const box=(name,label,checked)=>el('label',{class:'check'},el('input',{type:'checkbox',name,checked:!!checked}),' '+label);
+ form.replaceChildren(...CFG_FIELDS.map(([k,label,kind])=>el('label',{text:label},el('input',{name:k,autocomplete:'off',inputmode:kind==='int'?'numeric':'decimal',value:val(k,kind)}))),
+  box('spot_enabled','Spot habilitado',spot.enabled),el('label',{text:'Símbolos spot (separados por coma)'},el('input',{name:'spot_symbols',value:(spot.symbols||[]).join(', ')})),
+  box('futures_enabled','Futuros habilitados',fut.enabled),el('label',{text:'Contratos de futuros (separados por coma)'},el('input',{name:'futures_symbols',value:(fut.symbols||[]).join(', ')})),
+  el('label',{text:'Apalancamiento simulado (lo eliges tú)'},el('input',{name:'leverage',inputmode:'numeric',value:fut.leverage==null?'':String(fut.leverage)})),
+  box('allow_short','Permitir cortos en futuros',fut.allow_short),
+  el('label',{class:'check auto-start'},el('input',{type:'checkbox',name:'auto_start_on_connect',checked:!!cfg.auto_start_on_connect}),' Iniciar simulación automáticamente al conectar (solo simulador; nunca dinero real)'),
+  el('button',{type:'submit',class:'primary',text:'Guardar configuración de simulación'}));
+}
+function readConfig(f){
+ const g=k=>String(f.get(k)||'').trim(),n=k=>/^\d+$/.test(g(k))?Number(g(k)):null,list=k=>g(k).split(',').map(x=>x.trim().toUpperCase()).filter(Boolean);
+ const cfg={mode:'simulated_local',version:2,auto_start_on_connect:f.get('auto_start_on_connect')==='on',
+  spot:{enabled:f.get('spot_enabled')==='on',symbols:list('spot_symbols')},
+  futures:{enabled:f.get('futures_enabled')==='on',symbols:list('futures_symbols'),leverage:n('leverage'),allow_short:f.get('allow_short')==='on'}};
+ for(const[k,,kind]of CFG_FIELDS)cfg[k]=kind==='int'?n(k):kind==='pct'?pctToFraction(g(k)):(g(k)||null);
+ return cfg;
+}
+function renderDecisions(m){
+ const p=state.policy;$('mexc-policy').textContent=`Política ${p.version}: ${p.kind}. EMA${p.ema_fast}/EMA${p.ema_slow}, calentamiento ${p.warmup_bars} barras, spread máx. ${p.max_spread_bps} bps, rango ${p.range_bars}m máx. ${p.max_range}, enfriamiento ${p.cooldown_minutes} min. Modelo de acciones no usado. Sin condiciones cumplidas no hay órdenes.`;
+ rows('mexc-decisions',Object.entries(m.decisions||{}),([s,d])=>[s==='_session'?'Sesión':s,d.decision,(d.reasons||[]).join(' · '),d.order_status||'—',when(d.at)],'Sin decisiones todavía',5);
+}
 async function refresh(){
  if(!visible)return;
  try{state=await api('/api/mexc/state');render();}
@@ -21,7 +56,7 @@ async function refresh(){
 function render(){
  if(!state)return;const m=state.markets[market];
  $('mexc-source').textContent=`Fuente: ${state.source}. Ejecución en venue simulado local. ${state.separation}`;
- $('mexc-real-reason').textContent='Modo real: '+m.real_mode.reason;
+ $('mexc-real-reason').textContent='Modo real: '+m.real_mode.reason+(m.hold&&m.hold.hold?` · Pausa del propietario vigente: ${t(m.hold.reason)} (el arranque automático no la anula).`:'');
  for(const b of document.querySelectorAll('[data-mexc-market]'))b.classList.toggle('selected',b.dataset.mexcMarket===market);
  $('mexc-session-title').textContent=market==='spot'?'Spot simulado':'Futuros simulados';
  const badge=$('mexc-session-badge');badge.textContent=m.entries?'SIMULACIÓN ACTIVA':m.session?'SOLO SALIDAS':'APAGADA';badge.classList.toggle('on',!!m.entries);
@@ -40,11 +75,11 @@ function render(){
   rows('mexc-rules',m.rules,r=>[r.symbol,r.contract_size,r.price_unit,r.vol_unit,r.min_vol,r.max_leverage,r.mmr,`${r.taker_fee} (${r.detail_taker_fee})`,r.api_allowed&&r.enabled?'permitido':'no'],'Reglas no descargadas',9);}
  rows('mexc-inventory',Object.values(state.inventory),r=>[r.market,r.symbol,r.days,r.bars,when(r.last_bar)],'Diario vacío',5);
  $('mexc-events').replaceChildren(...(m.events||[]).map(e=>el('article',{},el('time',{text:when(e.at)}),el('p',{text:`${e.kind} · ${e.detail}`}))));
- $('mexc-config-note').textContent=(m.configured?`Configuración ${market} completa en ${state.config_path}.`:`Configuración ${market} pendiente. Faltan: ${m.missing.join(', ')}. Archivo: ${state.config_path}. Ningún valor se asume.`)+(state.config_error?' '+state.config_error:'');
- $('mexc-template').textContent=JSON.stringify(state.template,null,1);
+ $('mexc-config-note').textContent=`Archivo: ${state.config_path}. `+(state.config_error?state.config_error+(state.config_missing.length?' Faltan: '+state.config_missing.join(', '):''):'Configuración válida.');
+ $('mexc-template').textContent=JSON.stringify(state.config,null,1);
  $('mexc-docs').textContent=`Documentación oficial revisada el ${state.docs_checked}. Simulado significa probado contra el venue local; no contra MEXC.`;
  rows('mexc-capabilities',state.capabilities,c=>[c.area,c.function,c.api,STATUS[c.status]||c.status,c.verification||'—'],'',5);
- buildForm(m);
+ buildForm(m);renderConfig();renderDecisions(m);
 }
 function renderPositions(m){
  const p=m.account?.positions||[];
@@ -90,13 +125,16 @@ $('mexc-tpsl-form').addEventListener('submit',async ev=>{
  ev.preventDefault();const f=new FormData(ev.target);const[symbol,side]=String(f.get('position')).split('|');
  await send('/api/mexc/protection',{symbol,side,stop:f.get('stop')||null,take:f.get('take')||null},'mexc-order-result');
 });
+$('mexc-config-form').addEventListener('submit',async ev=>{ev.preventDefault();
+ try{const r=await api('/api/mexc/config','POST',{config:readConfig(new FormData(ev.target))});$('mexc-config-result').textContent='Configuración guardada.';$('mexc-config-form').dataset.key='';state=r.state;render();}
+ catch(e){$('mexc-config-result').textContent=e.message;}});
 for(const b of document.querySelectorAll('[data-mexc-market]'))b.addEventListener('click',()=>{market=b.dataset.mexcMarket;$('mexc-order-form').dataset.key='';$('mexc-tpsl-form').dataset.built='';pendingKey=pendingId=null;render();});
 for(const b of document.querySelectorAll('[data-mexc-action]'))b.addEventListener('click',()=>send('/api/mexc/control',{action:b.dataset.mexcAction},'mexc-action-result'));
 globalThis.PaperMexc={
  setView(name){visible=name==='mexc';clearTimeout(timer);if(visible)refresh();},
  clear(){visible=false;clearTimeout(timer);state=null;pendingId=pendingKey=null;
-  for(const id of ['mexc-quotes','mexc-positions','mexc-orders','mexc-fills','mexc-rules','mexc-inventory','mexc-events','mexc-capabilities','mexc-account','mexc-blockers','mexc-order-form','mexc-tpsl-form'])$(id).replaceChildren();
-  for(const id of ['mexc-action-result','mexc-order-result','mexc-template','mexc-config-note','mexc-observation'])$(id).textContent='';
+  for(const id of ['mexc-quotes','mexc-positions','mexc-orders','mexc-fills','mexc-rules','mexc-inventory','mexc-events','mexc-capabilities','mexc-account','mexc-blockers','mexc-order-form','mexc-tpsl-form','mexc-config-form','mexc-decisions'])$(id).replaceChildren();$('mexc-config-form').dataset.key='';
+  for(const id of ['mexc-action-result','mexc-order-result','mexc-template','mexc-config-note','mexc-observation','mexc-config-result','mexc-policy'])$(id).textContent='';
   $('mexc-order-form').dataset.key='';}
 };
 })();

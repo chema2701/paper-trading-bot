@@ -53,7 +53,7 @@ class MexcHTTPTests(unittest.TestCase):
         self.assertFalse(state['markets']['spot']['orders'])
         status, body, _ = self.mx('control', dict(market='futures', action='start_real'))
         self.assertEqual(status, 409)
-        self.assertIn('Modo real no implementado', body['error'])
+        self.assertIn('Modo real bloqueado', body['error'])
 
     def test_spot_and_futures_flows_with_idempotent_ids(self):
         self.ready('spot')
@@ -62,24 +62,33 @@ class MexcHTTPTests(unittest.TestCase):
         self.assertEqual((status, body['order']['status']), (200, 'filled'), body)
         status, body, _ = self.mx('order', dict(market='spot', id='http-spot-buy-00001', order=order))
         self.assertTrue(body['order']['repeated'])
-        status, body, _ = self.mx('order', dict(market='spot', id='http-spot-limit-001',
+        status, body, _ = self.mx('order', dict(market='spot', id='http-spot-same-und-1',
                                                 order=dict(symbol='BTCUSDT', side='BUY', type='LIMIT', quantity='0.0002', price='50000')))
-        self.assertEqual(body['order']['status'], 'new')
+        self.assertEqual(status, 409)
+        self.assertIn('una posición por subyacente', body['error'])
+        status, body, _ = self.mx('order', dict(market='spot', id='http-spot-limit-001',
+                                                order=dict(symbol='ETHUSDT', side='BUY', type='LIMIT', quantity='0.0002', price='50000')))
+        self.assertEqual(body['order']['status'], 'new', body)
         status, body, _ = self.mx('cancel', dict(market='spot', id='http-spot-limit-001'))
         self.assertEqual(body['order']['status'], 'canceled')
         status, body, _ = self.mx('order', dict(market='spot', id='http-spot-too-big-01', order=dict(order, quote_qty='500')))
         self.assertEqual(status, 409)
         self.assertIn('max_order_quote', body['error'])
+        held = self.mexc.engines['spot'].status()['positions'][0]['qty']
+        status, body, _ = self.mx('order', dict(market='spot', id='http-spot-sell-0001',
+                                                order=dict(symbol='BTCUSDT', side='SELL', type='MARKET', quantity=held)))
+        self.assertEqual(body['order']['status'], 'filled', body)
 
         status, body, _ = self.mx('control', dict(market='futures', action='start'))
         self.assertEqual(status, 200, body)
-        fut = dict(symbol='BTC_USDT', side='1', type='5', vol='10', leverage='5', stop_loss_price='50000')
+        fut = dict(symbol='BTC_USDT', side='1', type='5', vol='10', leverage='5', stop_loss_price='60000')
         status, body, _ = self.mx('order', dict(market='futures', id='http-fut-open-long-1', order=fut))
-        self.assertEqual(body['order']['status'], 'filled', body)
-        status, body, _ = self.mx('protection', dict(market='futures', symbol='BTC_USDT', side='long', stop='52000', take='90000'))
+        self.assertIn("order", body, body)
+        self.assertEqual(body["order"]["status"], "filled", body)
+        status, body, _ = self.mx('protection', dict(market='futures', symbol='BTC_USDT', side='long', stop='61000', take='90000'))
         self.assertEqual(status, 200, body)
         position = body['state']['markets']['futures']['account']['positions'][0]
-        self.assertEqual((position['stop'], position['take']), ('52000', '90000'))
+        self.assertEqual((position['stop'], position['take']), ('61000', '90000'))
         spot_orders = body['state']['markets']['spot']['orders']
         self.assertTrue(all(o['client_id'].startswith('sim') for o in spot_orders))
         self.assertEqual(self.mx('control', dict(market='futures', action='pause'))[0], 200)

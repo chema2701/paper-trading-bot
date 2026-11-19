@@ -16,8 +16,10 @@ from .policy import VERSION, validation_status
 
 class IntegratedService:
     def __init__(self, audit, observer=None, consultation=None, engine=None, inspector=None,
-                 clock=None, monotonic=time.monotonic, registry=None, configuration=None, workspace=None):
+                 clock=None, monotonic=time.monotonic, registry=None, configuration=None, workspace=None, operations_locked=None):
         self.audit, self.observer, self.consultation, self.engine = audit, observer, consultation, engine
+        # When set (production with MEXC as operating platform), Alpaca stays read-only: no new entries or exits.
+        self.operations_locked = operations_locked
         self.inspector = inspector
         self.clock = clock or (lambda: __import__('datetime').datetime.now(__import__('datetime').timezone.utc))
         self.monotonic = monotonic
@@ -152,6 +154,9 @@ class IntegratedService:
                 raise PaperError('Espera a que finalice el trabajo de análisis antes de activar operaciones')
             if kind not in {'observe', 'pause_observation', 'preflight', 'start', 'manage', 'pause', 'stop'}:
                 raise PaperError('Control desconocido')
+            if kind in {'start','manage'} and self.operations_locked:
+                self.audit.event('control_blocked', dict(action=kind, reason=self.operations_locked))
+                raise PaperError(self.operations_locked)
             self._owner(token)
             def perform():
                 try:
@@ -294,7 +299,7 @@ class IntegratedService:
             policy=self.engine.policy_status() if self.engine else dict(version=VERSION,authorized=False,reason='Motor sin configurar')
             return dict(profile=session_profile(policy), operations=dict(
                 running=bool(self.engine and self.engine.management), entries_enabled=bool(self.engine and self.engine.entries),
-                owner_present=self.owner is not None, automatic_restart=False, last_error=self.last_error,
+                owner_present=self.owner is not None, automatic_restart=False, last_error=self.last_error, locked=self.operations_locked,
                 account_suffix=self.engine.config.account_id[-6:] if self.engine else None),
                 policy=self.engine.policy_status() if self.engine else dict(version=VERSION,authorized=False,reason='Motor sin configurar'),
                 can_start=bool(self.preflight_result and self.preflight_at is not None and self.monotonic()-self.preflight_at<=90 and all(c['ok'] for c in self.preflight_result)),

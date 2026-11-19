@@ -25,11 +25,11 @@ def load(name):
 
 SPOT = {i['symbol']: SpotRules.parse(i) for i in load('spot_exchange_info.json')['symbols']}
 FUT = {'BTC_USDT': FuturesRules.parse(load('fut_detail_btc.json')['data'])}
-CONFIG = dict(mode='simulated_local',
-    spot=dict(initial_quote_balance='1000', quote_asset='USDT', max_order_quote='50', max_open_positions=2,
-              max_daily_loss_quote='100', order_ttl_seconds=300, symbols=['BTCUSDT', 'ETHUSDT', 'SOLUSDT']),
-    futures=dict(initial_margin_balance='1000', settle_asset='USDT', max_leverage=5, max_position_notional='200',
-                 max_open_positions=2, max_daily_loss='100', order_ttl_seconds=300, require_stop_loss=True, symbols=['BTC_USDT']))
+CONFIG = dict(mode='simulated_local', version=2, virtual_capital='2000', futures_allocation='1000', per_entry_usd='50',
+              max_open_positions=2, stop_loss_pct='0.02', take_profit_pct='0.04', max_hold_minutes=60, max_daily_loss='100',
+              auto_start_on_connect=False,
+              spot=dict(enabled=True, symbols=['BTCUSDT', 'ETHUSDT', 'SOLUSDT']),
+              futures=dict(enabled=True, symbols=['BTC_USDT'], leverage=5, allow_short=True))
 
 
 class Clock:
@@ -102,20 +102,26 @@ class RulesTests(Base):
 
 
 class ConfigTests(Base):
-    def test_no_defaults_and_real_mode_refused(self):
+    def test_no_defaults_single_budget_and_real_mode_refused(self):
         empty = risk_config.load(self.root / 'absent.json')
         self.assertIsNone(empty['spot'])
         self.assertIsNone(empty['futures'])
-        self.assertIn('max_leverage', empty['missing']['futures'])
+        self.assertIn('virtual_capital', empty['missing'])
         bad = self.root / 'real.json'
         bad.write_text(json.dumps(dict(CONFIG, mode='real')), encoding='utf-8')
         self.assertIn('simulated_local', risk_config.load(bad)['error'])
         partial = self.root / 'partial.json'
-        partial.write_text(json.dumps(dict(CONFIG, futures=dict(CONFIG['futures'], max_leverage=None))), encoding='utf-8')
+        partial.write_text(json.dumps(dict(CONFIG, futures=dict(CONFIG['futures'], leverage=None))), encoding='utf-8')
         loaded = risk_config.load(partial)
-        self.assertIsNotNone(loaded['spot'])
-        self.assertIsNone(loaded['futures'])
-        self.assertEqual(loaded['missing']['futures'], ['max_leverage'])
+        self.assertIsNone(loaded['spot'])
+        self.assertEqual(loaded['missing'], ['futures.leverage'])
+        spot, futures = self.config['spot'], self.config['futures']
+        self.assertEqual(spot.initial_quote_balance + futures.initial_margin_balance, D('2000'), 'No duplicated budget')
+        self.assertEqual(futures.max_position_notional, D('250'))
+        for bad_values in (dict(futures_allocation='3000'), dict(take_profit_pct='0.001'), dict(stop_loss_pct='0.2'),
+                           dict(max_open_positions=0), dict(auto_start_on_connect='yes')):
+            with self.assertRaises(RuleError):
+                risk_config.validate(dict(CONFIG, **bad_values))
 
 
 class SpotTests(Base):
@@ -280,7 +286,7 @@ class FuturesTests(Base):
         engine.on_market(self.ticker('61000', '61000.1', fair='61000'), self.clock.advance(5))
         self.assertEqual(engine.book.intent('tpsl-BTC_USDT-short-000000')['status'], 'filled')
         self.assertFalse(engine.status()['positions'])
-        engine.submit('req-fut-open-long-2', dict(symbol='BTC_USDT', side=1, type=5, vol=10, leverage=5, stop_loss_price='40000'))
+        engine.submit('req-fut-open-long-2', dict(symbol='BTC_USDT', side=1, type=5, vol=10, leverage=5, stop_loss_price='50000'))
         liq = D(engine.status()['positions'][0]['liquidation_estimate'])
         balance = engine.book.balance('USDT')
         margin = D(engine.status()['positions'][0]['margin'])
@@ -375,8 +381,8 @@ class ServiceAndResearchTests(Base):
         self.addCleanup(service.close)
         state = service.state()
         self.assertFalse(state['markets']['spot']['configured'])
-        self.assertIn('max_leverage', state['markets']['futures']['missing'])
-        with self.assertRaisesRegex(RuleError, 'Modo real no implementado'):
+        self.assertIn('virtual_capital', state['config_missing'])
+        with self.assertRaisesRegex(RuleError, 'Modo real bloqueado'):
             service.control('futures', 'start_real')
         with self.assertRaises(RuleError):
             service.control('spot', 'start')

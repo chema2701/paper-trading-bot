@@ -1,23 +1,23 @@
 {
-  "mode": "simulated_local",
-  "spot": {
-    "initial_quote_balance": null,
-    "quote_asset": null,
-    "max_order_quote": null,
-    "max_open_positions": null,
-    "max_daily_loss_quote": null,
-    "order_ttl_seconds": null,
-    "symbols": []
-  },
-  "futures": {
-    "initial_margin_balance": null,
-    "settle_asset": null,
-    "max_leverage": null,
-    "max_position_notional": null,
-    "max_open_positions": null,
-    "max_daily_loss": null,
-    "order_ttl_seconds": null,
-    "require_stop_loss": null,
-    "symbols": []
-  }
+ "mode": "simulated_local",
+ "version": 2,
+ "virtual_capital": null,
+ "futures_allocation": null,
+ "per_entry_usd": null,
+ "max_open_positions": null,
+ "stop_loss_pct": null,
+ "take_profit_pct": null,
+ "max_hold_minutes": null,
+ "max_daily_loss": null,
+ "auto_start_on_connect": null,
+ "spot": {
+  "enabled": null,
+  "symbols": []
+ },
+ "futures": {
+  "enabled": null,
+  "symbols": [],
+  "leverage": null,
+  "allow_short": null
+ }
 }

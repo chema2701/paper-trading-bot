@@ -33,11 +33,14 @@ CAPABILITIES = [
     ('futures', 'Cambio de apalancamiento con posición abierta', 'change_leverage documentado', 'pending', None),
     ('futures', 'Niveles de riesgo (riskLimitCustom) en margen de mantenimiento', 'contract/detail', 'pending', 'Se usa el nivel 1'),
     ('futures', 'Profundidad del libro para ejecución', 'Ticker sin tamaños; depth documentado', 'pending', 'Ejecución completa al mejor precio'),
-    ('both', 'Datos privados reales (saldos, órdenes, posiciones de la cuenta)', 'Requiere API key con permisos de lectura', 'pending', 'Sin claves en este proyecto'),
     ('both', 'Envío de órdenes reales', 'Requiere KYC, permisos de trading y autorización expresa', 'pending', 'No implementado: no existe ruta de envío real'),
     ('both', 'Entorno de pruebas (testnet / sandbox) de API', 'No documentado; solo POST /api/v3/order/test en spot', 'not_in_api', None),
     ('both', 'Modelo predictivo para cripto', 'Independiente del modelo de acciones', 'pending', 'Solo datos y evaluación de referencia (mexc.research)'),
-    ('both', 'Estrategia automática', 'Sin modelo validado no se automatizan entradas', 'pending', 'Órdenes simuladas manuales y salidas automáticas'),
+    ('both', 'Decisiones automáticas (entradas, mantenimiento, salidas)', 'Política de reglas experimental mexc-rules-v1; sin probabilidades', 'simulated', 'test_mexc_auto.AutomaticTests'),
+    ('both', 'Iniciar simulación automáticamente al conectar', 'Opción persistente; respeta la pausa/parada del propietario', 'simulated', 'test_mexc_auto.AutomaticTests'),
+    ('both', 'Reconstrucción de huecos de conexión con barras reales', 'Stops, take-profit y liquidación tocados durante el hueco', 'simulated', 'test_mexc_auto.AutomaticTests'),
+    ('both', 'Capital virtual único y límites globales', 'Configuración desde el dashboard', 'simulated', 'test_mexc_auto.DashboardRoutesTests'),
+    ('both', 'Lectura de una cuenta MEXC propia', 'Requiere clave de solo lectura; nunca financia la simulación', 'pending', 'No implementado; la simulación no necesita cuenta'),
 ]
 
 

@@ -111,6 +111,7 @@ API_FUTURES_TAKER = Decimal('0.0005')
 class FuturesRules:
     symbol: str
     settle: str
+    base: str
     contract_size: Decimal
     price_unit: Decimal
     vol_unit: Decimal
@@ -133,7 +134,7 @@ class FuturesRules:
     def parse(cls, data):
         try:
             maker, taker = D(data['makerFeeRate']), D(data['takerFeeRate'])
-            return cls(data['symbol'], data['settleCoin'], D(data['contractSize']), D(data['priceUnit']),
+            return cls(data['symbol'], data['settleCoin'], data['baseCoin'], D(data['contractSize']), D(data['priceUnit']),
                 D(data['volUnit']), D(data['minVol']), D(data['maxVol']), int(data['minLeverage']),
                 int(data['maxLeverage']), D(data['maintenanceMarginRate']), D(data['initialMarginRate']),
                 max(maker, API_FUTURES_MAKER), max(taker, API_FUTURES_TAKER), maker, taker,

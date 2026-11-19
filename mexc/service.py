@@ -1,16 +1,20 @@
-"""MEXC service for the dashboard: observation thread, two simulated engines, controls.
+"""MEXC simulated trading service: observation, automatic decisions, controls, configuration.
 
 Independent of the Alpaca IntegratedService: own lock, thread, files and errors.
-A failure here never touches Alpaca entries, and Alpaca controls never touch MEXC.
+Every order goes to the LOCAL simulated venue. The only network client is the
+GET-only public market-data client; no account keys are read or required.
 """
+import json
+import os
 import threading
 from datetime import datetime, timezone
+from decimal import ROUND_DOWN
 from pathlib import Path
 
-from . import capabilities, risk as risk_config
+from . import capabilities, policy, risk as risk_config
 from .engine import FuturesEngine, SpotEngine, copy_db
 from .observation import Collector
-from .rules import RuleError
+from .rules import D, RuleError
 
 POLL_SECONDS = 10
 MARKETS = ('spot', 'futures')
@@ -29,19 +33,39 @@ class MexcService:
         self.collector = Collector(client, data_dir or root / 'observation-data/mexc', clock)
         self.engines = dict(spot=None, futures=None)
         self.engine_errors = dict(spot=None, futures=None)
+        self.decisions = dict(spot={}, futures={})
         self.observing = False
         self.last_poll = None
         self.poll_errors = []
         self.stop_event = threading.Event()
         self.thread = None
-        self.config = risk_config.load(self.config_path)
         self.autostart_thread = autostart_thread
         self.source = 'api.mexc.com (público, solo GET)'
+        self.control_path = self.runtime / 'control.json'
+        self.holds = self._load_holds()
+        self.config = risk_config.load(self.config_path)
+        if self.config['auto_start']:
+            self.observing = True        # "connect": observation starts with the server when the owner enabled it
+
+    # ---- persistence of the owner's explicit pause/stop -----------------------
+    def _load_holds(self):
+        try:
+            data = json.loads(self.control_path.read_text(encoding='utf-8'))
+            return {m: dict(data.get(m) or dict(hold=False)) for m in MARKETS}
+        except (OSError, ValueError):
+            return {m: dict(hold=False) for m in MARKETS}
+
+    def _set_hold(self, market, hold, reason):
+        self.holds[market] = dict(hold=hold, reason=reason, at=self.clock().isoformat())
+        self.control_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.control_path.with_suffix('.tmp')
+        tmp.write_text(json.dumps(self.holds), encoding='utf-8')
+        os.replace(tmp, self.control_path)
 
     # ---- lifecycle --------------------------------------------------------
     def start_worker(self):
         if self.autostart_thread and self.thread is None:
-            self.thread = threading.Thread(target=self._loop, name='mexc-observation', daemon=True)
+            self.thread = threading.Thread(target=self._loop, name='mexc-simulation', daemon=True)
             self.thread.start()
 
     def close(self):
@@ -63,34 +87,155 @@ class MexcService:
                     self.poll_errors = [f'Ciclo MEXC: {type(error).__name__}: {error}']
 
     def symbols(self, market):
-        section = (self.config.get(market) and self.config[market].symbols) or []
-        return list(section)
+        risk = self.config.get(market)
+        return list(risk.symbols) if risk else []
 
+    def _engine(self, market):
+        risk = self.config.get(market)
+        if self.engines[market] is None and risk and self.collector.rules[market]:
+            try:
+                cls = SpotEngine if market == 'spot' else FuturesEngine
+                engine = cls(self.runtime / f'sim-{market}', risk, self.collector.rules[market], self.clock)
+                engine.guard = self._guard
+                self.engines[market] = engine
+                self.engine_errors[market] = None
+            except RuleError as error:
+                self.engine_errors[market] = str(error)
+        elif self.engines[market] is not None:
+            self.engines[market].rules = self.collector.rules[market] or self.engines[market].rules
+            if risk:
+                self.engines[market].risk = risk
+        return self.engines[market]
+
+    # ---- global limits shared by spot and futures ------------------------------
+    def _base(self, market, symbol):
+        rules = self.collector.rules[market].get(symbol)
+        return rules.base if rules else symbol
+
+    def _guard(self, market, symbol):
+        valid = self.config['valid']
+        if valid is None:
+            raise RuleError('Configuración no válida')
+        exposure, count = set(), 0
+        for name, engine in self.engines.items():
+            if engine is None:
+                continue
+            held = {p['symbol'] for p in engine.open_positions()}
+            pending = {i['symbol'] for i in engine.book.intents(('prepared', 'submitted', 'uncertain', 'new', 'partially_filled'))
+                       if (i['payload'].get('side') in ('BUY', 1, 3))}
+            count += len(held | pending)
+            exposure |= {self._base(name, s) for s in held | pending}
+        if self._base(market, symbol) in exposure:
+            raise RuleError(f'Ya hay exposición simulada en {self._base(market, symbol)} (spot o futuros); una posición por subyacente')
+        if count >= valid['max_open_positions']:
+            raise RuleError(f'Límite global de {valid["max_open_positions"]} posiciones (spot + futuros) alcanzado')
+        loss = sum((e.daily_realized() for e in self.engines.values() if e), D(0))
+        if loss <= -valid['max_daily_loss']:
+            raise RuleError(f'Pérdida diaria simulada global {loss} alcanzó el límite')
+
+    # ---- main cycle -------------------------------------------------------
     def tick(self):
         with self.lock:
+            self.config = risk_config.load(self.config_path)
             spot_symbols, futures_symbols = self.symbols('spot'), self.symbols('futures')
             if not spot_symbols and not futures_symbols:
-                self.poll_errors = ['Sin símbolos configurados para observar']
+                self.poll_errors = ['Sin mercados habilitados en la configuración']
                 return
             spot, futures, at = self.collector.poll(spot_symbols, futures_symbols)
             self.poll_errors = list(self.collector.errors)
             self.last_poll = at
             for market, quotes in (('spot', spot), ('futures', futures)):
                 engine = self._engine(market)
-                if engine and quotes:
-                    engine.on_market(quotes, at)
+                if engine is None or not quotes:
+                    continue
+                previous = engine.last_update
+                engine.on_market(quotes, at)
+                if engine.review_required and previous is not None:
+                    since_ms = int(previous.timestamp() * 1000) - 60_000
+                    bars = {s: self.collector.bars(market, s, since_ms) for s in engine.quotes}
+                    engine.replay_gap(bars, previous, at)
+                self._autostart(market, engine)
+                if engine.session:
+                    self._exits(market, engine, at)
+                if engine.entries:
+                    self._entries(market, engine, quotes, at)
 
-    def _engine(self, market):
-        if self.engines[market] is None and self.config.get(market) and self.collector.rules[market]:
+    def _autostart(self, market, engine):
+        if not self.config['auto_start'] or self.holds[market].get('hold') or engine.entries:
+            return
+        blockers = engine.blockers(for_start=True)
+        if blockers:
+            self.decisions[market]['_session'] = dict(decision='esperar', reasons=blockers, at=self.clock().isoformat())
+            return
+        engine.start()
+        with engine.book.tx():
+            engine.book.event('auto_start', self.clock(), reason='Iniciar simulación automáticamente al conectar', policy=policy.VERSION)
+        self.decisions[market].pop('_session', None)
+
+    def _entries(self, market, engine, quotes, now):
+        risk = self.config[market]
+        held = {p['symbol'] for p in engine.open_positions()}
+        pending = engine.pending_symbols()
+        for symbol, quote in quotes.items():
+            if symbol in held or symbol in pending:
+                self.decisions[market][symbol] = dict(decision='mantener', reasons=['Posición u orden simulada existente'], at=now.isoformat())
+                continue
+            bars = self.collector.bars(market, symbol)
+            direction, reasons, bar = policy.entry(bars, quote, now, market == 'futures' and risk.allow_short, engine.last_exit(symbol))
+            record = dict(decision=direction or 'esperar', reasons=list(reasons), at=now.isoformat(), policy=policy.VERSION)
+            if direction:
+                try:
+                    order = self._entry_order(market, engine, symbol, direction, quote)
+                    result = engine.submit(f'auto-{market}-{symbol}-{bar}', order, origin='auto')
+                    record.update(decision='entrada ' + direction, order_status=result['status'], request_id=result['request_id'])
+                except RuleError as error:
+                    record.update(decision='bloqueada', reasons=reasons + [str(error)])
+            self.decisions[market][symbol] = record
+
+    def _entry_order(self, market, engine, symbol, direction, quote):
+        risk = self.config[market]
+        rules = engine.rules[symbol]
+        if market == 'spot':
+            price = quote['ask']
+            tick = D(1).scaleb(-rules.price_decimals)
+            stop, take = policy.levels('long', price, risk.stop_loss_pct, risk.take_profit_pct, tick)
+            budget = (risk.per_entry_usd / (1 + rules.taker_fee)).quantize(D('0.01'), rounding=ROUND_DOWN)
+            return dict(symbol=symbol, side='BUY', type='MARKET', quote_qty=str(budget), stop_price=str(stop), take_price=str(take))
+        price = quote['ask'] if direction == 'long' else quote['bid']
+        leverage = risk.leverage
+        per_contract = rules.contract_size * price * (D(1) / leverage + rules.taker_fee)
+        vol = (risk.per_entry_usd / per_contract).to_integral_value(ROUND_DOWN) // rules.vol_unit * rules.vol_unit
+        if vol < rules.min_vol:
+            raise RuleError(f'USD {risk.per_entry_usd} por entrada no alcanza el mínimo de {rules.min_vol} contrato(s) con apalancamiento {leverage}')
+        stop, take = policy.levels(direction, price, risk.stop_loss_pct, risk.take_profit_pct, rules.price_unit)
+        return dict(symbol=symbol, side=1 if direction == 'long' else 3, type=5, vol=str(vol), leverage=leverage,
+                    stop_loss_price=str(stop), take_profit_price=str(take))
+
+    def _exits(self, market, engine, now):
+        risk = self.config.get(market)
+        if risk is None:
+            return
+        for position in engine.open_positions():
+            if position['opened_at'] is None:
+                continue
+            reason = policy.exit_reason(position['direction'], position['opened_at'], self.collector.bars(market, position['symbol']),
+                                        now, risk.max_hold_minutes)
+            if reason is None or position['symbol'] in engine.pending_symbols():
+                continue
+            symbol = position['symbol']
+            stamp = position['opened_at'].strftime('%Y%m%dT%H%M')
+            request_id = f'exit-{market}-{symbol}-{stamp}-{reason}-{int(now.timestamp() // 60)}'
+            if market == 'spot':
+                qty = engine._available_base(symbol)
+                from .rules import floor_step
+                order = dict(symbol=symbol, side='SELL', type='MARKET', quantity=str(floor_step(qty, engine.rules[symbol].qty_step)))
+            else:
+                order = dict(symbol=symbol, side=4 if position['direction'] == 'long' else 2, type=5, vol=str(position['size']))
             try:
-                cls = SpotEngine if market == 'spot' else FuturesEngine
-                self.engines[market] = cls(self.runtime / f'sim-{market}', self.config[market], self.collector.rules[market], self.clock)
-                self.engine_errors[market] = None
+                result = engine.submit(request_id, order, origin='auto_exit')
+                self.decisions[market][symbol] = dict(decision='salida ' + reason, order_status=result['status'], at=now.isoformat(), reasons=[])
             except RuleError as error:
-                self.engine_errors[market] = str(error)
-        elif self.engines[market] is not None:
-            self.engines[market].rules = self.collector.rules[market] or self.engines[market].rules
-        return self.engines[market]
+                self.decisions[market][symbol] = dict(decision='salida bloqueada', reasons=[str(error)], at=now.isoformat())
 
     # ---- controls ---------------------------------------------------------
     def control(self, market, action):
@@ -101,35 +246,74 @@ class MexcService:
                 return self.state()
             if action == 'pause_observation':
                 self.observing = False
-                for engine in self.engines.values():
+                for name, engine in self.engines.items():
                     if engine and engine.entries:
                         engine.pause()
+                        self._set_hold(name, True, 'Observación pausada por el propietario')
                 return self.state()
             if market not in MARKETS:
                 raise RuleError('Mercado MEXC desconocido')
             if action == 'start_real':
-                raise RuleError('Modo real no implementado: requiere API key con KYC, permisos y autorización expresa del propietario')
+                raise RuleError('Modo real bloqueado: solo existe la simulación local con datos públicos')
             engine = self._engine(market)
             if engine is None:
                 raise RuleError(self._missing(market))
-            actions = dict(start=engine.start, pause=engine.pause, stop=engine.stop, manage_only=engine.manage_only,
-                           reconcile=engine.reconcile)
-            if action not in actions:
+            if action == 'start':
+                if not self.observing:
+                    raise RuleError('Inicia la observación MEXC antes de la sesión simulada')
+                engine.start()
+                self._set_hold(market, False, None)
+            elif action in ('pause', 'stop', 'manage_only'):
+                getattr(engine, action)()
+                self._set_hold(market, True, dict(pause='Entradas pausadas por el propietario', stop='Simulación detenida por el propietario',
+                                                   manage_only='Solo salidas por decisión del propietario')[action])
+            elif action == 'reconcile':
+                engine.reconcile()
+            else:
                 raise RuleError('Acción MEXC no disponible')
-            if action == 'start' and not self.observing:
-                raise RuleError('Inicia la observación MEXC antes de la sesión simulada')
-            actions[action]()
+            return self.state()
+
+    def save_config(self, raw):
+        with self.lock:
+            if any(e and e.session for e in self.engines.values()):
+                raise RuleError('Detén la simulación (spot y futuros) antes de cambiar la configuración')
+            valid = risk_config.validate(raw)
+            spot, futures = risk_config.markets(valid)
+            for market, risk, key in (('spot', spot, 'initial_quote_balance'), ('futures', futures, 'initial_margin_balance')):
+                ledger = self.runtime / f'sim-{market}' / 'ledger.sqlite3'
+                engine = self.engines[market]
+                if engine is not None:
+                    initial = D(engine.book.meta('initial'))
+                elif ledger.is_file():
+                    import sqlite3
+                    db = sqlite3.connect(f'file:{ledger}?mode=ro', uri=True)
+                    try:
+                        row = db.execute("SELECT v FROM meta WHERE k='initial'").fetchone()
+                    finally:
+                        db.close()
+                    initial = D(row[0]) if row else None
+                else:
+                    initial = None
+                if initial is not None and initial != risk.values[key]:
+                    raise RuleError(f'El libro {market} ya existe con capital {initial}; no se reinicializa. '
+                                    'Mantén el reparto o archiva el libro manualmente.')
+            risk_config.save(self.config_path, raw, self.runtime / 'config-history')
+            self.config = risk_config.load(self.config_path)
+            for engine in self.engines.values():
+                if engine is not None:
+                    engine.risk = self.config.get(engine.market) or engine.risk
+            if self.config['auto_start']:
+                self.observing = True      # enabling the option connects the data feed now
             return self.state()
 
     def _missing(self, market):
         if self.config.get('error'):
             return self.config['error']
-        missing = self.config['missing'][market]
-        if missing:
-            return f'Configuración {market} incompleta; faltan: {", ".join(missing)}'
+        if self.config['valid'] and not self.config['valid'][market]['enabled']:
+            return f'Mercado {market} deshabilitado en la configuración'
         if self.engine_errors[market]:
             return self.engine_errors[market]
-        return 'Reglas del mercado aún no descargadas; inicia la observación'
+        return 'Reglas del mercado aún no descargadas; espera la primera conexión de datos'
 
     def order(self, market, request_id, order):
         with self.lock:
@@ -165,9 +349,11 @@ class MexcService:
             for market in MARKETS:
                 engine = self.engines[market]
                 info = dict(mode='simulated_local', real_mode=dict(available=False,
-                            reason='No implementado. Sin claves, sin KYC verificado aquí y sin autorización de capital real.'),
-                            configured=self.config.get(market) is not None, missing=self.config['missing'][market],
+                            reason='Bloqueado. El bot opera solo con dinero simulado; ninguna ruta envía órdenes, cancelaciones, '
+                                   'transferencias ni retiros a MEXC.'),
+                            configured=self.config.get(market) is not None, hold=self.holds[market],
                             engine_error=self.engine_errors[market], symbols=self.symbols(market),
+                            decisions=self.decisions[market],
                             rules=[_rules(market, r) for r in self.collector.rules[market].values()],
                             rules_at=self.collector.rules_at[market] and self.collector.rules_at[market].isoformat())
                 if engine:
@@ -183,11 +369,14 @@ class MexcService:
                     info.update(session=False, entries=False, blockers=[self._missing(market)], quotes={}, account=None,
                                 orders=[], fills=[], events=[])
                 markets[market] = info
+            raw = self.config.get('raw')
             return dict(source=self.source, observing=self.observing, last_poll=self.last_poll and self.last_poll.isoformat(),
                         errors=self.poll_errors, config_path=str(self.config_path), config_error=self.config.get('error'),
-                        template=risk_config.template(), inventory=self.collector.inventory(), markets=markets,
+                        config=raw if isinstance(raw, dict) else risk_config.template(), config_missing=self.config['missing'],
+                        auto_start=self.config['auto_start'], policy=policy.DESCRIPTION,
+                        inventory=self.collector.inventory(), markets=markets,
                         capabilities=capabilities.table(), docs_checked=capabilities.DOCS_CHECKED,
-                        separation='Libros, diarios, riesgo y resultados separados de Alpaca PAPER y entre spot y futuros.')
+                        separation='Capital virtual único repartido entre spot y futuros; libros, diarios y resultados separados de Alpaca.')
 
     def backup(self, destination):
         """Copies both simulated books and venues into a NEW directory."""
