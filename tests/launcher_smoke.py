@@ -10,7 +10,7 @@ from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from integrated import __main__ as application
-from integrated.launcher import launch
+from integrated.launcher import launch, code_fingerprint
 from integrated.server import IntegratedServer
 from dashboard.auth import create_auth
 
@@ -36,12 +36,18 @@ def check():
                     conn.request('GET','/api/build');build=json.load(conn.getresponse());assert build['simulation'] is True
                     conn.request('GET','/api/state');reply=conn.getresponse();assert reply.status==401;reply.read()
                 finally:conn.close()
+                assert build['code']==code_fingerprint() and len(build['code'])==64,'Loaded code fingerprint missing'
                 assert launch(args)==0 and len(servers)==1 and browser.call_count==2
+                # Same RELEASE, different code on disk: must refuse reuse, not reopen silently.
+                with patch('integrated.launcher.code_fingerprint',return_value='0'*64):
+                    try:launch(args);raise AssertionError('Stale process reused')
+                    except ValueError as error:assert 'código distinto' in str(error),error
+                assert len(servers)==1 and browser.call_count==2
             finally:
                 if servers:servers[0].shutdown()
                 thread.join(15)
             assert codes==[0],'Unexpected exit'
-    print('Launcher: dependencies, synthetic boot, login boundary, reuse, shutdown OK')
+    print('Launcher: dependencies, synthetic boot, login boundary, code fingerprint, reuse, stale-code refusal, shutdown OK')
 
 
 if __name__=='__main__':check()

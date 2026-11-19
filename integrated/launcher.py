@@ -8,8 +8,22 @@ import sys
 import webbrowser
 from pathlib import Path
 
-RELEASE='paper-20261118-workspace-v1'
+RELEASE='paper-20261119-codehash-v1'
 ROOT=Path(__file__).resolve().parents[1]
+# Packages imported by the server process (directly or lazily). Static files are
+# read from disk on every request, so they are not part of the loaded code.
+CODE_PACKAGES=('broker','dashboard','execution','integrated','multiasset','neural_view','observation','research')
+
+
+def code_fingerprint(root=ROOT):
+    """SHA256 over relative path + bytes of every server *.py file on disk."""
+    import hashlib
+    digest=hashlib.sha256()
+    files=sorted(p for package in CODE_PACKAGES for p in (Path(root)/package).rglob('*.py') if '__pycache__' not in p.parts)
+    for path in files:
+        digest.update(path.relative_to(root).as_posix().encode()+b'\0')
+        digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
 
 
 def launch(argv=None):
@@ -37,8 +51,9 @@ def launch(argv=None):
         try:
             conn.request('GET','/api/build');reply=conn.getresponse()
             if reply.status!=200:raise ValueError('instancia anterior u otro servicio')
-            build=json.loads(reply.read(2048))
+            build=json.loads(reply.read(4096))
             if any(build.get(k)!=value for k,value in dict(application='candidata-paper',release=RELEASE,origin=origin,simulation=args.demo).items()):raise ValueError('origen, versión o modo distintos')
+            if build.get('code')!=code_fingerprint():raise ValueError('el proceso abierto cargó código distinto del que hay ahora en disco (misma RELEASE, módulos anteriores)')
         except (ValueError,OSError,http.client.HTTPException) as error:
             raise ValueError(f'Puerto {args.port} ocupado ({error}). Cierra solo la consola de la candidata anterior con Ctrl+C. Conserva el protocolo en 8787.') from None
         finally:conn.close()
@@ -49,7 +64,13 @@ def launch(argv=None):
         try:actual=importlib.metadata.version(name)
         except importlib.metadata.PackageNotFoundError:actual='ausente'
         if actual!=expected:raise ValueError(f'Dependencia {name}: se requiere {expected}, instalada {actual}. Usa el entorno de investigación de CONTINUAR.md.')
+    before=code_fingerprint()
     from .__main__ import main
+    from . import (account_review, audit, broker, engine, learning, mobile, observation,  # noqa: F401
+        profile, server, service, trial, workspace)
+    if code_fingerprint()!=before:raise ValueError('El código cambió durante el arranque; vuelve a ejecutar Abrir-Paper.cmd')
+    # This file may run as __main__; the server module is the single holder.
+    server.LOADED_CODE=before
     return main(['serve','--open-browser','--port',str(args.port),'--origin',origin]+(['--demo'] if args.demo else [])+extra)
 
 

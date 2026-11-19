@@ -11,6 +11,9 @@ from dashboard.server import DashboardServer, Handler
 STATIC = Path(__file__).parent/'static'
 NEURAL = Path(__file__).parent.parent/'neural_view/static'
 DASHBOARD = Path(__file__).parent.parent/'dashboard/static'
+# SHA256 of the server code set when this process imported it (see launcher.code_fingerprint).
+# None means the server was not started through the launcher: never treated as current.
+LOADED_CODE = None
 
 
 class SessionAuth(Auth):
@@ -57,7 +60,7 @@ class IntegratedHandler(Handler):
         try:
             if path=='/api/build':
                 from .launcher import RELEASE
-                self.respond(200,dict(application='candidata-paper',release=RELEASE,origin=self.server.origin,mobile_origin=self.server.mobile_origin,simulation=bool(self.server.service.engine and self.server.service.engine.provider.synthetic)))
+                self.respond(200,dict(application='candidata-paper',release=RELEASE,code=LOADED_CODE,origin=self.server.origin,mobile_origin=self.server.mobile_origin,simulation=bool(self.server.service.engine and self.server.service.engine.provider.synthetic)))
                 return
             assets = {'/': ('index.html','text/html; charset=utf-8'),
                 '/app.js': ('app.js','application/javascript; charset=utf-8'),
