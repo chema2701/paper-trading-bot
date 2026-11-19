@@ -16,13 +16,16 @@ from .policy import VERSION, validation_status
 
 class IntegratedService:
     def __init__(self, audit, observer=None, consultation=None, engine=None, inspector=None,
-                 clock=None, monotonic=time.monotonic, registry=None, configuration=None):
+                 clock=None, monotonic=time.monotonic, registry=None, configuration=None, workspace=None):
         self.audit, self.observer, self.consultation, self.engine = audit, observer, consultation, engine
         self.inspector = inspector
         self.clock = clock or (lambda: __import__('datetime').datetime.now(__import__('datetime').timezone.utc))
         self.monotonic = monotonic
         self.registry = registry
         self.configuration=configuration
+        self.workspace=workspace
+        self.learning_job=dict(state='idle',action=None,version=None)
+        self.learning_thread=None
         self.lock = threading.RLock()
         self.stop_event, self.wake = threading.Event(), threading.Event()
         self.thread = None
@@ -62,6 +65,8 @@ class IntegratedService:
 
     def _checks(self):
         checks = []
+        if self.learning_job['state']=='running':
+            checks.append(dict(name='Aprendizaje manual',ok=False,detail='Espera a que finalice el trabajo de análisis antes de activar operaciones'))
         def check(name, callback):
             try:
                 detail = callback()
@@ -143,6 +148,8 @@ class IntegratedService:
         with self.lock:
             if self.stop_event.is_set():
                 raise PaperError('Servidor en cierre; no admite nueva activación')
+            if kind in {'start','manage'} and self.learning_job['state']=='running':
+                raise PaperError('Espera a que finalice el trabajo de análisis antes de activar operaciones')
             if kind not in {'observe', 'pause_observation', 'preflight', 'start', 'manage', 'pause', 'stop'}:
                 raise PaperError('Control desconocido')
             self._owner(token)
@@ -297,9 +304,54 @@ class IntegratedService:
                 execution=copy.deepcopy(self.execution), observation=observed,
                 archive=archived, neural_explorer=copy.deepcopy(self.neural) or (archived or {}).get('neural_explorer'),
                 activity=self.audit.recent(), last_cycle=self.last_cycle,
-                learning=self.registry.state() if self.registry else dict(state='recopilando', active_model='congelado / NO OPERAR'),
+                learning=dict(self.registry.state() if self.registry else dict(state='recopilando', active_model='congelado / NO OPERAR'),job=copy.deepcopy(self.learning_job)),
                 notice='Detener conserva posiciones, órdenes pendientes y protecciones del proveedor; termina gestión local. '
                     'Pausar conserva salidas locales. Cerrar navegador pausa entradas tras 90 s. Reinicio exige activación manual.')
+
+    def workspace_state(self):
+        if self.workspace is None:
+            return dict(available=False,reason='Inventario de informes no configurado en este servidor.')
+        return dict(self.workspace.snapshot(),available=True)
+
+    def learning_action(self, action, identity, token, key):
+        """Explicit UI equivalent of existing offline commands; no automatic trading promotion."""
+        if action not in {'train','promote','rollback'}:
+            raise PaperError('Acción de aprendizaje desconocida')
+        with self.lock:
+            self._owner(token)
+            if not self.registry or not self.workspace:
+                raise PaperError('Registro de aprendizaje no configurado')
+            if self.stop_event.is_set() or self.learning_job['state']=='running':
+                raise PaperError('Trabajo ya activo o servidor en cierre')
+            if self.engine and (self.engine.entries or self.engine.management):
+                raise PaperError('Detén las operaciones antes de cambiar o entrenar el análisis; la observación puede continuar')
+            try:
+                manifest=self.workspace.manifest(identity) if action=='train' else None
+            except (ValueError,OSError):
+                raise PaperError('Selecciona un manifiesto histórico elegible del catálogo local') from None
+            def perform():
+                self.learning_job=dict(state='running',action=action,version=identity,started_at=self.clock().isoformat())
+                self.audit.event('manual_learning_started',dict(action=action,version=identity,trading_policy_changed=False))
+                def work():
+                    try:
+                        if action=='train':
+                            self.registry.train(manifest)
+                        else:
+                            with self.lock:
+                                self.registry.promote(identity) if action=='promote' else self.registry.rollback()
+                        with self.lock:
+                            self.learning_job.update(state='done',finished_at=self.clock().isoformat(),error=None)
+                            self.audit.event('manual_learning_done',dict(action=action,version=identity,trading_policy_changed=False))
+                    except Exception:
+                        with self.lock:
+                            self.learning_job.update(state='failed',finished_at=self.clock().isoformat(),error='Trabajo no completado; revisa manifiesto, datos elegibles e informe local. No se habilitan compras.')
+                            self.audit.event('manual_learning_failed',dict(action=action,version=identity,trading_policy_changed=False))
+                    finally:
+                        self.workspace.invalidate()
+                self.learning_thread=threading.Thread(target=work,daemon=False,name='manual-analysis-job')
+                self.learning_thread.start()
+                return dict(ok=True,action=action,job=copy.deepcopy(self.learning_job))
+            return self.audit.action(key,hashlib.sha256(token.encode()).hexdigest(),'learning-'+action,perform)
 
     def history(self, symbol):
         if self.observer:
@@ -327,6 +379,10 @@ class IntegratedService:
 
     def close(self):
         self.stop_event.set(); self.wake.set()
+        if self.learning_thread:
+            self.learning_thread.join(timeout=25)
+            if self.learning_thread.is_alive():
+                raise PaperError('Análisis manual aún activo; espera a que termine antes de cerrar el proceso')
         if self.thread:
             self.thread.join(timeout=25)
             if self.thread.is_alive():

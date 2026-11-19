@@ -3,7 +3,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert'),path=require('path');
 const file=process.argv[2];assert(file,'Pass the verified brain-fixture.json');
 const fixture=JSON.parse(fs.readFileSync(file,'utf8')),script=fs.readFileSync('integrated/static/app.js','utf8');
-const code=script.slice(script.indexOf('const BrainGeometry='));
+const code=script.slice(script.indexOf('const BrainGeometry='),script.indexOf('// Unified read-only monitoring'));
 const ids=new Map(),frames=new Map();let scheduled=0,draws=0,time=1000,viewportWidth=720;
 const ctx=new Proxy({},{get:(_,name)=>name==='clearRect'?()=>{draws++;}:name==='arc'?(...args)=>{assert(args.every(Number.isFinite));assert(args[2]>0);}:()=>{},set:()=>true});
 class Element{

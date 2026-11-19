@@ -23,6 +23,7 @@ from .profile import settings
 from .server import IntegratedServer, SessionAuth
 from .service import IntegratedService
 from .observation import IncrementalObservationSource
+from .workspace import Workspace
 
 ROOT=Path(__file__).resolve().parent.parent
 RUN=ROOT/'research/experiments/v1-iex-20261108'
@@ -115,7 +116,8 @@ def main(argv=None):
                     configuration.append(dict(name='Libro independiente',ok=False,detail='No verificable hasta configurar identidad PAPER'))
                 audit=Audit(ROOT/'runtime/integrated/controls.sqlite3')
             service=IntegratedService(audit,observer,consultation,engine,Inspector(RUN),
-                clock=(lambda:engine.provider.now) if args.demo else None,registry=registry,configuration=configuration)
+                clock=(lambda:engine.provider.now) if args.demo else None,registry=registry,configuration=configuration,
+                workspace=Workspace(ROOT,ROOT.parents[3]/'2026-11-09/trading-bot-prospective-protocol-v1'))
             auth=SessionAuth(args.auth_file)
             server=IntegratedServer(args.port,service,auth,args.origin)
             if args.port==8792 and not args.demo:

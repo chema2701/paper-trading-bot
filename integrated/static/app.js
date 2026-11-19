@@ -73,8 +73,8 @@ $('market-search').addEventListener('input',renderMarket);$('market-filter').add
 $('chart-symbol').addEventListener('change',()=>selectChartSymbol($('chart-symbol').value));
 for(const button of document.querySelectorAll('[data-range]'))button.addEventListener('click',()=>{chartRange=button.dataset.range;drawChart();});
 async function api(path,method='GET',data){const r=await fetch(path,{method,credentials:'same-origin',cache:'no-store',headers:{...(data?{'Content-Type':'application/json'}:{}),...(csrf?{'X-CSRF-Token':csrf}: {})},body:data?JSON.stringify(data):undefined});const b=await r.json();if(r.status===401){showLogin();throw new Error(b.error||'Inicia sesión');}if(!r.ok){const e=new Error(b.error||'Acción no disponible');e.body=b;throw e;}return b;}
-function showLogin(){spyChallenge=null;$('spy-form').hidden=true;$('spy-info').textContent='';$('spy-phrase').value='';csrf=null;current=null;chartRequest++;chartLoaded=false;chartBars=[];$('price-chart').replaceChildren();$('app').hidden=true;$('login').hidden=false;clearTimeout(timer);$('neural-frame').removeAttribute('src');$('neural-frame').hidden=true;globalThis.PaperBrain?.clear();}
-function view(name){for(const el of document.querySelectorAll('.view'))el.hidden=el.id!=='view-'+name;for(const b of document.querySelectorAll('[data-view]'))b.classList.toggle('selected',b.dataset.view===name);$('page-title').textContent=({market:'Panorama del mercado',model:'Modelo',neural:'Cerebro digital',history:'Históricos',portfolio:'Cartera',activity:'Actividad',status:'Estado'})[name];globalThis.PaperBrain?.setVisible(name==='neural');}
+function showLogin(){spyChallenge=null;$('spy-form').hidden=true;$('spy-info').textContent='';$('spy-phrase').value='';csrf=null;current=null;chartRequest++;chartLoaded=false;chartBars=[];$('price-chart').replaceChildren();$('app').hidden=true;$('login').hidden=false;clearTimeout(timer);$('neural-frame').removeAttribute('src');$('neural-frame').hidden=true;globalThis.PaperBrain?.clear();globalThis.PaperWorkspace?.clear();}
+function view(name){for(const el of document.querySelectorAll('.view'))el.hidden=el.id!=='view-'+name;for(const b of document.querySelectorAll('[data-view]'))b.classList.toggle('selected',b.dataset.view===name);$('page-title').textContent=({market:'Panorama del mercado',model:'Modelo',neural:'Cerebro digital',history:'Históricos',portfolio:'Cartera',activity:'Actividad',status:'Estado'})[name];globalThis.PaperBrain?.setVisible(name==='neural');globalThis.PaperWorkspace?.setView(name);}
 function render(s){current=s;const o=s.operations,p=s.profile,observed=s.observation?.model_observation||s.archive?.model_observation;
  if(s.environment==='software_test_fixture'){$('page-note').textContent='SIMULACIÓN OFFLINE · broker y observación sintéticos identificados. Sin red externa.';}
  $('operation-badge').textContent=o.entries_enabled?'SESIÓN PAPER HABILITADA':o.running?'ENTRADAS PAUSADAS':'OPERACIONES APAGADAS';$('operation-badge').classList.toggle('on',o.entries_enabled);
@@ -104,7 +104,7 @@ function render(s){current=s;const o=s.operations,p=s.profile,observed=s.observa
  $('system-error').textContent=o.last_error||'';
  $('events').replaceChildren(...s.activity.map(e=>{const a=document.createElement('article');a.append(node('time',date(e.at)),node('p',e.kind+' · '+fmt(e.detail)));return a;}));
  $('updated').textContent='Último ciclo: '+date(s.last_cycle);$('connection').textContent='Panel conectado';
- globalThis.PaperBrain?.update(s);
+ globalThis.PaperBrain?.update(s);globalThis.PaperWorkspace?.update(s);
 }
 async function refresh(){try{render(await api('/api/state'));}catch(e){$('connection').textContent='Sin conexión · revisa servidor';}finally{if(csrf)timer=setTimeout(refresh,10000);}}
 async function enter(){const s=await api('/api/session');csrf=s.csrf;$('login').hidden=true;$('app').hidden=false;clearTimeout(timer);await refresh();}
@@ -116,7 +116,7 @@ for(const b of document.querySelectorAll('[data-action]'))b.addEventListener('cl
 $('cancel-start').addEventListener('click',()=>$('start-dialog').close());
 $('confirm-start').addEventListener('click',()=>{$('start-dialog').close();return control('start');});
 $('open-neural').addEventListener('click',()=>{$('neural-frame').src='/neural/';$('neural-frame').hidden=false;});
-$('history-form').addEventListener('submit',async e=>{e.preventDefault();try{const data=await api('/api/history/'+encodeURIComponent($('symbol').value));table('history-rows',(data.bars||[]).slice(-100).reverse().map(r=>[r.date||r.t,r.close??r.c]));$('history-note').textContent=data.reason||'Consulta de caché local. Fechas y procedencia conservadas; sin nuevas descargas por interacción.';}catch(error){$('history-note').textContent=error.message;}});
+$('history-form').addEventListener('submit',async e=>{e.preventDefault();try{const data=await api('/api/history/'+encodeURIComponent($('symbol').value));table('history-rows',(data.bars||[]).slice().reverse().map(r=>[r.date||r.t,r.close??r.c]));$('history-note').textContent=(data.bars?.length||0)+' cierres guardados. '+(data.reason||'Consulta de caché local. Fechas y procedencia conservadas; sin nuevas descargas por interacción.');}catch(error){$('history-note').textContent=error.message;}});
 const spyForm=$('spy-form'),spyText=$('spy-phrase');
 $('review-spy').addEventListener('click',async()=>{
  if(busy)return;busy=true;spyChallenge=null;spyForm.hidden=true;spyText.value='';$('confirm-spy').disabled=true;
@@ -381,4 +381,80 @@ globalThis.PaperBrain=(()=>{
  $('brain-rotate').textContent=rotating?'Pausar giro':'Girar cerebro';$('brain-rotate').setAttribute('aria-pressed',String(rotating));
  setZoom(1);refreshTheme();
  return Object.freeze({update,clear,setVisible,refreshTheme});
+})();
+
+// Unified read-only monitoring and explicitly confirmed, analysis-only learning controls.
+globalThis.PaperWorkspace=(()=>{
+ let state=null,inventory=null,loaded=0,pending=false,active='market',generation=0,working=false,activityCursor=null,activityStarted=false,activityBusy=false;
+ const time=v=>v&&Number.isFinite(Date.parse(v))?date(v):'—',yes=v=>v==null?'—':v?'Sí':'No';
+ const text=(id,value)=>{$(id).textContent=value;},json=v=>JSON.stringify(v??'No disponible',null,2);
+ const rows=(id,items,empty,count)=>table(id,items.length?items:[[empty,...Array(count-1).fill('—')]]);
+ function finance(){
+  const f=state?.finance,q=($('finance-filter').value||'').trim().toUpperCase();
+  const match=r=>[r.symbol,r.client_order_id,r.broker_order_id,r.broker_id].some(v=>String(v||'').toUpperCase().includes(q));
+  const orders=(f?.orders||[]).filter(match),fills=(f?.fills||[]).filter(match);
+  text('finance-date',f?'Última conciliación: '+time(f.last_reconciled)+'. Valores contables confirmados; no son cotizaciones actuales.':'Sin lectura contable. Comprobar requisitos consulta y concilia; no inicia operaciones.');
+  text('order-count',f?`${orders.length} de ${f.orders?.length||0} órdenes`:'Sin lectura disponible');text('fill-count',f?`${fills.length} de ${f.fills?.length||0} movimientos`:'Sin lectura disponible');
+  rows('order-rows',orders.map(o=>[time(o.updated_at),o.symbol,o.side==='buy'?'Compra':'Venta',o.status,o.filled_qty,o.client_order_id]),'Sin órdenes en la lectura',6);
+  rows('fill-rows',fills.map(o=>[time(o.transaction_time),o.symbol,o.side==='buy'?'Compra':'Venta',o.qty,o.price,o.client_order_id]),'Sin ejecuciones en la lectura',6);
+  definition('finance-info',[['Conciliación',time(f?.last_reconciled)],['Bloqueo contable',f?f.blocked||'Sin bloqueo':'—'],['Sincronización',fmt(f?.synchronization)],['Control',fmt(f?.control)]]);text('exit-detail',json(f?.exit_actions));
+  $('finance-events').replaceChildren(...(f?.events||[]).map(e=>{const a=node('article','');a.append(node('time',time(e.at)),node('p',e.kind+' · '+fmt(e.detail)));return a;}));
+ }
+ function render(){
+  if(!state)return;const live=state.observation?.model_observation,obs=live||state.archive?.model_observation,m=obs?.metadata||{},s=obs?.summary||{},l=state.learning||{},e=state.execution||state.finance?.analysis;
+  text('observation-note',live?(live.enabled?'Observación activa.':'Observación pausada.'):'Captura histórica; no es una recepción nueva.');
+  definition('observation-info',[['Mercado',fmt(m.market)],['Última recepción',time(m.last_received_at)],['Último error',m.last_error||'Sin error registrado'],['Cadencia','Barras cerradas de un minuto'],['Latencia GET (ms)',m.latency_ms??m.get_latency_ms],['Diferencia de reloj (s)',m.clock_offset_seconds],['Modelo',obs?.model_sha256]]);
+  table('observation-counts',[[s.registered,s.evaluated,s.pending,s.missing,s.invalid]]);text('observation-metrics','Métricas: '+fmt(s.metrics||s.scores||'No disponibles en esta lectura. Recopilar no entrena el modelo.'));
+  text('execution-note',e?'Último ciclo guardado: '+time(e.observed_at||e.as_of||state.last_cycle)+'. Score de reglas y probabilidad son distintos.':'Sin ciclo de operaciones; observar no envía órdenes.');
+  rows('decision-rows',(e?.ranking||[]).map(r=>[r.symbol,r.score??r.puntuacion,r.decision,(r.reasons||[]).join('; ')+' '+(r.policy_decision?.reason||'')]),'Sin decisiones de operaciones registradas',4);
+  text('execution-detail',json(e?{execution:e.execution,exits:e.exits,decision:e.decision}:null));
+  definition('learning-info',[['Modelo de análisis',l.active_model],['Estado',l.state],['Último candidato',l.last_candidate],['Trabajo manual',fmt(l.job)],['Entrenamiento automático','No'],['Promoción automática','No']]);
+  rows('analysis-rows',Object.entries(state.candidate_analysis||{}).map(([symbol,a])=>[symbol,a.version,time(a.issued_at),probability(a.p_up_5m),probability(a.p_net)]),'Sin reanálisis separado disponible',5);
+  const o=state.operations||{};definition('component-info',[['Entorno',state.environment==='alpaca_paper'?'Alpaca PAPER':'Prueba de software'],['Observación',live?(live.enabled?'Activa':'Pausada'):'No configurada'],['Entradas PAPER',o.entries_enabled?'Activadas':'Apagadas'],['Salidas propias',o.running?'Gestión activa':'Gestión apagada'],['Reinicio automático','No'],['Sesión propietaria',yes(o.owner_present)],['Último ciclo',time(state.last_cycle)],['Último error',o.last_error||'Sin error registrado']]);finance();catalog();
+ }
+ function catalog(){
+  const l=inventory?.learning||{},o=state?.operations||{},stopped=!o.entries_enabled&&!o.running;
+  const ready=inventory?.available===true&&!working&&state?.learning?.job?.state!=='running'&&stopped;
+  const manifest=$('training-manifest').value,version=$('analysis-version').value,accepted=(l.versions||[]).filter(v=>v.accepted&&!v.synthetic);
+  $('training-manifest').replaceChildren(new Option('Seleccionar datos elegibles…',''),...(l.manifests||[]).map(m=>new Option(m.version,m.id)));$('training-manifest').value=(l.manifests||[]).some(m=>m.id===manifest)?manifest:'';
+  $('analysis-version').replaceChildren(new Option('Modelo congelado','frozen'),...accepted.map(v=>new Option(v.version,v.version)));$('analysis-version').value=accepted.some(v=>v.version===version)?version:'frozen';
+  $('train-analysis').disabled=!ready||!$('training-manifest').value;$('promote-analysis').disabled=!ready||$('analysis-version').value===state?.learning?.active_model;$('rollback-analysis').disabled=!ready||!l.rollback_available;
+  rows('candidate-rows',(l.versions||[]).map(v=>[v.version,yes(v.accepted),v.synthetic?'Prueba sintética':'Histórico elegible',(v.reasons||[v.reason]).filter(Boolean).join('; ')||'Consultar informe']),'Sin candidatos generados',4);
+  text('workspace-note',inventory?.available?(!stopped?'Operaciones activas: cambios de análisis bloqueados.':!l.manifests?.length?'Sin manifiestos históricos elegibles preparados. No se usará el test ni el protocolo para entrenar.':'El catálogo se verifica de nuevo antes de entrenar.'):inventory?.reason||'Consultando inventario de informes…');
+  const p=inventory?.protocol,s=p?.snapshot;text('protocol-note',p?.available?'Informe guardado al '+time(s.as_of)+'. '+p.reason:p?.reason||'Informe del protocolo no cargado.');
+  definition('protocol-info',[['Protocolo',p?.protocol_id],['SHA256',p?.protocol_sha256],['Corte',time(s?.as_of)],['Registrados',s?.counts?.registered],['Evaluados',s?.counts?.evaluated],['Sesiones cerradas',s?.closed_sessions],['Sesiones con calidad',s?.qualified_sessions],['Ventana completa',yes(s?.window_complete)],['Conclusión',s?.conclusion]]);
+  rows('protocol-rows',(s?.sessions||[]).map(r=>[r.session,r.status,r.registered,r.evaluated,r.missing,yes(r.quality_passed)]),'Sin sesiones publicadas verificables',6);
+  rows('protocol-metrics',(s?.metrics||[]).map(r=>[r.target==='net_positive'?'Neto positivo':'Subida a 5m',r.model,r.n,r.brier,r.log_loss]),'Sin métricas verificables',5);
+  const v=inventory?.validation;definition('validation-info',[['Aceptación independiente',yes(v?.accepted)],['Diagnóstico histórico (sesiones)',v?.diagnostic_sessions],['Señales sobre umbral',v?.threshold_signals],['Datos independientes no vistos',yes(v?.independent_unseen_data)],['Pagos de ejecución validados',yes(v?.execution_payoffs_validated)],['Sesiones posteriores elegibles',v?.eligible_forward_sessions],['Sesiones requeridas',v?.minimum_forward_sessions],['Conclusión',v?.verdict]]);
+ }
+ async function readInventory(force=false){
+  if(!csrf||!state||pending||(!force&&loaded&&Date.now()-loaded<30000))return;const ticket=generation;pending=true;
+  try{const value=await api('/api/workspace');if(ticket!==generation||!csrf)return;inventory=value;loaded=Date.now();}
+  catch(e){if(ticket!==generation)return;inventory={available:false,reason:'Inventario unificado no disponible en esta instancia. Reinicia solo la candidata cuando no haya gestión activa; conserva el protocolo.'};loaded=Date.now();}
+  finally{if(ticket===generation){pending=false;catalog();}}
+ }
+ async function learning(action){
+  if(working)return;const selection=action==='train'?$('training-manifest').value:$('analysis-version').value;
+  if(action==='train'&&!selection)return;
+  if(!globalThis.confirm?.(action==='train'?'Crear un candidato con datos históricos elegibles. No cambia el protocolo ni habilita compras.':action==='promote'?'Cambiar únicamente el análisis a '+selection+'. No habilita compras.':'Volver al análisis anterior. No habilita compras.'))return;
+  const ticket=generation;working=true;catalog();text('learning-result','Registrando solicitud manual…');
+  try{const result=await api('/api/learning','POST',{action,selection,id:crypto.randomUUID()});if(ticket!==generation)return;text('learning-result',result.ok?'Trabajo solicitado. El estado se actualiza al finalizar; puedes seguir observando.':'No se inició el trabajo.');loaded=0;await refresh();await readInventory(true);}
+  catch(e){if(ticket===generation)text('learning-result',e.message);}finally{if(ticket===generation){working=false;catalog();}}
+ }
+ $('finance-filter').addEventListener('input',finance);$('training-manifest').addEventListener('change',catalog);$('analysis-version').addEventListener('change',catalog);
+ $('load-activity').addEventListener('click',async()=>{
+  if(activityBusy||activityStarted&&activityCursor==null||!csrf)return;const ticket=generation;activityBusy=true;$('load-activity').disabled=true;
+  try{const value=await api('/api/activity'+(activityCursor?'?before='+activityCursor:''));if(ticket!==generation||!csrf)return;
+   for(const e of value.events||[]){const article=node('article','');article.append(node('time',time(e.at)),node('p',e.kind+' · '+fmt(e.detail)));$('activity-history').append(article);}
+   activityCursor=value.next_before??null;activityStarted=true;text('activity-note',activityCursor?'Hay registros anteriores disponibles.':'Fin del historial guardado.');text('load-activity','Cargar registros anteriores');
+  }catch(e){if(ticket===generation)text('activity-note',e.message);}finally{if(ticket===generation){activityBusy=false;$('load-activity').disabled=activityStarted&&activityCursor==null;}}
+ });
+ for(const [id,action] of [['train-analysis','train'],['promote-analysis','promote'],['rollback-analysis','rollback']])$(id).addEventListener('click',()=>learning(action));
+ function update(value){state=value;render();if(['model','history','status'].includes(active))void readInventory();}
+ function setView(value){active=value;if(['model','history','status'].includes(active))void readInventory();}
+ function clear(){generation++;state=null;inventory=null;loaded=0;pending=false;working=false;activityCursor=null;activityStarted=false;activityBusy=false;$('activity-history').replaceChildren();text('activity-note','');$('load-activity').disabled=false;
+  for(const id of ['order-rows','fill-rows','finance-events','finance-info','analysis-rows','learning-info','protocol-info','protocol-rows','protocol-metrics','validation-info','component-info','candidate-rows','decision-rows','observation-info','observation-counts'])$(id).replaceChildren();
+  for(const id of ['execution-detail','execution-note','observation-note','observation-metrics','learning-result','protocol-note','workspace-note','finance-date','order-count','fill-count','exit-detail'])text(id,'');
+ }
+ return Object.freeze({update,setView,clear});
 })();

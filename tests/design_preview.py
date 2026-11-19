@@ -19,11 +19,13 @@ sys.path.insert(0,str(ROOT))
 from multiasset.settings import Settings,example
 from neural_view.capture import VerifiedCapture
 from neural_view.service import ConsultationService
+from integrated.workspace import Workspace
 
 OUT=Path(sys.argv[1]).resolve();OUT.mkdir(parents=True,exist_ok=False)
 archive=ConsultationService(Settings.parse(example()),ROOT/'research/experiments/v1-iex-20261108',
     VerifiedCapture(ROOT.parent/'red-neuronal-v1/captura-20261109'))
 from integrated.profile import PROFILE
+workspace=Workspace(ROOT,ROOT.parents[3]/'2026-11-09/trading-bot-prospective-protocol-v1')
 def state():
     return dict(profile=PROFILE,operations=dict(entries_enabled=False,running=False,last_error=None),
         policy=dict(authorized=False,reason='Vista de diseño de solo lectura. Sin motor ni bróker.',version='ui-review-only'),
@@ -47,6 +49,7 @@ class Handler(BaseHTTPRequestHandler):
         if path=='/favicon.svg':return self.send(200,b'<svg xmlns="http://www.w3.org/2000/svg"/>','image/svg+xml')
         if path=='/api/session':return self.send(200,dict(csrf='read-only-design-fixture'))
         if path=='/api/state':return self.send(200,state())
+        if path=='/api/workspace':return self.send(200,workspace.snapshot())
         if path.startswith('/api/history/'):
             try:return self.send(200,archive.history(path.rsplit('/',1)[1]))
             except KeyError:return self.send(404,dict(error='Fuera del universo'))

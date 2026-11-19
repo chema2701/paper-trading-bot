@@ -24,7 +24,9 @@ const document={documentElement:{dataset:{}},getElementById:id=>{assert(ids.has(
  querySelectorAll:q=>q==='.view'?views:q==='[data-view]'?nav:q==='[data-action]'?controls:q==='[data-range]'?ranges:[]};
 const context=vm.createContext({document,console,Intl,Date,Error,String,Object,Number,JSON,Option:function(label,value){const n=new Node('option');n.textContent=label;n.value=value;return n;},
  crypto:{randomUUID:()=> 'fixture-1234567890123456'},setTimeout:()=>1,clearTimeout:()=>{},
- fetch:async(path,options)=>{calls.push({path,options});return {ok:true,status:200,json:async()=>path==='/api/session'?{csrf:'synthetic-csrf'}:path==='/api/state'?state:{ok:true}};}});
+ fetch:async(path,options)=>{calls.push({path,options});return {ok:true,status:200,json:async()=>path==='/api/session'?{csrf:'synthetic-csrf'}:path==='/api/state'?state:path==='/api/workspace'?workspace:path.startsWith('/api/activity')?{events:[{seq:1,at:'2026-11-18T00:00:00Z',kind:'fixture-history',detail:{text:'test'}}],next_before:null}:{ok:true}};}});
+const workspace={available:true,learning:{manifests:[{id:'eligible',version:'batch-eligible-test'}],versions:[{version:'batch-accepted-test',accepted:true,synthetic:false,reasons:[]}],rollback_available:true},protocol:{available:true,reason:'Software fixture',snapshot:{as_of:'2026-11-18T00:00:00Z',counts:{registered:12},sessions:[{session:'2026-11-10',status:'sin_observacion',registered:0,evaluated:0,missing:0,quality_passed:false}],metrics:[]}},validation:{accepted:false,diagnostic_sessions:24}};
+context.confirm=()=>false;
 vm.runInContext(fs.readFileSync('integrated/static/app.js','utf8'),context);
 const run=code=>vm.runInContext(code,context);
 async function main(){
@@ -63,6 +65,22 @@ async function main(){
  for(const b of ranges)b.events.click();assert.strictEqual(calls.length,0,'Range selection must only use loaded cache');
  run('chartBars=[];drawChart()');assert.strictEqual(ids.get('price-chart').children[0].tag,'p','Never draw an invented line without bars');
  assert.strictEqual(ids.get('chart-up').textContent,'Referencia');
- console.log('Integrated DOM: login, 7 sections, 7 controls, profile confirmation, blocked start reasons, double click, CSRF, synthetic label, safe text and logout PASS. No visual approval.');
+ await run('enter()');
+ const unified=JSON.parse(JSON.stringify(state));unified.finance={cash:'100',positions:{},last_reconciled:'2026-11-18T00:00:00Z',orders:[{symbol:'AAPL',side:'buy',status:'filled',filled_qty:'1',client_order_id:'test-order',updated_at:'2026-11-18T00:00:00Z'}],fills:[{symbol:'AAPL',side:'buy',qty:'1',price:'10',client_order_id:'test-order',transaction_time:'2026-11-18T00:00:00Z'}],events:[]};
+ unified.execution={ranking:[{symbol:'AAPL',score:77,decision:'esperar',reasons:['Costo demasiado alto']}],execution:[],exits:[]};
+ unified.observation.model_observation.summary={registered:12,evaluated:9,pending:2,missing:1,invalid:0};
+ run('render('+JSON.stringify(unified)+');view("model")');await new Promise(resolve=>setImmediate(resolve));
+ assert(ids.get('order-rows').children[0].children.some(n=>n.textContent==='test-order'));
+ assert(ids.get('fill-rows').children[0].children.some(n=>n.textContent==='10'));
+ assert(ids.get('decision-rows').children[0].children.some(n=>n.textContent.includes('Costo demasiado alto')));
+ assert(ids.get('protocol-rows').children[0].children.some(n=>n.textContent==='sin_observacion'));
+ ids.get('finance-filter').value='ZZZ';ids.get('finance-filter').events.input();assert(ids.get('order-count').textContent.startsWith('0 de 1'));
+ calls.length=0;await ids.get('load-activity').events.click();assert.equal(ids.get('activity-history').children.length,1);assert(ids.get('load-activity').disabled);assert(calls.every(c=>c.options.method==='GET'));
+ ids.get('training-manifest').value='eligible';ids.get('training-manifest').events.change();assert.equal(ids.get('train-analysis').disabled,false);
+ calls.length=0;await ids.get('train-analysis').events.click();assert(!calls.some(c=>c.path==='/api/learning'),'No POST without explicit confirmation');
+ context.confirm=()=>true;await ids.get('train-analysis').events.click();const jobs=calls.filter(c=>c.path==='/api/learning');assert.equal(jobs.length,1);assert.equal(JSON.parse(jobs[0].options.body).selection,'eligible');assert.equal(jobs[0].options.headers['X-CSRF-Token'],'synthetic-csrf');
+ unified.operations.running=true;run('render('+JSON.stringify(unified)+')');assert(ids.get('train-analysis').disabled);assert(ids.get('promote-analysis').disabled);
+ run('showLogin()');assert.equal(ids.get('order-rows').children.length,0);assert.equal(ids.get('protocol-rows').children.length,0);assert.equal(ids.get('activity-history').children.length,0);
+ console.log('Integrated DOM PASS: 7 sections/controls, auth/CSRF, confirmation, brain, orders/FILL, decisions, protocol reports, guarded manual learning, filters and logout. No visual approval.');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

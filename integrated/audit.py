@@ -71,3 +71,14 @@ class Audit:
         with self.lock,closing(self.connect()) as c:
             c.execute('INSERT OR IGNORE INTO analyses VALUES(?,?,?)',
                 (key,datetime.now(timezone.utc).isoformat(),json.dumps(detail,allow_nan=False)))
+
+    def page(self, before=None, limit=100):
+        """Bounded, read-only event history; never returns session/action ownership."""
+        if before is not None and (type(before) is not int or before<1):
+            raise PaperError('Cursor de actividad inválido')
+        limit=min(100,max(1,int(limit)))
+        with self.lock,closing(sqlite3.connect(self.path.as_uri()+'?mode=ro',uri=True,timeout=5)) as c:
+            items=c.execute('SELECT seq,at,kind,detail FROM events WHERE (? IS NULL OR seq<?) ORDER BY seq DESC LIMIT ?',
+                (before,before,limit+1)).fetchall()
+        return dict(events=[dict(seq=s,at=a,kind=k,detail=json.loads(d)) for s,a,k,d in items[:limit]],
+                    next_before=items[limit-1][0] if len(items)>limit else None)

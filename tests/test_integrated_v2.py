@@ -217,7 +217,7 @@ class Fractions(unittest.TestCase):
 class Policy(unittest.TestCase):
     def signal(self):return dict(symbol='AAPL',probability_net=.9,expected_gross_bps=1000,spread_bps=2,
         quality_ok=True,fresh=True,accepted_validation=True,model_sha256='model')
-    def authorization(self):return dict(authorized=True,model_sha256='model',payoff_model_sha256='payoffs',
+    def authorization(self):return dict(authorized=True,version=VERSION,model_sha256='model',payoff_model_sha256='payoffs',
         payoff_bins=[dict(symbol='AAPL',probability_min=.8,probability_max=1,gross_lower_bound_bps=40)])
 
     def test_connected_can_accept_actual_criteria_with_independent_payoffs(self):

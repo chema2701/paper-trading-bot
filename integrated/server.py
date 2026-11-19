@@ -2,7 +2,7 @@
 import hmac
 import json
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote, urlsplit, parse_qs
 
 from broker.alpaca_paper import PaperError
 from dashboard.auth import Auth
@@ -89,6 +89,15 @@ class IntegratedHandler(Handler):
             elif path == '/api/state':
                 self.server.service.touch(self.token())
                 self.respond(200, self.server.service.state())
+            elif path == '/api/workspace':
+                self.respond(200, self.server.service.workspace_state())
+            elif path == '/api/activity':
+                try:
+                    before=parse_qs(urlsplit(self.path).query).get('before',[None])[0]
+                    if before is not None:before=int(before)
+                    self.respond(200,self.server.service.audit.page(before))
+                except (ValueError,PaperError):
+                    self.respond(400,dict(error='Cursor de actividad inválido'))
             elif path == '/neural/api/state':
                 s = self.server.service.state()
                 result = s['observation'] or s['archive']
@@ -112,7 +121,7 @@ class IntegratedHandler(Handler):
         if not self.valid_host():
             return
         path = unquote(urlsplit(self.path).path).replace('/neural/api/', '/api/', 1)
-        allowed = {'/api/session/login','/api/session/logout','/api/control','/api/legacy-spy'}
+        allowed = {'/api/session/login','/api/session/logout','/api/control','/api/legacy-spy','/api/learning'}
         if path not in allowed:
             self.respond(404, dict(error='Acción no disponible'))
             return
@@ -143,7 +152,9 @@ class IntegratedHandler(Handler):
             self.respond(403, dict(error='CSRF de sesión inválido'))
             return
         try:
-            if path == '/api/legacy-spy':
+            if path == '/api/learning':
+                self.respond(200,self.server.service.learning_action(body.get('action'),body.get('selection'),self.token(),body.get('id')))
+            elif path == '/api/legacy-spy':
                 from .legacy_spy import action
                 self.respond(200,action(self.server.service,self.token(),body))
             elif path == '/api/session/logout':
