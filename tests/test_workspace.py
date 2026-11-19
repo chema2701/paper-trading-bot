@@ -73,7 +73,7 @@ class WorkspaceTests(unittest.TestCase):
         self.publication();write(self.root/'protocols/xnys-20261110-20261123-v1-r2.json',dict(protocol={},sha256=digest({})))
         self.assertFalse(self.workspace.snapshot()['protocol']['available'])
 
-    def test_dashboard_markup_balanced_unique_and_seven_sibling_views(self):
+    def test_dashboard_markup_balanced_unique_and_eight_sibling_views(self):
         class Markup(HTMLParser):
             def __init__(self):super().__init__();self.stack=[];self.ids=set();self.views=[]
             def handle_starttag(self,tag,attrs):
@@ -86,7 +86,7 @@ class WorkspaceTests(unittest.TestCase):
             def handle_endtag(self,tag):assert self.stack.pop()==tag
             def handle_startendtag(self,tag,attrs):pass
         check=Markup();check.feed((Path(__file__).resolve().parents[1]/'integrated/static/index.html').read_text(encoding='utf-8'))
-        self.assertFalse(check.stack);self.assertEqual(len(check.views),7)
+        self.assertFalse(check.stack);self.assertEqual(len(check.views),8);self.assertIn('view-mexc',check.views)
 
 
 class FakeRegistry:

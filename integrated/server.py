@@ -64,6 +64,7 @@ class IntegratedHandler(Handler):
                 return
             assets = {'/': ('index.html','text/html; charset=utf-8'),
                 '/app.js': ('app.js','application/javascript; charset=utf-8'),
+                '/mexc.js': ('mexc.js','application/javascript; charset=utf-8'),
                 '/app.css': ('app.css','text/css; charset=utf-8')}
             if path in assets:
                 name, mime = assets[path]
@@ -94,6 +95,11 @@ class IntegratedHandler(Handler):
                 self.respond(200, self.server.service.state())
             elif path == '/api/workspace':
                 self.respond(200, self.server.service.workspace_state())
+            elif path == '/api/mexc/state':
+                if self.server.mexc is None:
+                    self.respond(404, dict(error='Módulo MEXC no configurado en este servidor'))
+                else:
+                    self.respond(200, self.server.mexc.state())
             elif path == '/api/activity':
                 try:
                     before=parse_qs(urlsplit(self.path).query).get('before',[None])[0]
@@ -124,7 +130,7 @@ class IntegratedHandler(Handler):
         if not self.valid_host():
             return
         path = unquote(urlsplit(self.path).path).replace('/neural/api/', '/api/', 1)
-        allowed = {'/api/session/login','/api/session/logout','/api/control','/api/legacy-spy','/api/learning'}
+        allowed = {'/api/session/login','/api/session/logout','/api/control','/api/legacy-spy','/api/learning'} | MEXC_POST
         if path not in allowed:
             self.respond(404, dict(error='Acción no disponible'))
             return
@@ -154,6 +160,8 @@ class IntegratedHandler(Handler):
         if not hmac.compare_digest(self.headers.get('X-CSRF-Token',''), session['csrf']):
             self.respond(403, dict(error='CSRF de sesión inválido'))
             return
+        if path in MEXC_POST:
+            return self.mexc_post(path, body)
         try:
             if path == '/api/learning':
                 self.respond(200,self.server.service.learning_action(body.get('action'),body.get('selection'),self.token(),body.get('id')))
@@ -175,9 +183,37 @@ class IntegratedHandler(Handler):
             self.respond(503, dict(error='No se pudo registrar el control de forma durable; entradas apagadas'))
 
 
+    def mexc_post(self, path, body):
+        """MEXC simulated controls. Isolated: errors here never disarm Alpaca entries."""
+        from mexc.rules import RuleError
+        mexc = self.server.mexc
+        if mexc is None:
+            self.respond(404, dict(error='Módulo MEXC no configurado en este servidor'))
+            return
+        try:
+            market = body.get('market')
+            if path == '/api/mexc/control':
+                result = mexc.control(market, body.get('action'))
+            elif path == '/api/mexc/order':
+                result = dict(order=mexc.order(market, body.get('id'), body.get('order') or {}))
+            elif path == '/api/mexc/cancel':
+                result = dict(order=mexc.cancel(market, body.get('id')))
+            else:
+                result = mexc.protection(market, body.get('symbol'), body.get('side'), body.get('stop'), body.get('take'))
+            self.respond(200, dict(ok=True, simulated=True, **({'state': result} if 'markets' in result else result)))
+        except (RuleError, ValueError, TypeError, KeyError) as error:
+            self.respond(409, dict(ok=False, simulated=True, error=str(error)))
+        except Exception:
+            self.respond(500, dict(ok=False, simulated=True, error='Fallo interno MEXC; Alpaca no se ve afectada'))
+
+
+MEXC_POST = {'/api/mexc/control', '/api/mexc/order', '/api/mexc/cancel', '/api/mexc/protection'}
+
+
 class IntegratedServer(DashboardServer):
     def __init__(self, port, service, auth, origin=None):
         super().__init__(port, service, auth, origin)
+        self.mexc=None
         self.mobile_origin=None
         self.RequestHandlerClass = IntegratedHandler
         service.auth_valid = auth.valid

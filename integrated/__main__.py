@@ -120,6 +120,16 @@ def main(argv=None):
                 workspace=Workspace(ROOT,ROOT.parents[3]/'2026-11-09/trading-bot-prospective-protocol-v1'))
             auth=SessionAuth(args.auth_file)
             server=IntegratedServer(args.port,service,auth,args.origin)
+            from mexc.public import PublicClient
+            from mexc.service import MexcService
+            if args.demo:
+                from mexc.demo import fixture_transport
+                mexc=MexcService(ROOT,PublicClient(fixture_transport),runtime_dir=directory/'mexc',data_dir=directory/'mexc-data',
+                    config_path=ROOT/'config/mexc-sim.demo.local.json')
+                mexc.source='Respuestas reales guardadas (fixture), sin red'
+            else:
+                mexc=MexcService(ROOT,PublicClient());mexc.source='api.mexc.com (público, solo GET)'
+            server.mexc=mexc
             if args.port==8792 and not args.demo:
                 from .mobile import inspect,status
                 try:
@@ -127,6 +137,7 @@ def main(argv=None):
                 except (ValueError,OSError,__import__('subprocess').SubprocessError) as error:
                     print('Panel local disponible. Ruta móvil no preparada: '+str(error),file=sys.stderr)
             service.start_worker()
+            mexc.start_worker()
             if args.open_browser:
                 import webbrowser
                 webbrowser.open(server.origin)
@@ -136,7 +147,8 @@ def main(argv=None):
                 server.serve_forever(poll_interval=.2)
             finally:
                 server.server_close();server=None
-                service.close();service=None
+                try:mexc.close()
+                finally:service.close();service=None
     except KeyboardInterrupt:
         print('Cierre solicitado; conservar datos y reconciliar en el próximo inicio manual.')
     except OSError as error:

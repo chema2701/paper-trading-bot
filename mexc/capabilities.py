@@ -1,0 +1,46 @@
+"""What exists, what was verified and what is pending. Shown verbatim in the dashboard.
+
+status: real_data       real public MEXC data (GET, no keys)
+        simulated       implemented against the local simulated venue only
+        pending         not implemented
+        not_in_api      not offered by the official API (documentation read 2026-11-19)
+"""
+DOCS_CHECKED = '2026-11-19'
+
+CAPABILITIES = [
+    # area, function, official endpoint, status, verification
+    ('spot', 'Reglas de símbolo (mínimos, paso, precisión, comisiones, tipos)', 'GET /api/v3/exchangeInfo', 'real_data', 'test_mexc.RulesTests'),
+    ('spot', 'Cotización bid/ask con tamaño', 'GET /api/v3/ticker/bookTicker', 'real_data', 'test_mexc.CollectorTests'),
+    ('spot', 'Barras cerradas 1m en diario propio', 'GET /api/v3/klines', 'real_data', 'test_mexc.CollectorTests'),
+    ('spot', 'Órdenes LIMIT / MARKET / LIMIT_MAKER', 'POST /api/v3/order (no usado)', 'simulated', 'test_mexc.SpotTests'),
+    ('spot', 'Saldos, tenencias y coste medio', 'GET /api/v3/account (no usado)', 'simulated', 'test_mexc.SpotTests'),
+    ('spot', 'Ejecuciones y comisiones', 'GET /api/v3/myTrades (no usado)', 'simulated', 'test_mexc.SpotTests'),
+    ('spot', 'Consulta por id de cliente tras respuesta perdida', 'GET /api/v3/order origClientOrderId (no usado)', 'simulated', 'test_mexc.UncertaintyTests'),
+    ('spot', 'Stop-loss / take-profit', 'Sin endpoint: STOP_MARKET_ORDER es solo de consulta; sin OCO', 'not_in_api', 'Protección local simulada: test_mexc.SpotTests'),
+    ('spot', 'IOC / FOK en BTCUSDT, ETHUSDT, SOLUSDT', 'orderTypes de exchangeInfo solo lista LIMIT, MARKET, LIMIT_MAKER', 'not_in_api', 'test_mexc.RulesTests'),
+    ('futures', 'Reglas de contrato (contractSize, priceUnit, volUnit, min/maxVol, apalancamiento, márgenes, apiAllowed)', 'GET /api/v1/contract/detail', 'real_data', 'test_mexc.RulesTests'),
+    ('futures', 'Bid/ask, precio justo e índice', 'GET /api/v1/contract/ticker', 'real_data', 'test_mexc.CollectorTests'),
+    ('futures', 'Tasa de financiación vigente e histórico', 'GET /api/v1/contract/funding_rate/{s}, /funding_rate/history', 'real_data', 'test_mexc.CollectorTests'),
+    ('futures', 'Barras cerradas Min1 en diario propio', 'GET /api/v1/contract/kline/{s}', 'real_data', 'test_mexc.CollectorTests'),
+    ('futures', 'Abrir/cerrar largo y corto (modo hedge), margen aislado', 'POST /api/v1/private/order/create (no usado)', 'simulated', 'test_mexc.FuturesTests'),
+    ('futures', 'Apalancamiento dentro del contrato y del límite configurado', 'POST /api/v1/private/position/change_leverage (no usado)', 'simulated', 'test_mexc.FuturesTests'),
+    ('futures', 'Financiación aplicada a posiciones', 'Evento de MEXC; simulado con la tasa real observada', 'simulated', 'test_mexc.FuturesTests'),
+    ('futures', 'Precio de liquidación y liquidación', 'liquidatePrice en open_positions (no usado); fórmula aislada aproximada', 'simulated', 'test_mexc.FuturesTests'),
+    ('futures', 'TP/SL por posición', 'POST /api/v1/private/stoporder/place (no usado); disparo local por precio justo', 'simulated', 'test_mexc.FuturesTests'),
+    ('futures', 'Consulta/cancelación por externalOid', 'GET /order/external/{s}/{id}, POST cancel_with_external (no usados)', 'simulated', 'test_mexc.UncertaintyTests'),
+    ('futures', 'Margen cruzado', 'openType=2 documentado', 'pending', None),
+    ('futures', 'Modo one-way / cambio de modo de posición', 'position_mode documentado', 'pending', None),
+    ('futures', 'Cambio de apalancamiento con posición abierta', 'change_leverage documentado', 'pending', None),
+    ('futures', 'Niveles de riesgo (riskLimitCustom) en margen de mantenimiento', 'contract/detail', 'pending', 'Se usa el nivel 1'),
+    ('futures', 'Profundidad del libro para ejecución', 'Ticker sin tamaños; depth documentado', 'pending', 'Ejecución completa al mejor precio'),
+    ('both', 'Datos privados reales (saldos, órdenes, posiciones de la cuenta)', 'Requiere API key con permisos de lectura', 'pending', 'Sin claves en este proyecto'),
+    ('both', 'Envío de órdenes reales', 'Requiere KYC, permisos de trading y autorización expresa', 'pending', 'No implementado: no existe ruta de envío real'),
+    ('both', 'Entorno de pruebas (testnet / sandbox) de API', 'No documentado; solo POST /api/v3/order/test en spot', 'not_in_api', None),
+    ('both', 'Modelo predictivo para cripto', 'Independiente del modelo de acciones', 'pending', 'Solo datos y evaluación de referencia (mexc.research)'),
+    ('both', 'Estrategia automática', 'Sin modelo validado no se automatizan entradas', 'pending', 'Órdenes simuladas manuales y salidas automáticas'),
+]
+
+
+def table():
+    keys = ('area', 'function', 'api', 'status', 'verification')
+    return [dict(zip(keys, row)) for row in CAPABILITIES]

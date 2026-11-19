@@ -2,7 +2,7 @@
 // DOM logic only. This is NOT a browser/visual/mobile approval.
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const html=fs.readFileSync('integrated/static/index.html','utf8');
-const ids=new Map(),views=[],nav=[],controls=[],ranges=[],calls=[];
+const ids=new Map(),views=[],nav=[],controls=[],ranges=[],calls=[];const alpacaControls={hidden:false};
 class Node{
  constructor(tag='div',id=''){this.tag=tag;this.id=id;this.textContent='';this.children=[];this.dataset={};this.hidden=false;this.value='';this.disabled=false;this.events={};this.options=this.children;this.classList={toggle:(name,value)=>{this[name]=value;}};}
  append(...nodes){this.children.push(...nodes);}
@@ -21,7 +21,7 @@ const state={profile:{version:'paper-cash-10-v1',max_positions:10,per_entry_usd:
  environment:'software_test_fixture',preflight:[],finance:null,execution:null,observation:{model_observation:{enabled:false,metadata:{},rows:[{symbol:'AAPL',status:'awaiting_closed_bars',prediction:null}]}},
  archive:null,neural_explorer:null,activity:[],learning:{state:'recopilando',active_model:'frozen'},last_cycle:null};
 const document={documentElement:{dataset:{}},getElementById:id=>{assert(ids.has(id),'Unknown HTML id '+id);return ids.get(id);},createElement:tag=>new Node(tag),createElementNS:(_,tag)=>new Node(tag),
- querySelectorAll:q=>q==='.view'?views:q==='[data-view]'?nav:q==='[data-action]'?controls:q==='[data-range]'?ranges:[]};
+ querySelector:q=>{assert.strictEqual(q,'.controls.card');return alpacaControls;},querySelectorAll:q=>q==='.view'?views:q==='[data-view]'?nav:q==='[data-action]'?controls:q==='[data-range]'?ranges:[]};
 const context=vm.createContext({document,console,Intl,Date,Error,String,Object,Number,JSON,Option:function(label,value){const n=new Node('option');n.textContent=label;n.value=value;return n;},
  crypto:{randomUUID:()=> 'fixture-1234567890123456'},setTimeout:()=>1,clearTimeout:()=>{},
  fetch:async(path,options)=>{calls.push({path,options});return {ok:true,status:200,json:async()=>path==='/api/session'?{csrf:'synthetic-csrf'}:path==='/api/state'?state:path==='/api/workspace'?workspace:path.startsWith('/api/activity')?{events:[{seq:1,at:'2026-11-18T00:00:00Z',kind:'fixture-history',detail:{text:'test'}}],next_before:null}:{ok:true}};}});
@@ -32,11 +32,11 @@ const run=code=>vm.runInContext(code,context);
 async function main(){
  await new Promise(resolve=>setImmediate(resolve));
  assert.strictEqual(ids.get('app').hidden,false);
- assert.strictEqual(nav.length,7);assert.strictEqual(controls.length,7);assert(controls.some(n=>n.dataset.action==='pause_observation'));
+ assert.strictEqual(nav.length,8);assert.strictEqual(controls.length,7);assert(controls.some(n=>n.dataset.action==='pause_observation'));
  run('render('+JSON.stringify(state)+')');
  assert(ids.get('page-note').textContent.includes('SIMULACIÓN OFFLINE'));
  assert(ids.get('operation-badge').textContent.includes('APAGADAS'));
- for(const button of nav){button.events.click();assert.strictEqual(views.filter(v=>!v.hidden).length,1);assert.strictEqual(views.find(v=>!v.hidden).id,'view-'+button.dataset.view);}
+ for(const button of nav){button.events.click();assert.strictEqual(views.filter(v=>!v.hidden).length,1);assert.strictEqual(views.find(v=>!v.hidden).id,'view-'+button.dataset.view);assert.strictEqual(alpacaControls.hidden,button.dataset.view==='mexc','Alpaca controls hidden only inside the MEXC section');assert.strictEqual(ids.get('operation-badge').hidden,button.dataset.view==='mexc');}
  const start=controls.find(n=>n.dataset.action==='start');calls.length=0;
  start.events.click();assert.strictEqual(ids.get('start-dialog').open,true);
  assert.strictEqual(calls.filter(c=>c.path==='/api/control').length,0);
@@ -81,6 +81,6 @@ async function main(){
  context.confirm=()=>true;await ids.get('train-analysis').events.click();const jobs=calls.filter(c=>c.path==='/api/learning');assert.equal(jobs.length,1);assert.equal(JSON.parse(jobs[0].options.body).selection,'eligible');assert.equal(jobs[0].options.headers['X-CSRF-Token'],'synthetic-csrf');
  unified.operations.running=true;run('render('+JSON.stringify(unified)+')');assert(ids.get('train-analysis').disabled);assert(ids.get('promote-analysis').disabled);
  run('showLogin()');assert.equal(ids.get('order-rows').children.length,0);assert.equal(ids.get('protocol-rows').children.length,0);assert.equal(ids.get('activity-history').children.length,0);
- console.log('Integrated DOM PASS: 7 sections/controls, auth/CSRF, confirmation, brain, orders/FILL, decisions, protocol reports, guarded manual learning, filters and logout. No visual approval.');
+ console.log('Integrated DOM PASS: 8 sections (MEXC hides Alpaca controls), 7 Alpaca controls, auth/CSRF, confirmation, brain, orders/FILL, decisions, protocol reports, guarded manual learning, filters and logout. No visual approval.');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

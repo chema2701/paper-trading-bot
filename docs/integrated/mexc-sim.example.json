@@ -1,0 +1,23 @@
+{
+  "mode": "simulated_local",
+  "spot": {
+    "initial_quote_balance": null,
+    "quote_asset": null,
+    "max_order_quote": null,
+    "max_open_positions": null,
+    "max_daily_loss_quote": null,
+    "order_ttl_seconds": null,
+    "symbols": []
+  },
+  "futures": {
+    "initial_margin_balance": null,
+    "settle_asset": null,
+    "max_leverage": null,
+    "max_position_notional": null,
+    "max_open_positions": null,
+    "max_daily_loss": null,
+    "order_ttl_seconds": null,
+    "require_stop_loss": null,
+    "symbols": []
+  }
+}
