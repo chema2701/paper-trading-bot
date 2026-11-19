@@ -15,12 +15,12 @@ function rid(){const a=new Uint8Array(12);crypto.getRandomValues(a);return 'ui-'
 // Percent <-> fraction as decimal strings (no binary floating point): "2" <-> "0.02".
 function pctToFraction(v){v=String(v).trim();if(!/^\d+(\.\d+)?$/.test(v))return null;const[i,f='']=v.split('.');const w=i.padStart(3,'0');const s=w.slice(0,-2)+'.'+w.slice(-2)+f;return s.replace(/^0+(?=\d)/,'').replace(/\.?0+$/,'')||'0';}
 function fractionToPct(v){if(v==null||v==='')return '';const[i,f='']=String(v).split('.');const d=f+'00';const tail=d.slice(2).replace(/0+$/,'');return ((i+d.slice(0,2)).replace(/^0+(?=\d)/,'')||'0')+(tail?'.'+tail:'');}
-const CFG_FIELDS=[['virtual_capital','Capital virtual total (USDT)','dec'],['futures_allocation','Asignado a futuros como margen (USDT)','dec'],
- ['per_entry_usd','Importe por entrada (USDT; futuros: margen)','dec'],['max_open_positions','Límite global de posiciones','int'],
- ['stop_loss_pct','Pérdida por operación: stop (%)','pct'],['take_profit_pct','Take-profit (%)','pct'],['max_hold_minutes','Salida por tiempo (minutos)','int'],
- ['max_daily_loss','Pérdida diaria máxima global (USDT)','dec']];
+const CFG_FIELDS=[['virtual_capital','Capital virtual total (USDT)','dec'],['futures_allocation','Asignado a futuros para margen (USDT)','dec'],
+ ['per_entry_usd','Presupuesto máximo por entrada (USDT, exposición nominal + costos)','dec'],['max_open_positions','Límite global de posiciones','int'],
+ ['stop_loss_pct','Pérdida por operación: stop sobre el precio (%)','pct'],['take_profit_pct','Take-profit (%)','pct'],['max_hold_minutes','Salida por tiempo (minutos)','int']];
 function renderConfig(){
  const form=$('mexc-config-form'),cfg=state.config||{},key=JSON.stringify(cfg);
+ if(!form.dataset.previewBound){form.addEventListener('input',budgetPreview);form.dataset.previewBound='1';}
  $('mexc-config-badge').textContent=state.config_error?'PENDIENTE':state.auto_start?'COMPLETA · ARRANQUE AUTOMÁTICO':'COMPLETA · ARRANQUE MANUAL';
  $('mexc-config-badge').classList.toggle('on',!state.config_error);
  if(form.dataset.key===key)return;form.dataset.key=key;
@@ -32,12 +32,27 @@ function renderConfig(){
   box('futures_enabled','Futuros habilitados',fut.enabled),el('label',{text:'Contratos de futuros (separados por coma)'},el('input',{name:'futures_symbols',value:(fut.symbols||[]).join(', ')})),
   el('label',{text:'Apalancamiento simulado (lo eliges tú)'},el('input',{name:'leverage',inputmode:'numeric',value:fut.leverage==null?'':String(fut.leverage)})),
   box('allow_short','Permitir cortos en futuros',fut.allow_short),
+  box('daily_loss_limit_enabled','Limitar también la pérdida diaria global (opcional)',cfg.daily_loss_limit_enabled),
+  el('label',{text:'Pérdida diaria máxima global (USDT; vacío si está desactivada)'},el('input',{name:'max_daily_loss',inputmode:'decimal',value:cfg.max_daily_loss==null?'':String(cfg.max_daily_loss)})),
+  el('p',{class:'fine budget-preview',id:'mexc-budget-preview'}),
   el('label',{class:'check auto-start'},el('input',{type:'checkbox',name:'auto_start_on_connect',checked:!!cfg.auto_start_on_connect}),' Iniciar simulación automáticamente al conectar (solo simulador; nunca dinero real)'),
   el('button',{type:'submit',class:'primary',text:'Guardar configuración de simulación'}));
+ budgetPreview();
+}
+function budgetPreview(){
+ const f=$('mexc-config-form'),out=$('mexc-budget-preview');if(!f||!out||!f.elements.per_entry_usd)return;
+ const b=parseFloat(f.elements.per_entry_usd.value),l=parseInt(f.elements.leverage.value,10),s=parseFloat(f.elements.stop_loss_pct.value);
+ if(!(b>0)){out.textContent='';return;}
+ const lev=l>0?l:null,parts=[`Cada entrada: exposición nominal + costos ≤ ${b} USDT en spot y en futuros.`];
+ if(lev)parts.push(`Futuros x${lev}: margen ≈ ${(b/lev).toFixed(2)} USDT para esa misma exposición; el apalancamiento no amplía el presupuesto.`);
+ if(lev&&s>0)parts.push(`Un stop a ${s}% del precio equivale a ≈ ${(s*lev).toFixed(2)}% del margen (más costos). El stop es un disparador: el precio de salida puede ser peor.`);
+ out.textContent=parts.join(' ');
 }
 function readConfig(f){
  const g=k=>String(f.get(k)||'').trim(),n=k=>/^\d+$/.test(g(k))?Number(g(k)):null,list=k=>g(k).split(',').map(x=>x.trim().toUpperCase()).filter(Boolean);
- const cfg={mode:'simulated_local',version:2,auto_start_on_connect:f.get('auto_start_on_connect')==='on',
+  const daily=f.get('daily_loss_limit_enabled')==='on';
+ const cfg={mode:'simulated_local',version:3,auto_start_on_connect:f.get('auto_start_on_connect')==='on',
+  daily_loss_limit_enabled:daily,max_daily_loss:daily?(g('max_daily_loss')||null):null,
   spot:{enabled:f.get('spot_enabled')==='on',symbols:list('spot_symbols')},
   futures:{enabled:f.get('futures_enabled')==='on',symbols:list('futures_symbols'),leverage:n('leverage'),allow_short:f.get('allow_short')==='on'}};
  for(const[k,,kind]of CFG_FIELDS)cfg[k]=kind==='int'?n(k):kind==='pct'?pctToFraction(g(k)):(g(k)||null);
@@ -45,7 +60,16 @@ function readConfig(f){
 }
 function renderDecisions(m){
  const p=state.policy;$('mexc-policy').textContent=`Política ${p.version}: ${p.kind}. EMA${p.ema_fast}/EMA${p.ema_slow}, calentamiento ${p.warmup_bars} barras, spread máx. ${p.max_spread_bps} bps, rango ${p.range_bars}m máx. ${p.max_range}, enfriamiento ${p.cooldown_minutes} min. Modelo de acciones no usado. Sin condiciones cumplidas no hay órdenes.`;
+ renderModel();
  rows('mexc-decisions',Object.entries(m.decisions||{}),([s,d])=>[s==='_session'?'Sesión':s,d.decision,(d.reasons||[]).join(' · '),d.order_status||'—',when(d.at)],'Sin decisiones todavía',5);
+}
+function renderModel(){
+ const md=state.model||{},br=x=>x==null?'—':Number(x).toFixed(5);
+ $('mexc-model-summary').textContent=`Decide ahora: ${state.policy.version} (reglas experimentales, sin probabilidades). Modelo neuronal cripto: no decide órdenes. Contrato de variables ${md.spot?.contract||'—'}; ningún candidato se activa sin evaluación única en la prueba sellada y tu decisión explícita.`;
+ rows('mexc-model',['spot','futures'].filter(k=>md[k]),k=>{const s=md[k],c=s.candidate;const live=Object.values(s.data).reduce((a,v)=>a+v.bars.bars,0),back=Object.values(s.data).reduce((a,v)=>a+v.backfill.bars,0);
+  const res=c&&c.results?Object.entries(c.results).map(([t,r])=>`${t}: ${br(r.validation.mlp.brier)} / ${br(r.validation.logistic.brier)} / ${br(r.validation.prior.brier)}${r.mlp_beats_references?' · MLP mejor en validación':' · MLP no supera referencias'}`).join(' | '):'—';
+  return [k==='spot'?'Spot':'Futuros',`${live} / ${back} barras`,c?`${c.version} · ${c.status}`:'Ninguno',res,(s.needs.concat(c&&c.missing||[])).join(' · ')||'—'];},'Sin datos',5);
+ $('mexc-model-commands').textContent='Histórico de futuros (solo GET público): python -m mexc.backfill --market futures --symbols BTC_USDT,SOL_USDT --days 30 · Entrenar candidato (no decide): python -m mexc.neural train --market futures --symbols BTC_USDT,SOL_USDT';
 }
 async function refresh(){
  if(!visible)return;
@@ -85,8 +109,8 @@ function renderPositions(m){
  const p=m.account?.positions||[];
  if(market==='spot'){head('mexc-positions-head',['Activo','Cantidad','Coste','Medio','Valor bid','No realizado','Stop local','Take local']);
   rows('mexc-positions',p,x=>[x.symbol,x.qty,x.cost,x.average,x.value,x.unrealized,x.stop,x.take],'Sin tenencias simuladas',8);$('mexc-tpsl-form').hidden=true;return;}
- head('mexc-positions-head',['Contrato','Lado','Contratos','Entrada','Margen aislado','Apal.','Precio justo','No realizado','Liquidación estimada','SL','TP','Financiación']);
- rows('mexc-positions',p,x=>[x.symbol,x.side==='long'?'Largo':'Corto',x.vol,x.entry,x.margin,x.leverage,x.fair,x.unrealized,x.liquidation_estimate,x.stop,x.take,x.funding],'Sin posiciones simuladas',12);
+ head('mexc-positions-head',['Contrato','Lado','Contratos','Entrada','Exposición nominal','Margen','Apal.','Costos de entrada','Presupuesto usado','Stop','Stop sobre precio','Pérdida en stop sobre margen','Pérdida estimada en stop','TP','Precio justo','No realizado','Liquidación estimada','Financiación']);
+ rows('mexc-positions',p,x=>[x.symbol,x.side==='long'?'Largo':'Corto',x.vol,x.entry,x.nominal,x.margin,x.leverage?'x'+x.leverage:'—',x.entry_fee,x.entry_budget_used,x.stop,x.stop_move_pct==null?'—':x.stop_move_pct+'%',x.stop_pct_of_margin==null?'—':x.stop_pct_of_margin+'%',x.est_loss_at_stop,x.take,x.fair,x.unrealized,x.liquidation_estimate,x.funding],'Sin posiciones simuladas',18);
  const f=$('mexc-tpsl-form');f.hidden=!p.length;if(!p.length||f.dataset.built===String(p.length))return;f.dataset.built=String(p.length);
  f.replaceChildren(el('label',{text:'Posición'},el('select',{name:'position'},...p.map(x=>el('option',{value:`${x.symbol}|${x.side}`,text:`${x.symbol} ${x.side}`})))),
   el('label',{text:'Stop-loss (precio justo)'},el('input',{name:'stop',inputmode:'decimal'})),el('label',{text:'Take-profit'},el('input',{name:'take',inputmode:'decimal'})),
@@ -133,8 +157,8 @@ for(const b of document.querySelectorAll('[data-mexc-action]'))b.addEventListene
 globalThis.PaperMexc={
  setView(name){visible=name==='mexc';clearTimeout(timer);if(visible)refresh();},
  clear(){visible=false;clearTimeout(timer);state=null;pendingId=pendingKey=null;
-  for(const id of ['mexc-quotes','mexc-positions','mexc-orders','mexc-fills','mexc-rules','mexc-inventory','mexc-events','mexc-capabilities','mexc-account','mexc-blockers','mexc-order-form','mexc-tpsl-form','mexc-config-form','mexc-decisions'])$(id).replaceChildren();$('mexc-config-form').dataset.key='';
-  for(const id of ['mexc-action-result','mexc-order-result','mexc-template','mexc-config-note','mexc-observation','mexc-config-result','mexc-policy'])$(id).textContent='';
+  for(const id of ['mexc-quotes','mexc-positions','mexc-orders','mexc-fills','mexc-rules','mexc-inventory','mexc-events','mexc-capabilities','mexc-account','mexc-blockers','mexc-order-form','mexc-tpsl-form','mexc-config-form','mexc-decisions','mexc-model'])$(id).replaceChildren();$('mexc-config-form').dataset.key='';
+  for(const id of ['mexc-action-result','mexc-order-result','mexc-template','mexc-config-note','mexc-observation','mexc-config-result','mexc-policy','mexc-model-summary','mexc-model-commands'])$(id).textContent='';
   $('mexc-order-form').dataset.key='';}
 };
 })();

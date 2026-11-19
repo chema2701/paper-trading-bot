@@ -117,7 +117,7 @@ class ConfigTests(Base):
         self.assertEqual(loaded['missing'], ['futures.leverage'])
         spot, futures = self.config['spot'], self.config['futures']
         self.assertEqual(spot.initial_quote_balance + futures.initial_margin_balance, D('2000'), 'No duplicated budget')
-        self.assertEqual(futures.max_position_notional, D('250'))
+        self.assertEqual(futures.max_entry_budget, D('50'), 'Leverage never multiplies the entry budget')
         for bad_values in (dict(futures_allocation='3000'), dict(take_profit_pct='0.001'), dict(stop_loss_pct='0.2'),
                            dict(max_open_positions=0), dict(auto_start_on_connect='yes')):
             with self.assertRaises(RuleError):
@@ -208,7 +208,7 @@ class UncertaintyTests(Base):
         engine.on_market(self.ticker('60000', '60000.1'), self.clock())
         engine.start()
         engine.venue.fault = 'fail_before_accept'
-        r = engine.submit('req-fut-notsent-001', dict(symbol='BTC_USDT', side=1, type=5, vol=10, leverage=5, stop_loss_price='59000'))
+        r = engine.submit('req-fut-notsent-001', dict(symbol='BTC_USDT', side=1, type=5, vol=8, leverage=5, stop_loss_price='59000'))
         self.assertEqual(r['status'], 'uncertain')
         engine.reconcile()
         self.assertEqual(engine.book.intent('req-fut-notsent-001')['status'], 'not_received')
@@ -253,23 +253,23 @@ class FuturesTests(Base):
         engine.on_market(self.ticker('60000', '60000.1'), self.clock())
         engine.start()
         with self.assertRaises(RuleError):
-            engine.submit('req-fut-lev-high-01', dict(symbol='BTC_USDT', side=1, type=5, vol=10, leverage=10, stop_loss_price='59000'))
+            engine.submit('req-fut-lev-high-01', dict(symbol='BTC_USDT', side=1, type=5, vol=8, leverage=10, stop_loss_price='59000'))
         with self.assertRaises(RuleError):
-            engine.submit('req-fut-no-stop-001', dict(symbol='BTC_USDT', side=1, type=5, vol=10, leverage=5))
+            engine.submit('req-fut-no-stop-001', dict(symbol='BTC_USDT', side=1, type=5, vol=8, leverage=5))
         with self.assertRaises(RuleError):
             engine.submit('req-fut-big-000001', dict(symbol='BTC_USDT', side=1, type=5, vol=400, leverage=5, stop_loss_price='59000'))
-        r = engine.submit('req-fut-open-long-1', dict(symbol='BTC_USDT', side=1, type=5, vol=10, leverage=5, stop_loss_price='59000'))
+        r = engine.submit('req-fut-open-long-1', dict(symbol='BTC_USDT', side=1, type=5, vol=8, leverage=5, stop_loss_price='59000'))
         self.assertEqual(r['status'], 'filled')
         p = engine.status()['positions'][0]
-        notional = D('10') * D('0.0001') * D('60000.1')
+        notional = D('8') * D('0.0001') * D('60000.1')
         self.assertEqual(D(p['margin']), notional / 5)
         fee = notional * FUT['BTC_USDT'].taker_fee
         self.assertEqual(engine.book.balance('USDT'), D('1000') - fee)
         engine.on_market(self.ticker('61000', '61000.1'), self.clock.advance(5))
-        engine.submit('req-fut-close-long1', dict(symbol='BTC_USDT', side=4, type=5, vol=10))
+        engine.submit('req-fut-close-long1', dict(symbol='BTC_USDT', side=4, type=5, vol=8))
         self.assertFalse(engine.status()['positions'])
-        pnl = (D('61000') - D('60000.1')) * D('10') * D('0.0001')
-        close_fee = D('10') * D('0.0001') * D('61000') * FUT['BTC_USDT'].taker_fee
+        pnl = (D('61000') - D('60000.1')) * D('8') * D('0.0001')
+        close_fee = D('8') * D('0.0001') * D('61000') * FUT['BTC_USDT'].taker_fee
         self.assertEqual(engine.book.balance('USDT'), D('1000') - fee + pnl - close_fee)
 
     def test_short_funding_once_tpsl_and_liquidation(self):
@@ -277,16 +277,16 @@ class FuturesTests(Base):
         settle = int((self.clock.now + timedelta(seconds=30)).timestamp() * 1000)
         engine.on_market(self.ticker('60000', '60000.1', rate='0.001', settle_ms=settle), self.clock())
         engine.start()
-        engine.submit('req-fut-open-short1', dict(symbol='BTC_USDT', side=3, type=5, vol=10, leverage=5, stop_loss_price='61000'))
+        engine.submit('req-fut-open-short1', dict(symbol='BTC_USDT', side=3, type=5, vol=8, leverage=5, stop_loss_price='61000'))
         before = engine.book.balance('USDT')
         for _ in range(3):   # crossing the settle time several times pays only once
             engine.on_market(self.ticker('60000', '60000.1', rate='0.0005', settle_ms=settle + 8 * 3600_000), self.clock.advance(20))
         paid = engine.book.balance('USDT') - before
-        self.assertEqual(paid, D('10') * D('0.0001') * D('60000') * D('0.001'))   # shorts receive positive funding
+        self.assertEqual(paid, D('8') * D('0.0001') * D('60000') * D('0.001'))   # shorts receive positive funding
         engine.on_market(self.ticker('61000', '61000.1', fair='61000'), self.clock.advance(5))
         self.assertEqual(engine.book.intent('tpsl-BTC_USDT-short-000000')['status'], 'filled')
         self.assertFalse(engine.status()['positions'])
-        engine.submit('req-fut-open-long-2', dict(symbol='BTC_USDT', side=1, type=5, vol=10, leverage=5, stop_loss_price='50000'))
+        engine.submit('req-fut-open-long-2', dict(symbol='BTC_USDT', side=1, type=5, vol=8, leverage=5, stop_loss_price='50000'))
         liq = D(engine.status()['positions'][0]['liquidation_estimate'])
         balance = engine.book.balance('USDT')
         margin = D(engine.status()['positions'][0]['margin'])
@@ -300,7 +300,7 @@ class FuturesTests(Base):
         engine = self.futures()
         engine.on_market(self.ticker('60000', '60000.1'), self.clock())
         engine.start()
-        engine.submit('req-fut-gap-open-01', dict(symbol='BTC_USDT', side=1, type=5, vol=10, leverage=5, stop_loss_price='50000'))
+        engine.submit('req-fut-gap-open-01', dict(symbol='BTC_USDT', side=1, type=5, vol=8, leverage=5, stop_loss_price='50000'))
         engine.on_market(self.ticker('60000', '60000.1'), self.clock.advance(600))
         self.assertFalse(engine.entries)
         self.assertTrue(any('Hueco' in b for b in engine.blockers()))

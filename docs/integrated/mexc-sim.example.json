@@ -1,6 +1,6 @@
 {
  "mode": "simulated_local",
- "version": 2,
+ "version": 3,
  "virtual_capital": null,
  "futures_allocation": null,
  "per_entry_usd": null,
@@ -8,8 +8,9 @@
  "stop_loss_pct": null,
  "take_profit_pct": null,
  "max_hold_minutes": null,
- "max_daily_loss": null,
+ "daily_loss_limit_enabled": null,
  "auto_start_on_connect": null,
+ "max_daily_loss": null,
  "spot": {
   "enabled": null,
   "symbols": []

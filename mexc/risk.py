@@ -1,4 +1,4 @@
-"""Simulation configuration v2: ONE virtual capital shared by spot and futures.
+"""Simulation configuration (v2 and v3): ONE virtual capital shared by spot and futures.
 
 The owner completes it from the dashboard (or config/mexc-sim.local.json). Nothing
 is assumed: until every field is set, no simulated session starts. The only mode is
@@ -7,9 +7,14 @@ is assumed: until every field is set, no simulated session starts. The only mode
 Budget without duplication:
   spot book    = virtual_capital - futures_allocation
   futures book = futures_allocation (simulated margin wallet)
-  max_open_positions and max_daily_loss are GLOBAL across both markets.
-Per entry: spot spends per_entry_usd (fee included); futures commits per_entry_usd
-of margin plus fee, so exposure = margin x leverage.
+  max_open_positions is GLOBAL across both markets.
+Loss control is PER TRADE (stop_loss_pct on every position). A global daily loss
+limit is an independent option: daily_loss_limit_enabled true/false, explicitly.
+v2 profiles without that flag keep their saved max_daily_loss as an enabled limit.
+
+Per entry budget (both markets): nominal exposure + estimated entry fee <= per_entry_usd.
+In futures the leverage only sets the margin for that exposure (margin = nominal / leverage);
+it never multiplies the budget. A stop at s% of price is about s% x leverage of the margin.
 """
 import json
 import os
@@ -21,7 +26,8 @@ from pathlib import Path
 from .rules import D, RuleError
 
 TOP = ('virtual_capital', 'futures_allocation', 'per_entry_usd', 'max_open_positions', 'stop_loss_pct',
-       'take_profit_pct', 'max_hold_minutes', 'max_daily_loss', 'auto_start_on_connect')
+       'take_profit_pct', 'max_hold_minutes', 'daily_loss_limit_enabled', 'auto_start_on_connect')
+VERSIONS = (2, 3)
 SPOT = ('enabled', 'symbols')
 FUTURES = ('enabled', 'symbols', 'leverage', 'allow_short')
 ORDER_TTL_SECONDS = 120            # policy constant: automatic orders are marketable; limit leftovers expire
@@ -41,12 +47,25 @@ class MarketRisk:
 
 
 def template():
-    return dict(mode='simulated_local', version=2, **{k: None for k in TOP},
+    return dict(mode='simulated_local', version=3, **{k: None for k in TOP}, max_daily_loss=None,
                 spot=dict(enabled=None, symbols=[]), futures=dict(enabled=None, symbols=[], leverage=None, allow_short=None))
 
 
+def normalize(raw):
+    """Legacy v2 profiles had a mandatory max_daily_loss: keep it as an ENABLED limit."""
+    if not isinstance(raw, dict):
+        return raw
+    raw = dict(raw)
+    if 'daily_loss_limit_enabled' not in raw and raw.get('max_daily_loss') not in (None, ''):
+        raw['daily_loss_limit_enabled'] = True
+    return raw
+
+
 def missing(raw):
+    raw = normalize(raw)
     out = [k for k in TOP if raw.get(k) in (None, '')]
+    if raw.get('daily_loss_limit_enabled') is True and raw.get('max_daily_loss') in (None, ''):
+        out.append('max_daily_loss')
     for market, fields in (('spot', SPOT), ('futures', FUTURES)):
         section = raw.get(market) or {}
         out += [f'{market}.{k}' for k in fields if section.get(k) in (None, '')]
@@ -59,12 +78,24 @@ def validate(raw):
     """Returns normalized dict or raises RuleError. Does not assume any value."""
     if not isinstance(raw, dict) or raw.get('mode') != 'simulated_local':
         raise RuleError('Solo se admite mode="simulated_local"; el trading real no está implementado')
+    if raw.get('version', 2) not in VERSIONS:
+        raise RuleError('Versión de configuración desconocida')
+    raw = normalize(raw)
     gaps = missing(raw)
     if gaps:
         raise RuleError('Faltan: ' + ', '.join(gaps))
-    v = dict(mode='simulated_local', version=2)
-    for k in ('virtual_capital', 'futures_allocation', 'per_entry_usd', 'stop_loss_pct', 'take_profit_pct', 'max_daily_loss'):
+    v = dict(mode='simulated_local', version=raw.get('version', 2))
+    for k in ('virtual_capital', 'futures_allocation', 'per_entry_usd', 'stop_loss_pct', 'take_profit_pct'):
         v[k] = D(raw[k])
+    if not isinstance(raw['daily_loss_limit_enabled'], bool):
+        raise RuleError('daily_loss_limit_enabled debe ser verdadero o falso')
+    v['daily_loss_limit_enabled'] = raw['daily_loss_limit_enabled']
+    if v['daily_loss_limit_enabled']:
+        v['max_daily_loss'] = D(raw['max_daily_loss'])
+    elif raw.get('max_daily_loss') not in (None, ''):
+        raise RuleError('Límite diario desactivado: deja max_daily_loss vacío (no se usan cifras sustitutas)')
+    else:
+        v['max_daily_loss'] = None
     for k in ('max_open_positions', 'max_hold_minutes'):
         if not isinstance(raw[k], int) or isinstance(raw[k], bool) or raw[k] < 1:
             raise RuleError(f'{k} debe ser entero positivo')
@@ -80,7 +111,7 @@ def validate(raw):
         raise RuleError('stop_loss_pct debe estar entre 0 y 0.5 (fracción, p. ej. 0.02)')
     if v['take_profit_pct'] < MIN_TAKE_PCT:
         raise RuleError(f'take_profit_pct debe ser al menos {MIN_TAKE_PCT} para cubrir costos simulados')
-    if not 0 < v['max_daily_loss'] <= v['virtual_capital']:
+    if v['max_daily_loss'] is not None and not 0 < v['max_daily_loss'] <= v['virtual_capital']:
         raise RuleError('max_daily_loss debe ser positiva y no mayor que el capital virtual')
     if v['max_hold_minutes'] > 1440:
         raise RuleError('max_hold_minutes no puede superar 1440')
@@ -104,8 +135,8 @@ def validate(raw):
         # The stop must trigger well before an isolated liquidation (~1/leverage away).
         if v['stop_loss_pct'] >= Decimal(1) / f['leverage'] * Decimal('0.7'):
             raise RuleError('Con ese apalancamiento el stop quedaría demasiado cerca de la liquidación; reduce stop o apalancamiento')
-        if v['futures_allocation'] < v['per_entry_usd']:
-            raise RuleError('futures_allocation menor que el importe por entrada')
+        if v['futures_allocation'] < v['per_entry_usd'] / f['leverage'] + v['per_entry_usd'] * Decimal('0.001'):
+            raise RuleError('futures_allocation no cubre el margen y los costos de una entrada')
     if v['spot']['enabled'] and v['virtual_capital'] - v['futures_allocation'] < v['per_entry_usd']:
         raise RuleError('El capital spot (capital - futures_allocation) es menor que el importe por entrada')
     return v
@@ -118,11 +149,13 @@ def markets(v):
                   max_hold_minutes=v['max_hold_minutes'], per_entry_usd=v['per_entry_usd'])
     spot = MarketRisk('spot', dict(common, initial_quote_balance=v['virtual_capital'] - v['futures_allocation'],
                       quote_asset='USDT', max_order_quote=v['per_entry_usd'], max_daily_loss_quote=v['max_daily_loss'],
+                      daily_loss_limit_enabled=v['daily_loss_limit_enabled'],
                       symbols=v['spot']['symbols'], enabled=v['spot']['enabled']))
     leverage = v['futures']['leverage']
     futures = MarketRisk('futures', dict(common, initial_margin_balance=v['futures_allocation'], settle_asset='USDT',
-                         max_leverage=leverage, leverage=leverage, max_position_notional=v['per_entry_usd'] * leverage,
-                         max_daily_loss=v['max_daily_loss'], require_stop_loss=True, allow_short=v['futures']['allow_short'],
+                         max_leverage=leverage, leverage=leverage, max_entry_budget=v['per_entry_usd'],
+                         max_daily_loss=v['max_daily_loss'], daily_loss_limit_enabled=v['daily_loss_limit_enabled'],
+                         require_stop_loss=True, allow_short=v['futures']['allow_short'],
                          symbols=v['futures']['symbols'], enabled=v['futures']['enabled']))
     return spot, futures
 
@@ -135,7 +168,7 @@ def load(path):
         return result
     try:
         raw = json.loads(path.read_text(encoding='utf-8-sig'))
-        result['raw'] = raw
+        result['raw'] = normalize(raw)
         result['missing'] = missing(raw) if isinstance(raw, dict) else list(TOP)
         valid = validate(raw)
         spot, futures = markets(valid)

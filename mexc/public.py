@@ -87,11 +87,11 @@ class PublicClient:
     def contract_ticker(self, symbol):
         return self.get('/api/v1/contract/ticker', dict(symbol=symbol))
 
-    def contract_kline(self, symbol, interval='Min1', start_s=None):
-        return self.get('/api/v1/contract/kline/' + symbol, dict(interval=interval, start=start_s))
+    def contract_kline(self, symbol, interval='Min1', start_s=None, end_s=None):
+        return self.get('/api/v1/contract/kline/' + symbol, dict(interval=interval, start=start_s, end=end_s))
 
     def funding_rate(self, symbol):
         return self.get('/api/v1/contract/funding_rate/' + symbol)
 
-    def funding_history(self, symbol, page_size=100):
-        return self.get('/api/v1/contract/funding_rate/history', dict(symbol=symbol, page_num=1, page_size=page_size))
+    def funding_history(self, symbol, page_size=100, page_num=1):
+        return self.get('/api/v1/contract/funding_rate/history', dict(symbol=symbol, page_num=page_num, page_size=page_size))

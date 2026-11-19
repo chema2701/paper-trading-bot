@@ -188,8 +188,9 @@ class BaseEngine:
             out.append('Sin datos de mercado recientes; iniciar observación MEXC')
         elif self.last_update is None or (self.clock() - self.last_update).total_seconds() > QUOTE_MAX_AGE:
             out.append(f'Datos de mercado con más de {QUOTE_MAX_AGE} s')
-        loss = self.daily_realized()
-        if loss <= -self._daily_limit():
+        limit = self._daily_limit()
+        loss = self.daily_realized() if limit is not None else None
+        if limit is not None and loss <= -limit:
             out.append(f'Pérdida diaria simulada {loss} alcanzó el límite configurado')
         return out
 
@@ -298,7 +299,8 @@ class BaseEngine:
         if self.session:
             self._expire(now)
             self._protect(now)
-        if self.daily_realized() <= -self._daily_limit() and self.entries:
+        limit = self._daily_limit()
+        if limit is not None and self.entries and self.daily_realized() <= -limit:
             self.entries = False
             with self.book.tx():
                 self.book.event('daily_loss_pause', now, realized=self.daily_realized())
@@ -417,8 +419,8 @@ class SpotEngine(BaseEngine):
         notional = qty * (price or reference)
         fee = notional * rules.taker_fee
         if side == 'BUY':
-            if notional > self.risk.max_order_quote:
-                raise RuleError(f'Importe {notional} supera max_order_quote {self.risk.max_order_quote}')
+            if notional + fee > self.risk.max_order_quote:
+                raise RuleError(f'Importe {notional} + comisión {fee:.8f} supera max_order_quote {self.risk.max_order_quote}')
             held = {r[0] for r in self.book.db.execute("SELECT symbol FROM lots WHERE CAST(qty AS REAL)>0")}
             pending = {i['symbol'] for i in self.book.intents(('new', 'partially_filled')) if i['payload']['side'] == 'BUY'}
             if symbol not in held | pending and len(held | pending) >= self.risk.max_open_positions:
@@ -595,8 +597,10 @@ class FuturesEngine(BaseEngine):
             if current and current['leverage'] != leverage:
                 raise RuleError('La posición existente usa otro apalancamiento; cambiarlo no está simulado')
             existing = rules.notional(current['vol'], current['entry']) if current else Decimal(0)
-            if existing + notional > self.risk.max_position_notional:
-                raise RuleError(f'Nocional {existing + notional} supera max_position_notional {self.risk.max_position_notional}')
+            budget = self.risk.max_entry_budget
+            if existing + notional + fee > budget:
+                raise RuleError(f'Exposición nominal {existing + notional} + costos {fee:.8f} supera el presupuesto por entrada {budget} USDT; '
+                                'el apalancamiento solo reduce el margen, no amplía el presupuesto')
             count = self.book.db.execute('SELECT COUNT(*) FROM positions').fetchone()[0]
             if current is None and count >= self.risk.max_open_positions:
                 raise RuleError('Límite de posiciones abiertas configurado alcanzado')
@@ -746,6 +750,30 @@ class FuturesEngine(BaseEngine):
                 with self.book.tx():
                     self.book.event('protection_blocked', now, symbol=symbol, reason=str(error))
 
+    def cost_breakdown(self, symbol, side, p):
+        """Nominal exposure, margin, entry costs and the stop expressed on price and on margin.
+
+        The stop is a trigger: slippage, gaps or delays can make the exit worse than these estimates.
+        """
+        rules = self.rules[symbol]
+        nominal = rules.notional(p['vol'], p['entry'])
+        open_side = 1 if side == 'long' else 3
+        fees = self.book.db.execute("SELECT COALESCE(SUM(CAST(f.fee AS REAL)),0) FROM fills f JOIN intents i ON f.client_id=i.client_id "
+                                    "WHERE f.symbol=? AND json_extract(i.payload,'$.side')=? AND f.at>=?",
+                                    (symbol, open_side, p['opened_at'])).fetchone()[0]
+        entry_fee = D(fees).quantize(Decimal('0.00000001'))
+        out = dict(nominal=str(nominal.quantize(Decimal('0.0001'))), entry_fee=str(entry_fee),
+                   entry_budget_used=str((nominal + entry_fee).quantize(Decimal('0.0001'))),
+                   stop_move_pct=None, stop_pct_of_margin=None, est_loss_at_stop=None)
+        if p['stop']:
+            move = abs(D(p['stop']) - p['entry']) / p['entry']
+            exit_fee = rules.notional(p['vol'], D(p['stop'])) * rules.taker_fee
+            loss = nominal * move + entry_fee + exit_fee
+            out.update(stop_move_pct=str((move * 100).quantize(Decimal('0.01'))),
+                       stop_pct_of_margin=str((loss / p['margin'] * 100).quantize(Decimal('0.01'))) if p['margin'] else None,
+                       est_loss_at_stop=str(loss.quantize(Decimal('0.0001'))))
+        return out
+
     def set_protection(self, symbol, side, stop=None, take=None):
         p = self._position(symbol, side)
         if p is None:
@@ -810,7 +838,8 @@ class FuturesEngine(BaseEngine):
             out.append(dict(symbol=symbol, side=side, vol=str(p['vol']), entry=str(p['entry']), margin=str(p['margin']),
                             leverage=p['leverage'], stop=p['stop'], take=p['take'], funding=str(p['funding']),
                             realized=str(p['realized']), fair=_s(fair), unrealized=_s(upnl),
-                            liquidation_estimate=str(self.liquidation_price(symbol, side, p).quantize(rules.price_unit))))
+                            liquidation_estimate=str(self.liquidation_price(symbol, side, p).quantize(rules.price_unit)),
+                            **self.cost_breakdown(symbol, side, p)))
         realized = sum((D(r[0]) for r in self.book.db.execute('SELECT realized FROM fills')), Decimal(0))
         funding = sum((D(r[0]) for r in self.book.db.execute('SELECT amount FROM funding')), Decimal(0))
         return dict(balance=str(self.book.balance(self.asset)), available=str(self._available()), asset=self.asset,

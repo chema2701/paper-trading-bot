@@ -81,7 +81,7 @@ class MexcHTTPTests(unittest.TestCase):
 
         status, body, _ = self.mx('control', dict(market='futures', action='start'))
         self.assertEqual(status, 200, body)
-        fut = dict(symbol='BTC_USDT', side='1', type='5', vol='10', leverage='5', stop_loss_price='60000')
+        fut = dict(symbol='BTC_USDT', side='1', type='5', vol='7', leverage='5', stop_loss_price='60000')
         status, body, _ = self.mx('order', dict(market='futures', id='http-fut-open-long-1', order=fut))
         self.assertIn("order", body, body)
         self.assertEqual(body["order"]["status"], "filled", body)

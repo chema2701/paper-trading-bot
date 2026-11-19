@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from decimal import ROUND_DOWN
 from pathlib import Path
 
-from . import capabilities, policy, risk as risk_config
+from . import capabilities, neural, policy, risk as risk_config
 from .engine import FuturesEngine, SpotEngine, copy_db
 from .observation import Collector
 from .rules import D, RuleError
@@ -42,6 +42,8 @@ class MexcService:
         self.autostart_thread = autostart_thread
         self.source = 'api.mexc.com (público, solo GET)'
         self.control_path = self.runtime / 'control.json'
+        self.models_dir = self.runtime / 'models'
+        self._model_cache = (None, None)
         self.holds = self._load_holds()
         self.config = risk_config.load(self.config_path)
         if self.config['auto_start']:
@@ -129,9 +131,10 @@ class MexcService:
             raise RuleError(f'Ya hay exposición simulada en {self._base(market, symbol)} (spot o futuros); una posición por subyacente')
         if count >= valid['max_open_positions']:
             raise RuleError(f'Límite global de {valid["max_open_positions"]} posiciones (spot + futuros) alcanzado')
-        loss = sum((e.daily_realized() for e in self.engines.values() if e), D(0))
-        if loss <= -valid['max_daily_loss']:
-            raise RuleError(f'Pérdida diaria simulada global {loss} alcanzó el límite')
+        if valid['daily_loss_limit_enabled']:
+            loss = sum((e.daily_realized() for e in self.engines.values() if e), D(0))
+            if loss <= -valid['max_daily_loss']:
+                raise RuleError(f'Pérdida diaria simulada global {loss} alcanzó el límite')
 
     # ---- main cycle -------------------------------------------------------
     def tick(self):
@@ -180,6 +183,10 @@ class MexcService:
             if symbol in held or symbol in pending:
                 self.decisions[market][symbol] = dict(decision='mantener', reasons=['Posición u orden simulada existente'], at=now.isoformat())
                 continue
+            capacity = self.entry_capacity(market, engine, symbol, quote)
+            if capacity:
+                self.decisions[market][symbol] = dict(decision='no operable', reasons=[capacity], at=now.isoformat(), policy=policy.VERSION)
+                continue
             bars = self.collector.bars(market, symbol)
             direction, reasons, bar = policy.entry(bars, quote, now, market == 'futures' and risk.allow_short, engine.last_exit(symbol))
             record = dict(decision=direction or 'esperar', reasons=list(reasons), at=now.isoformat(), policy=policy.VERSION)
@@ -203,13 +210,44 @@ class MexcService:
             return dict(symbol=symbol, side='BUY', type='MARKET', quote_qty=str(budget), stop_price=str(stop), take_price=str(take))
         price = quote['ask'] if direction == 'long' else quote['bid']
         leverage = risk.leverage
-        per_contract = rules.contract_size * price * (D(1) / leverage + rules.taker_fee)
-        vol = (risk.per_entry_usd / per_contract).to_integral_value(ROUND_DOWN) // rules.vol_unit * rules.vol_unit
+        vol = self.futures_volume(rules, price, risk.per_entry_usd)
         if vol < rules.min_vol:
-            raise RuleError(f'USD {risk.per_entry_usd} por entrada no alcanza el mínimo de {rules.min_vol} contrato(s) con apalancamiento {leverage}')
+            raise RuleError(self._minimum_reason(rules, price, risk.per_entry_usd))
         stop, take = policy.levels(direction, price, risk.stop_loss_pct, risk.take_profit_pct, rules.price_unit)
         return dict(symbol=symbol, side=1 if direction == 'long' else 3, type=5, vol=str(vol), leverage=leverage,
                     stop_loss_price=str(stop), take_profit_price=str(take))
+
+    @staticmethod
+    def futures_volume(rules, price, budget):
+        """Largest contract count whose NOMINAL exposure plus entry fee fits the budget (leverage-independent)."""
+        per_contract = rules.contract_size * price * (1 + rules.taker_fee)
+        units = (budget / per_contract / rules.vol_unit).to_integral_value(ROUND_DOWN)
+        return units * rules.vol_unit
+
+    @staticmethod
+    def _minimum_reason(rules, price, budget):
+        minimum = rules.min_vol * rules.contract_size * price * (1 + rules.taker_fee)
+        return (f'No operable: el mínimo de {rules.min_vol} contrato(s) equivale a {minimum:.4f} USDT de exposición nominal con costos, '
+                f'por encima del presupuesto de {budget} USDT. No se aumenta el importe ni se cambian mínimos.')
+
+    def entry_capacity(self, market, engine, symbol, quote):
+        """Reason why the per-entry budget cannot respect the market minimums, or None."""
+        risk, rules = self.config[market], engine.rules.get(symbol)
+        if rules is None:
+            return 'Reglas del símbolo no disponibles'
+        budget = risk.per_entry_usd
+        if market == 'futures':
+            price = max(quote['ask'], quote['bid'])
+            if self.futures_volume(rules, price, budget) < rules.min_vol:
+                return self._minimum_reason(rules, price, budget)
+            return None
+        spendable = budget / (1 + rules.taker_fee)
+        if spendable < rules.min_quote_market:
+            return f'No operable: el importe mínimo de MEXC ({rules.min_quote_market} USDT) supera el presupuesto neto de costos ({spendable:.4f}).'
+        if rules.qty_step * quote['ask'] > spendable:
+            return (f'No operable: el paso mínimo de cantidad ({rules.qty_step}) cuesta {rules.qty_step * quote["ask"]:.4f} USDT, '
+                    f'más que el presupuesto neto de costos ({spendable:.4f}).')
+        return None
 
     def _exits(self, market, engine, now):
         risk = self.config.get(market)
@@ -299,6 +337,7 @@ class MexcService:
                                     'Mantén el reparto o archiva el libro manualmente.')
             risk_config.save(self.config_path, raw, self.runtime / 'config-history')
             self.config = risk_config.load(self.config_path)
+            self._model_cache = (None, None)      # symbols may have changed
             for engine in self.engines.values():
                 if engine is not None:
                     engine.risk = self.config.get(engine.market) or engine.risk
@@ -373,10 +412,20 @@ class MexcService:
             return dict(source=self.source, observing=self.observing, last_poll=self.last_poll and self.last_poll.isoformat(),
                         errors=self.poll_errors, config_path=str(self.config_path), config_error=self.config.get('error'),
                         config=raw if isinstance(raw, dict) else risk_config.template(), config_missing=self.config['missing'],
-                        auto_start=self.config['auto_start'], policy=policy.DESCRIPTION,
+                        auto_start=self.config['auto_start'], policy=policy.DESCRIPTION, model=self.model_status(),
                         inventory=self.collector.inventory(), markets=markets,
                         capabilities=capabilities.table(), docs_checked=capabilities.DOCS_CHECKED,
                         separation='Capital virtual único repartido entre spot y futuros; libros, diarios y resultados separados de Alpaca.')
+
+    def model_status(self):
+        """Neural model state per market (cached 120 s; reads journal line counts)."""
+        at, cached = self._model_cache
+        now = self.clock()
+        if cached is not None and (now - at).total_seconds() < 120:
+            return cached
+        result = {m: neural.status(self.collector.directory, self.models_dir, m, self.symbols(m)) for m in MARKETS}
+        self._model_cache = (now, result)
+        return result
 
     def backup(self, destination):
         """Copies both simulated books and venues into a NEW directory."""
