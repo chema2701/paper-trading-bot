@@ -237,3 +237,19 @@ button.primary{color:#1a1305}
 body{background:radial-gradient(1000px 380px at 72% -140px,color-mix(in srgb,var(--green) 9%,transparent),transparent 70%),radial-gradient(700px 360px at -8% 105%,color-mix(in srgb,var(--violet) 7%,transparent),transparent 70%),var(--bg);background-attachment:fixed}
 .brand{color:var(--green)}
 .mexc-banner h2,.metric #policy-state,.controls-overview .pill,.benchmark-card .pill{color:var(--violet)}
+
+/* ---------- 3D holographic brain (Cerebro): a dark screen in both themes ---------- */
+.holo{--holo:#e3b95b;--holo-2:#e04a5f;--holo-up:#4fd39d;--holo-down:#ff5f5f;--holo-text:#f4efe4;--holo-warn:#ff9d47;position:relative;margin:18px 0 10px;border-radius:16px;overflow:hidden;border:1px solid color-mix(in srgb,var(--holo) 28%,#1c1c1c);background:radial-gradient(ellipse 60% 55% at 50% 48%,rgba(227,185,91,.13),transparent 70%),radial-gradient(ellipse 40% 30% at 50% 92%,rgba(224,74,95,.10),transparent 70%),#040404;box-shadow:inset 0 0 80px rgba(0,0,0,.8),0 18px 40px -18px rgba(0,0,0,.7)}
+.holo::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);mix-blend-mode:overlay}
+#mx-holo{display:block;width:100%;height:540px;cursor:grab;touch-action:none;outline:none}
+#mx-holo.dragging{cursor:grabbing}
+#mx-holo:focus-visible{box-shadow:inset 0 0 0 2px var(--holo)}
+.holo-controls{position:absolute;right:16px;bottom:16px;display:flex;gap:6px;z-index:1}
+.holo-controls button{background:rgba(10,10,10,.75);color:var(--holo-text);border:1px solid rgba(227,185,91,.35);border-radius:999px;padding:7px 13px;font-size:12px;min-width:38px;backdrop-filter:blur(6px)}
+.holo-controls button:not(:disabled):hover{background:rgba(227,185,91,.16);border-color:var(--holo)}
+.holo-legend{position:absolute;left:18px;bottom:18px;display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:rgba(244,239,228,.8);z-index:1;pointer-events:none}
+.holo-legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:0;box-shadow:0 0 8px currentColor}
+.holo-legend .k-hit::before{background:var(--holo-up);color:var(--holo-up)}.holo-legend .k-miss::before{background:var(--holo-down);color:var(--holo-down)}.holo-legend .k-pending::before{background:var(--holo);color:var(--holo)}.holo-legend .k-neuron::before{background:var(--holo-2);color:var(--holo-2)}
+.holo-detail{font-size:12.5px;color:var(--muted);min-height:20px;margin:0 0 18px}
+.holo-sub{font-size:13px;color:var(--muted);font-weight:600;margin:6px 0 8px}
+@media(max-width:700px){#mx-holo{height:420px}.holo-legend{top:112px;bottom:auto;left:14px;gap:10px;font-size:10px}.holo-controls{right:10px;bottom:10px}.holo-controls button{padding:7px 10px}}
