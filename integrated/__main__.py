@@ -133,6 +133,12 @@ def main(argv=None):
             else:
                 mexc=MexcService(ROOT,PublicClient(),discover=True,learning_client=PublicClient(min_interval=0.5,timeout=30));mexc.source='api.mexc.com (público, solo GET)'
             server.mexc=mexc
+            okx=None
+            if not args.demo:
+                # External OKX DEMO account (OKX virtual funds). Pinned to demo; nothing trades until the owner clicks.
+                from okx.service import OkxDemoService
+                okx=OkxDemoService(ROOT)
+                server.okx=okx
             if args.port==8792 and not args.demo:
                 from .mobile import inspect,status
                 try:
@@ -141,6 +147,7 @@ def main(argv=None):
                     print('Panel local disponible. Ruta móvil no preparada: '+str(error),file=sys.stderr)
             service.start_worker()
             mexc.start_worker()
+            if okx is not None:okx.start_worker()
             if args.open_browser:
                 import webbrowser
                 webbrowser.open(server.origin)
@@ -150,8 +157,11 @@ def main(argv=None):
                 server.serve_forever(poll_interval=.2)
             finally:
                 server.server_close();server=None
-                try:mexc.close()
-                finally:service.close();service=None
+                try:
+                    if okx is not None:okx.close()
+                finally:
+                    try:mexc.close()
+                    finally:service.close();service=None
     except KeyboardInterrupt:
         print('Cierre solicitado; conservar datos y reconciliar en el próximo inicio manual.')
     except OSError as error:

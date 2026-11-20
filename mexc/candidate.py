@@ -21,12 +21,15 @@ import argparse
 import hashlib
 import json
 import math
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 
 from . import neural
 
-KIND = 'mexc-mlpcal'
+# Package family name. MEXC keeps 'mexc-mlpcal'; the OKX DEMO trainer process (okx.train) sets PAPER_MODEL_KIND so its
+# packages are named and recognised as OKX models, never as MEXC ones.
+KIND = os.environ.get('PAPER_MODEL_KIND', 'mexc-mlpcal')
 THRESHOLDS = [round(0.30 + 0.025 * k, 3) for k in range(17)]       # 0.30 .. 0.70
 MIN_SIGNALS = 50
 BINS = 10

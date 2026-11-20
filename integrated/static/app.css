@@ -253,3 +253,33 @@ body{background:radial-gradient(1000px 380px at 72% -140px,color-mix(in srgb,var
 .holo-detail{font-size:12.5px;color:var(--muted);min-height:20px;margin:0 0 18px}
 .holo-sub{font-size:13px;color:var(--muted);font-weight:600;margin:6px 0 8px}
 @media(max-width:700px){#mx-holo{height:420px}.holo-legend{top:112px;bottom:auto;left:14px;gap:10px;font-size:10px}.holo-controls{right:10px;bottom:10px}.holo-controls button{padding:7px 10px}}
+
+/* ---------- Environment switch (Mercado) and external OKX DEMO account ---------- */
+.env-switch{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.env-switch h2{margin:0 0 4px}.env-switch .fine{margin:0;max-width:640px}
+.env-switch .segmented button{padding:10px 16px;font-size:12.5px}
+#view-market[data-env=okx]>:not(.env-switch):not(#okx-demo){display:none}
+#okx-demo{display:grid;gap:0;grid-template-columns:minmax(0,1fr);min-width:0}#okx-demo>*{min-width:0}
+.okx-banner{border-color:color-mix(in srgb,var(--green) 30%,var(--hair))}
+.okx-steps{list-style:none;counter-reset:s;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:6px 0 16px;padding:0}
+.okx-steps li{counter-increment:s;position:relative;padding:12px 12px 12px 44px;border:1px solid var(--hair);border-radius:var(--r);background:var(--surface-2);transition:border-color var(--t),background-color var(--t)}
+.okx-steps li::before{content:counter(s);position:absolute;left:12px;top:12px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;border:1px solid var(--hair-strong);color:var(--muted)}
+.okx-steps li b{display:block;font-size:12.5px;margin-bottom:3px}.okx-steps li span{font-size:11px;color:var(--muted);line-height:1.45;display:block}
+.okx-steps li.done{border-color:color-mix(in srgb,var(--up) 45%,var(--hair));background:color-mix(in srgb,var(--up) 7%,var(--surface-2))}
+.okx-steps li.done::before{content:"✓";background:var(--up);border-color:var(--up);color:#05140d}
+.okx-blockers{margin:0 0 10px;padding-left:18px}.okx-blockers li{font-size:12px;margin:4px 0}
+.okx-result{font-size:12.5px;color:var(--amber);min-height:18px;margin:8px 0 0}.okx-result:empty{display:none}
+.okx-setup-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,1fr);gap:24px;align-items:start}
+.okx-howto{padding-left:18px}.okx-howto li{font-size:12.5px;line-height:1.6;margin:6px 0}
+.okx-cred{grid-template-columns:1fr}.okx-cred .danger{justify-self:start}
+.okx-check{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.okx-check li{font-size:12.5px;padding:9px 12px;border:1px solid var(--hair);border-radius:var(--r);background:var(--surface-2);margin:0}
+.okx-check li.pass b{color:var(--up)}.okx-check li.fail b{color:var(--down)}.okx-check li.warn b{color:var(--amber)}
+.okx-check li span{color:var(--muted)}
+.okx-chart-pick{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}.okx-chart-pick select{min-width:170px}
+#okx-chart{width:100%;height:auto;display:block;color:var(--muted);max-height:440px}
+.okx-offline{border-color:color-mix(in srgb,var(--amber) 30%,var(--hair))}.okx-offline p:first-of-type{font-size:13px;line-height:1.7;color:var(--text)}
+.brain-platform{border-left:0;margin:4px 0 14px;font-size:12px;line-height:1.6}
+td.pass{color:var(--up)}td.fail{color:var(--down)}td.warn{color:var(--amber)}
+@media(max-width:960px){.okx-steps{grid-template-columns:1fr 1fr}.okx-setup-grid{grid-template-columns:1fr}}
+@media(max-width:700px){.okx-steps{grid-template-columns:1fr}.env-switch .segmented{width:100%}.env-switch .segmented button{flex:1;padding:10px 8px}}

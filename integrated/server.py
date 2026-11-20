@@ -66,6 +66,7 @@ class IntegratedHandler(Handler):
                 '/app.js': ('app.js','application/javascript; charset=utf-8'),
                 '/mexc.js': ('mexc.js','application/javascript; charset=utf-8'),
                 '/terminal.js': ('terminal.js','application/javascript; charset=utf-8'),
+                '/okx.js': ('okx.js','application/javascript; charset=utf-8'),
                 '/app.css': ('app.css','text/css; charset=utf-8')}
             if path in assets:
                 name, mime = assets[path]
@@ -103,6 +104,8 @@ class IntegratedHandler(Handler):
                     self.respond(200, self.server.mexc.state())
             elif path in ('/api/mexc/chart', '/api/mexc/equity', '/api/mexc/inspect'):
                 self.mexc_get(path)
+            elif path in ('/api/okx/state', '/api/okx/chart', '/api/okx/equity'):
+                self.okx_get(path)
             elif path == '/api/activity':
                 try:
                     before=parse_qs(urlsplit(self.path).query).get('before',[None])[0]
@@ -147,11 +150,28 @@ class IntegratedHandler(Handler):
         except (RuleError, ValueError, KeyError) as error:
             self.respond(409, dict(ok=False, error=str(error)))
 
+    def okx_get(self, path):
+        """Read-only OKX DEMO views. Credentials are never part of any response."""
+        okx = self.server.okx
+        if okx is None:
+            self.respond(404, dict(error='Módulo OKX DEMO no configurado en este servidor'))
+            return
+        query = {k: v[0] for k, v in parse_qs(urlsplit(self.path).query).items()}
+        try:
+            if path == '/api/okx/state':
+                self.respond(200, json.loads(json.dumps(okx.state(), default=str)))
+            elif path == '/api/okx/chart':
+                self.respond(200, json.loads(json.dumps(okx.chart(query.get('instId', ''), min(1440, max(30, int(query.get('minutes', '360'))))), default=str)))
+            else:
+                self.respond(200, okx.equity_series(min(720, max(1, int(query.get('hours', '24'))))))
+        except (ValueError, KeyError) as error:
+            self.respond(409, dict(ok=False, error=str(error)))
+
     def do_POST(self):
         if not self.valid_host():
             return
         path = unquote(urlsplit(self.path).path).replace('/neural/api/', '/api/', 1)
-        allowed = {'/api/session/login','/api/session/logout','/api/control','/api/legacy-spy','/api/learning'} | MEXC_POST
+        allowed = {'/api/session/login','/api/session/logout','/api/control','/api/legacy-spy','/api/learning'} | MEXC_POST | OKX_POST
         if path not in allowed:
             self.respond(404, dict(error='Acción no disponible'))
             return
@@ -183,6 +203,8 @@ class IntegratedHandler(Handler):
             return
         if path in MEXC_POST:
             return self.mexc_post(path, body)
+        if path in OKX_POST:
+            return self.okx_post(path, body)
         try:
             if path == '/api/learning':
                 self.respond(200,self.server.service.learning_action(body.get('action'),body.get('selection'),self.token(),body.get('id')))
@@ -239,6 +261,41 @@ class IntegratedHandler(Handler):
             self.respond(500, dict(ok=False, simulated=True, error='Fallo interno MEXC; Alpaca no se ve afectada'))
 
 
+    def okx_post(self, path, body):
+        """OKX DEMO controls. Isolated from Alpaca and MEXC. The credential body is never echoed or logged."""
+        from okx.client import NetworkError, OkxError
+        from okx.credentials import CredentialError
+        from okx.profile import ProfileError
+        from okx.trader import TradeBlocked
+        okx = self.server.okx
+        if okx is None:
+            self.respond(404, dict(error='Módulo OKX DEMO no configurado en este servidor'))
+            return
+        try:
+            if path == '/api/okx/credentials':
+                if body.get('action') == 'delete':
+                    result = dict(credentials=okx.delete_credentials())
+                else:
+                    result = dict(credentials=okx.save_credentials(body.get('api_key'), body.get('secret'), body.get('passphrase')))
+                body.clear()
+            elif path == '/api/okx/check':
+                result = dict(check=okx.run_check())
+            elif path == '/api/okx/control':
+                result = dict(state=okx.control_action(body.get('action'), body.get('confirm') is True))
+            else:
+                result = dict(state=okx.save_profile(body.get('profile')))
+            self.respond(200, json.loads(json.dumps(dict(ok=True, environment='okx-demo', **result), default=str)))
+        except (CredentialError, ProfileError, TradeBlocked, OkxError, NetworkError, ValueError, TypeError, KeyError) as error:
+            body.clear()
+            self.respond(409, dict(ok=False, environment='okx-demo', error=str(error)))
+        except Exception:
+            body.clear()
+            self.respond(500, dict(ok=False, environment='okx-demo', error='Fallo interno OKX DEMO; MEXC y Alpaca no se ven afectadas'))
+
+
+OKX_POST = {'/api/okx/credentials', '/api/okx/check', '/api/okx/control', '/api/okx/profile'}
+
+
 MEXC_POST = {'/api/mexc/control', '/api/mexc/order', '/api/mexc/cancel', '/api/mexc/protection', '/api/mexc/config',
              '/api/mexc/policy', '/api/mexc/settings', '/api/mexc/learning', '/api/mexc/prepare-shutdown'}
 
@@ -247,6 +304,7 @@ class IntegratedServer(DashboardServer):
     def __init__(self, port, service, auth, origin=None):
         super().__init__(port, service, auth, origin)
         self.mexc=None
+        self.okx=None
         self.mobile_origin=None
         self.RequestHandlerClass = IntegratedHandler
         service.auth_valid = auth.valid

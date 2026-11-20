@@ -8,11 +8,11 @@ import sys
 import webbrowser
 from pathlib import Path
 
-RELEASE='paper-20261120-terminal-v1'
+RELEASE='paper-20261120-okx-demo-v1'
 ROOT=Path(__file__).resolve().parents[1]
 # Packages imported by the server process (directly or lazily). Static files are
 # read from disk on every request, so they are not part of the loaded code.
-CODE_PACKAGES=('broker','dashboard','execution','integrated','mexc','multiasset','neural_view','observation','research')
+CODE_PACKAGES=('broker','dashboard','execution','integrated','mexc','multiasset','neural_view','observation','okx','research')
 
 
 def code_fingerprint(root=ROOT):
@@ -70,6 +70,7 @@ def launch(argv=None):
     from . import (account_review, audit, broker, engine, learning, mobile, observation,  # noqa: F401
         profile, server, service, trial, workspace)
     import mexc.demo, mexc.research, mexc.service  # noqa: F401,E401 - same fingerprint window
+    import okx.service, okx.train  # noqa: F401,E401
     if code_fingerprint()!=before:raise ValueError('El código cambió durante el arranque; vuelve a ejecutar Abrir-Paper.cmd')
     # This file may run as __main__; the server module is the single holder.
     server.LOADED_CODE=before
