@@ -77,6 +77,21 @@ const count=(node,tag)=>{let n=0;(function walk(x){if(x.tag===tag)n++;for(const 
  const sb=ids.get('mx-pos-body');for(const tr of sb.children){assert.strictEqual(tr.children[11].attrs.class,'neutral');assert(tr.children[7].textContent.includes('antiguo'));}
  assert(ids.get('mx-valuation-note').textContent.includes('Datos antiguos')&&ids.get('mx-valuation-note').warn,'stale warning');
  liveState=JSON.parse(JSON.stringify(state));context.PaperTerminal.render(liveState);
+ // --- animation reflects received changes only: identical data -> no flash; a changed value -> flash on that tile only
+ context.PaperTerminal.render(liveState);
+ assert(ids.get('mx-tiles').children.every(tl=>!String(tl.attrs.class).includes('flash')),'No flash when nothing changed');
+ const changed=JSON.parse(JSON.stringify(state));changed.portfolio.summary.total.equity=state.portfolio.summary.total.equity+1.23;
+ context.PaperTerminal.render(changed);
+ const flashed=ids.get('mx-tiles').children.filter(tl=>String(tl.attrs.class).includes('flash'));
+ assert.strictEqual(flashed.length,1,'Only the changed tile flashes');assert(flashed[0].text.includes('Patrimonio'));
+ context.PaperTerminal.render(liveState);
+ // --- offline (after a restart, before observation): positions shown as recorded, not valued, with an explicit note
+ const off=JSON.parse(JSON.stringify(state));for(const p of off.portfolio.positions){p.reliable=false;p.unrealized=null;p.pct=null;p.valuation_price=null;p.quote_age_s=null;}
+ off.portfolio.summary.offline_markets=['spot','futures'];off.portfolio.summary.stale_positions=off.portfolio.positions.length;off.portfolio.summary.valuation_complete=false;
+ context.PaperTerminal.render(off);
+ assert(ids.get('mx-valuation-note').textContent.includes('Sin cotizaciones')&&ids.get('mx-valuation-note').textContent.includes('Iniciar observación'));
+ for(const tr of ids.get('mx-pos-body').children){assert.strictEqual(tr.children[11].textContent,'—');assert.strictEqual(tr.children[11].attrs.class,'neutral');}
+ context.PaperTerminal.render(liveState);
  // --- assets: observed vs operable vs neural coverage, filters
  const total=state.assets.length;assert.strictEqual(ids.get('mx-assets').children.length,total);
  assert(ids.get('mx-assets-count').textContent.includes('con cobertura neuronal'));
