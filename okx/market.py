@@ -22,6 +22,12 @@ UNIVERSE_MAX = 60                 # technical limit per market (same as the prof
 MIN_VOLUME_USD = 10000            # 24 h quote volume below this is not liquid enough to trade 10 USDT entries
 MAX_SPREAD = D('0.005')           # 50 bp: wider spreads are rejected by the entry rules anyway
 DISCARD_SHOWN = 300
+REASON_LABELS = dict(
+    modo_cuenta='modo de cuenta (Spot): perpetuos bloqueados', perfil='desactivado en el perfil OKX',
+    cuenta='no disponible para esta cuenta (GET /account/instruments)', estado='instrumento no «live» en OKX',
+    liquidez='liquidez: volumen 24 h o profundidad insuficientes', spread='spread mayor que el máximo',
+    minimo='orden mínima de OKX mayor que 10 USDT por entrada (nominal + comisión)', datos='sin cotización o datos incompletos',
+    cupo='elegible, pero fuera del cupo solicitado (límite técnico 60 por mercado)')
 
 
 def _day(ms):
@@ -73,7 +79,7 @@ class MarketData:
             catalog = [i for i in instruments.values() if i.inst_type == kind]
             known = None if account_ids is None or account_ids.get(kind) is None else set(account_ids[kind])
             rows = self.client.get('/api/v5/market/tickers', dict(instType=kind))
-            ranked, seen = [], set()
+            ranked, seen, by_cat = [], set(), {}
             fee = fees.get(kind, ins.DEFAULT_FEES[kind])
             for row in rows:
                 inst = instruments.get(row.get('instId'))
@@ -93,30 +99,38 @@ class MarketData:
                 spread = (ask - bid) / ((ask + bid) / 2) if bid > 0 and ask >= bid else None
                 depth = min(bsz, asz) * inst.ct_val * ((bid + ask) / 2) if spread is not None else D(0)
                 min_cost = None
+                cats = []
+
+                def why(cat, text):
+                    reasons.append(text)
+                    if cat not in cats:
+                        cats.append(cat)
                 if not inst.tradable:
-                    reasons.append(f'estado {inst.state} en OKX')
+                    why('estado', f'estado {inst.state} en OKX')
                 if known is not None and inst.inst_id not in known:
-                    reasons.append('no disponible para esta cuenta (GET /account/instruments)')
+                    why('cuenta', 'no disponible para esta cuenta (GET /account/instruments)')
                 if usd < MIN_VOLUME_USD:
-                    reasons.append(f'volumen 24 h {usd:.0f} USDT < {MIN_VOLUME_USD} USDT')
+                    why('liquidez', f'volumen 24 h {usd:.0f} USDT < {MIN_VOLUME_USD} USDT')
                 if spread is None:
-                    reasons.append('sin precio de compra/venta')
+                    why('datos', 'sin precio de compra/venta')
                 else:
                     if spread > MAX_SPREAD:
-                        reasons.append(f'spread {spread * 10000:.1f} pb > {MAX_SPREAD * 10000:.0f} pb')
+                        why('spread', f'spread {spread * 10000:.1f} pb > {MAX_SPREAD * 10000:.0f} pb')
                     if depth < budget:
-                        reasons.append(f'profundidad en el mejor precio {depth:.2f} USDT < {budget} USDT')
+                        why('liquidez', f'profundidad en el mejor precio {depth:.2f} USDT < {budget} USDT')
                     smallest = max(inst.min_sz, inst.lot)
                     min_cost = smallest * inst.ct_val * ask * (1 + fee)
                     try:
                         ins.entry_size(inst, ask * (1 + ins.SLIPPAGE), budget, fee)
                     except ins.SizingError:
-                        reasons.append(f'orden mínima {min_cost:.2f} USDT > {budget} USDT por entrada')
+                        why('minimo', f'orden mínima {min_cost:.2f} USDT > {budget} USDT por entrada')
                 item = dict(inst_id=inst.inst_id, market=key, base=inst.base, volume_usd=float(round(usd, 2)),
                             spread_bps=None if spread is None else float(round(spread * 10000, 2)),
                             depth_usd=float(round(depth, 2)), min_cost=None if min_cost is None else float(round(min_cost, 4)))
                 if reasons:
-                    discarded.append(dict(item, reasons=reasons))
+                    discarded.append(dict(item, reasons=reasons, categories=cats))
+                    for cat in cats:
+                        by_cat[cat] = by_cat.get(cat, 0) + 1
                 else:
                     ranked.append((usd, item))
             ranked.sort(key=lambda r: r[0], reverse=True)
@@ -129,7 +143,13 @@ class MarketData:
                            'multimoneda en la web/app de OKX (la primera vez solo se puede hacer allí)')
             chosen = [] if blocked else [item for _, item in ranked[:want]]
             for _, item in ranked[len(chosen):]:
-                discarded.append(dict(item, reasons=[f'no observado: {blocked}'] if blocked else [f'elegible, fuera de los {want} de mayor volumen']))
+                cat = ('perfil' if not enabled else 'modo_cuenta') if blocked else 'cupo'
+                by_cat[cat] = by_cat.get(cat, 0) + 1
+                discarded.append(dict(item, reasons=[f'no observado: {blocked}'] if blocked else [f'elegible, fuera de los {want} de mayor volumen'],
+                                      categories=[cat]))
+            missing_quote = len([i for i in catalog if i.inst_id not in seen])
+            if missing_quote:
+                by_cat['datos'] = by_cat.get('datos', 0) + missing_quote
             label = 'Spot' if key == 'spot' else 'Perpetuos'
             if blocked:
                 limitations.append(f'{label}: solicitados {want}, observados 0 — {blocked}')
@@ -139,7 +159,8 @@ class MarketData:
             picked[key] = [i['inst_id'] for i in chosen]
             report[key] = dict(requested=want, catalog=len(catalog), live=sum(1 for i in catalog if i.tradable),
                                account=None if known is None else len(known & {i.inst_id for i in catalog}),
-                               quoted=len(seen), eligible=len(ranked), selected=len(chosen), blocked=blocked, chosen=chosen)
+                               quoted=len(seen), eligible=len(ranked), selected=len(chosen), blocked=blocked, chosen=chosen,
+                               reasons=by_cat, missing_quote=missing_quote, technical_max=UNIVERSE_MAX)
         pins = []
         for inst_id in pinned:
             key = 'swap' if inst_id.endswith('-SWAP') else 'spot'

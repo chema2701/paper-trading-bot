@@ -342,3 +342,24 @@ td.pass{color:var(--up)}td.fail{color:var(--down)}td.warn{color:var(--amber)}
  .okx-cap{grid-template-columns:1fr 1fr}
 }
 @media(prefers-reduced-motion:reduce){.okx-pf-row{transition:none}}
+/* OKX DEMO: environment-scoped views, requirement sections, key authorization, contrast with OKX (20/11) */
+.env-okx-only{display:none}
+.view[data-env=okx] .env-okx-only{display:block}
+#view-model[data-env=okx]>section:not(.env-okx-only):not(.envbar),#view-history[data-env=okx]>section:not(.env-okx-only):not(.envbar),#view-activity[data-env=okx]>section:not(.env-okx-only):not(.envbar){display:none}
+.env-tag{display:block;margin-bottom:4px;color:var(--amber)}
+.okx-sections{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:0 0 12px}
+.okx-sec{border:1px solid var(--line);border-radius:var(--r,8px);padding:10px 12px;background:var(--surface-2,transparent);min-width:0}
+.okx-sec b{display:block;font-size:11px;color:var(--muted);letter-spacing:.3px;text-transform:uppercase}
+.okx-sec strong{display:block;font-size:15px;margin:4px 0}
+.okx-sec small{display:block;font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.okx-sec.pass strong{color:var(--up)}.okx-sec.fail strong{color:var(--down)}.okx-sec.warn strong{color:var(--amber)}
+.okx-recon{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.okx-recon .fine{flex:1 1 260px;margin:0}
+.okx-brain-warn{border-left:3px solid var(--amber);padding-left:10px}
+.okx-policy-line{font-size:13px;border-left:3px solid var(--green);padding-left:10px;overflow-wrap:anywhere}
+.okx-gap-title{margin-top:14px}
+.okx-activity article{padding:8px 0;border-bottom:1px solid var(--line)}
+.okx-activity time{font-size:10px;color:var(--subtle)}
+.okx-activity p{font-size:11px;margin:4px 0 0;overflow-wrap:anywhere}
+#okx-auth-card .mx-tiles{margin:10px 0}
+@media(max-width:700px){.okx-sections{grid-template-columns:1fr 1fr}.okx-recon button{width:100%}}

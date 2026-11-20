@@ -122,5 +122,27 @@ const rowsOf=()=>ids.get('okx-pf-body').children,insts=()=>rowsOf().map(r=>r.att
  const posts=calls.filter(c=>c.method==='POST');assert.strictEqual(posts.length,1);assert.strictEqual(posts[0].path,'/api/okx/universe');
  assert.strictEqual(JSON.stringify(posts[0].body),JSON.stringify({universe:{spot:60,swap:60,refresh_minutes:30}}));
  goto.find(b=>b.dataset.goto==='portfolio').events.click();assert.strictEqual(navs.clicked,'portfolio','link from Mercado to Cartera');
+ // ---- requirement sections, key authorization and universe gaps (20/11)
+ assert(!ids.get('okx-limits').text.includes('no restringe instrumentos'),'the false claim about per-key instruments is gone');
+ assert(ids.get('okx-limits').text.includes('50123'),'limits explain the 50123 key restriction');
+ const secText=ids.get('okx-check-sections').text;
+ assert(state.check&&state.check.sections?secText.includes('Spot')&&secText.includes('Perpetuos')&&secText.includes('Autorización'):secText.includes('versión anterior'),secText);
+ assert(ids.get('okx-gap').text.includes('solicitados')&&ids.get('okx-gap').text.includes('operables ahora'),ids.get('okx-gap').text);
+ assert(ids.get('okx-auth-tiles').text.includes('Sin verificar')&&ids.get('okx-auth-source').textContent.includes('consulta oficial'),'authorization card');
+ assert(ids.get('okx-observed').children[0].text.match(/Autorizado|Bloqueado|Sin verificar|volver/),'authorization column');
+ pfPayload=portfolio;O.setView('portfolio');await tick();
+ assert(ids.get('okx-order-classes').text.includes('ejecutada')&&ids.get('okx-order-classes').text.includes('Rechazadas por permisos'),'order classes in Cartera: '+ids.get('okx-order-classes').text);
+ assert(ids.get('okx-orders').children.some(r=>r.text.match(/Ejecutada|Cancelada/)),'order rows labelled by class');
+ // ---- Modelo / Cerebro / Históricos / Actividad show OKX when OKX DEMO is selected; only GET
+ calls.length=0;
+ for(const v of ['model','neural','history','activity']){O.setView(v);await tick();}
+ assert(calls.length>0&&calls.every(c=>c.method==='GET'&&c.path==='/api/okx/state'),JSON.stringify(calls));
+ assert(ids.get('okx-model-policy').textContent.includes('okx-rules-v1'),ids.get('okx-model-policy').textContent);
+ assert(ids.get('okx-model-summary').text.includes('no cuentan como entrenamiento'),'attempts vs trainings');
+ assert(ids.get('okx-model-req').children.length===2,'requirements per market');
+ assert(!ids.get('okx-model-stage').textContent.includes('MEXC'),ids.get('okx-model-stage').textContent);
+ assert(ids.get('okx-brain-info').text.includes('No existe modelo neuronal OKX')&&ids.get('okx-brain-info').text.includes('no controla OKX'),'brain names the platform');
+ assert(ids.get('okx-activity').children.length>0&&ids.get('okx-activity').text.includes('OKX DEMO'),'activity labelled OKX DEMO');
+ assert.strictEqual(ids.get('view-model').dataset.env,'okx');
  console.log('OK okx portfolio DOM');
 })().catch(e=>{console.error(e);process.exit(1);});

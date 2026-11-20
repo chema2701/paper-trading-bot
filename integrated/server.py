@@ -104,7 +104,7 @@ class IntegratedHandler(Handler):
                     self.respond(200, self.server.mexc.state())
             elif path in ('/api/mexc/chart', '/api/mexc/equity', '/api/mexc/inspect'):
                 self.mexc_get(path)
-            elif path in ('/api/okx/state', '/api/okx/chart', '/api/okx/equity', '/api/okx/live', '/api/okx/portfolio'):
+            elif path in ('/api/okx/state', '/api/okx/chart', '/api/okx/equity', '/api/okx/live', '/api/okx/portfolio', '/api/okx/reconcile'):
                 self.okx_get(path)
             elif path == '/api/activity':
                 try:
@@ -164,6 +164,13 @@ class IntegratedHandler(Handler):
                 self.respond(200, json.loads(json.dumps(okx.live(), default=str)))       # memory only: never calls OKX
             elif path == '/api/okx/portfolio':
                 self.respond(200, json.loads(json.dumps(okx.portfolio(), default=str)))
+            elif path == '/api/okx/reconcile':      # GET-only contrast with OKX (orders/fills history, positions, balance)
+                from okx.client import NetworkError, OkxError
+                from okx.trader import TradeBlocked
+                try:
+                    self.respond(200, json.loads(json.dumps(okx.reconcile(), default=str)))
+                except (OkxError, NetworkError, TradeBlocked, RuntimeError) as error:
+                    self.respond(409, dict(ok=False, environment='okx-demo', error=f'No se pudo contrastar con OKX: {error}'))
             elif path == '/api/okx/chart':
                 self.respond(200, json.loads(json.dumps(okx.chart(query.get('instId', ''), min(1440, max(30, int(query.get('minutes', '360'))))), default=str)))
             else:

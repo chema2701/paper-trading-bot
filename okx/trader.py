@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 from . import instruments as ins
+from .authorization import PERMISSION_CODES
 from .client import ORDER_NOT_FOUND, NetworkError, OkxError, Uncertain
 from .journal import OPEN_STATUSES, new_client_id, utc
 
@@ -41,6 +42,7 @@ class Trader:
         self.account_instruments_error = None
         self.last_fill_sync = {}
         self.errors = []
+        self.authorization = None      # okx.authorization.Authorization: learns per-instrument permission from OKX answers
 
     # ---- account context ---------------------------------------------------------------------------
     def load_account(self):
@@ -126,9 +128,14 @@ class Trader:
             return self.journal.intent(cl_ord_id)
         except OkxError as error:
             self.journal.set_status(cl_ord_id, 'rejected', reason=f'{error.code}: {error.message}')
+            if self.authorization is not None and str(error.code) in PERMISSION_CODES:
+                self.authorization.record_rejection(body['instId'], 'SWAP' if body['instId'].endswith('-SWAP') else 'SPOT',
+                                                    error.code, error.message, cl_ord_id)
             return self.journal.intent(cl_ord_id)
         row = rows[0] if rows else {}
         self.journal.set_status(cl_ord_id, 'submitted', ord_id=row.get('ordId'))
+        if self.authorization is not None:
+            self.authorization.record_accepted(body['instId'], 'SWAP' if body['instId'].endswith('-SWAP') else 'SPOT', cl_ord_id)
         return self.journal.intent(cl_ord_id)
 
     def open(self, inst, direction, quote, budget, stop_pct, take_pct, lever, policy, decision):
@@ -139,6 +146,10 @@ class Trader:
             raise TradeBlocked('La cuenta demo está en modo Spot: los perpetuos requieren modo Futuros o Margen multimoneda')
         if inst.inst_type == 'SPOT' and direction != 'long':
             raise TradeBlocked('Spot solo abre largos (sin préstamo de margen)')
+        if self.authorization is not None and self.authorization.blocked(inst.inst_id):
+            d = self.authorization.detail(inst.inst_id)
+            raise TradeBlocked(f'OKX rechazó {inst.inst_id} por permisos de la clave ({d.get("code")}: {d.get("meaning")}); '
+                               'pulsa «Volver a comprobar permisos» tras cambiar la clave en OKX')
         side = 'buy' if direction == 'long' else 'sell'
         bid, ask = quote['bid'], quote['ask']
         px = ins.limit_price(inst, side, bid, ask)

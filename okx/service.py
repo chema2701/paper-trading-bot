@@ -22,10 +22,11 @@ from mexc import learning as learning_mod
 from mexc import policy as rules
 
 from . import LABEL, instruments as ins, profile as profile_mod
+from .authorization import Authorization
 from .client import DEMO_WS, WRONG_ENVIRONMENT, DemoClient, NetworkError, OkxError
 from .credentials import CredentialError, CredentialStore
 from .journal import OPEN_STATUSES, Journal, utc
-from .market import MarketData, market_of
+from .market import REASON_LABELS, MarketData, market_of
 from .trader import Trader, TradeBlocked
 from .ws import Stream, WebSocket
 
@@ -81,6 +82,8 @@ class OkxDemoService:
         self.client = client or DemoClient(self._creds)
         self.journal = Journal(self.runtime / 'journal.sqlite3')
         self.trader = Trader(self.client, self.journal)
+        self.authorization = Authorization(self.runtime / 'authorization.json', self.journal)
+        self.trader.authorization = self.authorization
         self.market = MarketData(self.client, self.data_dir, clock)
         self.control_path = self.runtime / 'control.json'
         self.check_path = self.runtime / 'check.json'
@@ -113,6 +116,7 @@ class OkxDemoService:
         self.learning = learning_mod.LearningManager(self.runtime / 'learning', self.data_dir, self.runtime / 'models', clock,
                                                      settings=settings, spawn=learning_spawn, client=None)
         self.learning.command = [sys.executable, '-B', '-X', 'utf8', '-m', 'okx.train']
+        self.learning.platform = 'OKX DEMO'
         self.learning.gate = lambda: self.control.get('observing', False)
         self.learning.incumbent_getter = lambda market: self.learning.published(market)
         self._rebuild_book()                          # positions visible (and always observed) from the journal right after a restart
@@ -193,8 +197,8 @@ class OkxDemoService:
     def run_check(self):
         steps = []
 
-        def step(name, ok, detail, required=True):
-            steps.append(dict(name=name, ok=bool(ok), detail=detail, required=required))
+        def step(name, ok, detail, required=True, group='conexion'):
+            steps.append(dict(name=name, ok=bool(ok), detail=detail, required=required, group=group))
             return ok
 
         creds = self.store.status()
@@ -219,7 +223,9 @@ class OkxDemoService:
             account = self.trader.load_account()
         except OkxError as error:
             hint = (' — la clave no corresponde a Demo Trading (créala en Trade → Demo Trading → Personal Center → Demo Trading API)'
-                    if error.code in WRONG_ENVIRONMENT else '')
+                    if error.code in WRONG_ENVIRONMENT else
+                    ' — la clave tiene una lista blanca de IP que no incluye la IP pública actual de este equipo: añádela (o quita la '
+                    'restricción) al editar la clave en OKX Demo; este programa no cambia la clave' if str(error.code) == '50110' else '')
             step('Autenticación en OKX DEMO', False, f'{error.code}: {error.message}{hint}')
             return self._finish_check(steps)
         except NetworkError as error:
@@ -233,40 +239,49 @@ class OkxDemoService:
         level = str(account.get('acctLv'))
         names = {'1': 'Spot', '2': 'Futuros', '3': 'Margen multimoneda', '4': 'Margen de cartera'}
         step('Modo de cuenta', level in ('1', '2', '3'), f'{names.get(level, level)}' + (
-            ' — spot operable' if level == '1' else
-            ' — no compatible con esta integración (margen aislado)' if level == '4' else ' — spot y perpetuos disponibles'))
+            ' — spot operable; perpetuos NO' if level == '1' else
+            ' — no compatible con esta integración (margen de cartera)' if level == '4' else ' — spot y perpetuos operables'), group='spot')
         swap_wanted = bool(self.valid and self.valid['swap']['enabled'])
         if level == '1':
             step('Perpetuos operables', False, 'NO: la cuenta demo está en modo Spot. Los perpetuos requieren cambiar la cuenta demo a modo '
                  'Futuros o Margen multimoneda en la web/app de OKX (la primera vez solo se puede hacer allí). Hasta entonces el bot '
-                 'solo observa y opera spot' + ('' if swap_wanted else ' (además están desactivados en el perfil)'), required=False)
+                 'solo observa y opera spot' + ('' if swap_wanted else ' (además están desactivados en el perfil)'), required=False, group='perpetuos')
         ip = str(account.get('ip') or '')
-        step('Restricciones de la clave', True, f'Permisos {perm or "—"}; ' + (f'vinculada a {len(ip.split(","))} IP' if ip else 'sin IP vinculada')
-             + '. OKX no limita instrumentos por clave: la disponibilidad depende del modo de cuenta y de GET /account/instruments. '
-             'Este programa nunca cambia permisos ni modo de la cuenta.', required=False)
-        step('Modo de posición', True, 'Largo/corto' if account.get('posMode') == 'long_short_mode' else 'Neto', required=False)
+        known = self.authorization.view()
+        step('Autorización por instrumento', True, f'Permisos generales de la clave: {perm or "—"}; '
+             + (f'vinculada a {len(ip.split(","))} IP' if ip else 'sin IP vinculada') + '. OKX puede limitar en la propia clave las '
+             'criptomonedas operables (rechazo 50123) y no ofrece una consulta oficial para leer esa lista: cada instrumento queda '
+             '«sin verificar» hasta que OKX acepte o rechace una orden. Con evidencia de OKX: '
+             f'{len(known["authorized"])} autorizados ({", ".join(known["authorized"][:8]) or "ninguno"}), '
+             f'{len(known["blocked"])} bloqueados por permisos ({", ".join(b["inst_id"] for b in known["blocked"][:8]) or "ninguno"}). '
+             'Este programa nunca cambia permisos ni modo de la cuenta.', required=False, group='autorizacion')
+        step('Modo de posición', True, 'Largo/corto' if account.get('posMode') == 'long_short_mode' else 'Neto', required=False, group='perpetuos')
         try:
             self._refresh_balance()
             usdt = self._usdt()
             budget = self.valid['per_entry_usd'] if self.valid else D(10)
             step('Saldo USDT en la cuenta demo', usdt['avail'] >= budget,
-                 f'Disponible {usdt["avail"]:.2f} USDT · patrimonio total {self.balance.get("totalEq", "—")} USD (dato de OKX)')
+                 f'Disponible {usdt["avail"]:.2f} USDT · patrimonio total {self.balance.get("totalEq", "—")} USD (dato de OKX; incluye los '
+                 'fondos iniciales de la demo, no son resultados del bot)', group='spot')
         except (OkxError, NetworkError) as error:
-            step('Saldo de la cuenta demo', False, str(error))
+            step('Saldo de la cuenta demo', False, str(error), group='spot')
+        spot_live = swap_live = 0
         try:
             found = self.trader.load_instruments()
-            spot = sum(1 for i in found.values() if i.inst_type == 'SPOT' and i.tradable)
-            swap = sum(1 for i in found.values() if i.inst_type == 'SWAP' and i.tradable)
-            step('Instrumentos disponibles en demo', spot + swap > 0, f'{spot} spot /USDT y {swap} perpetuos USDT en estado live')
+            spot_live = sum(1 for i in found.values() if i.inst_type == 'SPOT' and i.tradable)
+            swap_live = sum(1 for i in found.values() if i.inst_type == 'SWAP' and i.tradable)
+            step('Instrumentos existentes en demo', spot_live + swap_live > 0,
+                 f'{spot_live} spot /USDT y {swap_live} perpetuos USDT en estado live (catálogo público: existir no implica poder operarlos)')
         except (OkxError, NetworkError) as error:
-            step('Instrumentos disponibles en demo', False, str(error))
+            step('Instrumentos existentes en demo', False, str(error))
         avail = self.trader.load_account_instruments()
         if all(v is not None for v in avail.values()):
-            step('Instrumentos de esta cuenta', True, f'{len(avail["SPOT"])} spot y {len(avail["SWAP"])} perpetuos según GET /account/instruments',
-                 required=False)
+            step('Instrumentos disponibles para la cuenta', True, f'{len(avail["SPOT"])} spot y {len(avail["SWAP"])} perpetuos según GET '
+                 '/account/instruments. «Disponible» no significa que la clave esté autorizada a operarlo (ver autorización por instrumento)',
+                 required=False, group='autorizacion')
         else:
-            step('Instrumentos de esta cuenta', False, f'No verificado ({self.trader.account_instruments_error}); se usa el catálogo público',
-                 required=False)
+            step('Instrumentos disponibles para la cuenta', False, f'No verificado ({self.trader.account_instruments_error}); se usa el catálogo público',
+                 required=False, group='autorizacion')
         fees = self.trader.load_fees()
         step('Comisiones de la cuenta', True, ' · '.join(f'{k}: {v[0] * 100:.3f} % ({v[1]})' for k, v in fees.items()), required=False)
         step('Perfil de riesgo OKX', self.valid is not None, self.profile.get('error') or
@@ -288,11 +303,50 @@ class OkxDemoService:
                 step(label, False, f'{type(error).__name__}: {error}', required=kind == 'private')
         return self._finish_check(steps)
 
+    def _sections(self, steps):
+        """The four separate answers shown by the dashboard. 'passed' (used to allow observation/trading) means: connection OK
+        and at least ONE market (spot or perpetuals) meets its requirements. It never claims perpetuals work in Spot mode."""
+        def group_ok(group):
+            items = [s for s in steps if s.get('group', 'conexion') == group and s['required']]
+            return bool(items) and all(s['ok'] for s in items), [s['name'] for s in items if not s['ok']]
+        conn_ok, conn_fail = group_ok('conexion')
+        conn_ok = conn_ok and len(steps) > 3
+        spot_ok, spot_fail = group_ok('spot')
+        valid = self.valid or {}
+        account = self.trader.account or {}
+        level = str(account.get('acctLv')) if account else None
+        spot_enabled = bool((valid.get('spot') or {}).get('enabled'))
+        swap_enabled = bool((valid.get('swap') or {}).get('enabled'))
+        spot_ready = conn_ok and spot_ok and spot_enabled and level in ('1', '2', '3')
+        swap_ready = conn_ok and spot_ok and swap_enabled and level in ('2', '3')
+        if not conn_ok:
+            spot_reason = swap_reason = 'conexión o autenticación sin completar: ' + (', '.join(conn_fail) or 'comprobación incompleta')
+        else:
+            spot_reason = (None if spot_ready else 'desactivado en el perfil OKX' if not spot_enabled else
+                           'modo de cuenta no compatible' if level not in ('1', '2', '3') else ', '.join(spot_fail) or 'requisitos sin cumplir')
+            swap_reason = (None if swap_ready else 'la cuenta demo está en modo Spot: OKX no permite perpetuos en ese modo; cámbialo tú en '
+                           'OKX Demo (este programa no lo cambia)' if level == '1' else 'desactivado en el perfil OKX' if not swap_enabled else
+                           'modo de cuenta no compatible (margen de cartera)' if level == '4' else ', '.join(spot_fail) or 'requisitos sin cumplir')
+        known = self.authorization.view()
+        return dict(
+            connection=dict(ok=conn_ok, text='Conexión y autenticación con OKX DEMO correctas' if conn_ok else
+                            'Conexión o autenticación con fallos: ' + (', '.join(conn_fail) or 'comprobación incompleta')),
+            spot=dict(ok=spot_ready, state='habilitado' if spot_ready else 'bloqueado', reason=spot_reason),
+            swap=dict(ok=swap_ready, state='habilitado' if swap_ready else 'bloqueado', reason=swap_reason),
+            authorization=dict(state='sin_verificar_por_consulta', authorized=known['authorized'],
+                               blocked=[b['inst_id'] for b in known['blocked']], rechecking=known['rechecking'], text=known['source']),
+            summary=('Conexión correcta' if conn_ok else 'Conexión con fallos') + ' · Spot ' + ('habilitado' if spot_ready else 'bloqueado')
+                    + ' · Perpetuos ' + ('habilitados' if swap_ready else 'bloqueados')
+                    + f' · Autorización por instrumento: {len(known["authorized"])} con evidencia, {len(known["blocked"])} bloqueados, resto sin verificar')
+
     def _finish_check(self, steps):
-        passed = all(s['ok'] for s in steps if s['required']) and len(steps) > 3
-        self.check = dict(at=self.clock().isoformat(), passed=passed, steps=steps, fingerprint=self.store.status().get('fingerprint'))
+        sections = self._sections(steps)
+        required_ok = all(s['ok'] for s in steps if s['required'] and s.get('group', 'conexion') in ('conexion', 'spot'))
+        passed = bool(required_ok and sections['connection']['ok'] and (sections['spot']['ok'] or sections['swap']['ok']))
+        self.check = dict(at=self.clock().isoformat(), passed=passed, steps=steps, sections=sections,
+                          fingerprint=self.store.status().get('fingerprint'))
         self._write(self.check_path, self.check)
-        self.journal.log('check', passed=passed, failed=[s['name'] for s in steps if not s['ok']])
+        self.journal.log('check', passed=passed, failed=[s['name'] for s in steps if not s['ok']], summary=sections['summary'])
         return self.check
 
     # ---- controls ---------------------------------------------------------------------------------------
@@ -327,6 +381,11 @@ class OkxDemoService:
                 self._save_control()
                 self.journal.log('trading_started', policy=POLICY, profile={k: str(v) for k, v in self.valid.items()})
                 self._note('Operaciones demo iniciadas por el propietario')
+            elif action == 'recheck_permissions':
+                changed = self.authorization.recheck()
+                self.journal.log('permissions_recheck', instruments=changed)
+                self._note(f'Permisos por volver a comprobar: {len(changed)} instrumento(s). No se envía ninguna orden ahora: cada uno '
+                           'se intentará una sola vez cuando la estrategia dé una señal con las operaciones iniciadas.')
             elif action in ('trade_pause', 'stop'):
                 self.trading = False
                 self.control.update(hold=True, hold_reason='Pausa manual del propietario', trading_session_at=None)
@@ -711,6 +770,12 @@ class OkxDemoService:
             if any(p['inst_id'] == inst_id for p in open_positions):
                 self.decisions[inst_id] = dict(decision='mantener', reasons=['Posición del bot abierta'], at=now.isoformat())
                 continue
+            if self.authorization.blocked(inst_id):
+                d = self.authorization.detail(inst_id)
+                self.decisions[inst_id] = dict(decision='bloqueada_permiso', at=now.isoformat(), reasons=[
+                    f'OKX rechazó la entrada por permisos de la clave ({d.get("code")}: {d.get("meaning")}; {d.get("rejections")} rechazo(s), '
+                    f'último {d.get("last_rejected_at")}). No se repite la orden: se vuelve a intentar solo tras «Volver a comprobar permisos».'])
+                continue
             if inst.base in exposure:
                 reasons.append(f'Ya hay exposición del bot en {inst.base} (spot o perpetuo)')
             if count >= valid['max_open_positions']:
@@ -750,6 +815,10 @@ class OkxDemoService:
                 continue
             except (OkxError, NetworkError) as error:
                 self.decisions[inst_id] = dict(decision='error', reasons=[f'{error}'], at=now.isoformat())
+                continue
+            if intent['status'] == 'rejected':
+                self.decisions[inst_id] = dict(decision='rechazada por OKX', reasons=[intent.get('reason') or 'rechazo sin detalle'],
+                                               at=now.isoformat(), policy=POLICY, status='rejected', cl_ord_id=intent['cl_ord_id'])
                 continue
             self.decisions[inst_id] = dict(decision='entrada enviada', reasons=why, at=now.isoformat(), policy=POLICY,
                                            status=intent['status'], cl_ord_id=intent['cl_ord_id'])
@@ -887,6 +956,13 @@ class OkxDemoService:
             margin_used = sum((D(p['margin']) for p in positions if p['margin']), D(0))
             spot_invested = sum((D(p['nominal_entry']) for p in positions if p['inst_type'] == 'SPOT'), D(0))
             fills = self.journal.fills(limit=200)
+            from .authorization import permission_code
+            from .reconcile import classify
+            order_classes, permission_rejections = {}, 0
+            for intent in self.journal.intents(limit=1_000_000):
+                c = classify(intent)
+                order_classes[c] = order_classes.get(c, 0) + 1
+                permission_rejections += bool(intent['status'] == 'rejected' and permission_code(intent['reason']))
             by_role = {}
             for f in fills:
                 if f['position_id']:
@@ -903,6 +979,7 @@ class OkxDemoService:
                 fees_open=str((-fees_open).quantize(D('0.0001'))), fees_closed=str((-fees_closed).quantize(D('0.0001'))),
                 fees_by_role={k: str((-v).quantize(D('0.0001'))) for k, v in by_role.items()},
                 bot_result=str((realized + sum(upl, D(0))).quantize(D('0.0001'))),
+                order_classes=order_classes, permission_rejections=permission_rejections,
                 open_count=len(positions), max_positions=valid.get('max_open_positions'), per_entry_usd=str(valid.get('per_entry_usd') or ''),
                 fee_rates={k: dict(rate=str(v[0]), source=v[1]) for k, v in self.trader.fees.items()},
                 attribution=('Patrimonio y efectivo son los de la cuenta OKX DEMO completa, incluidos los fondos iniciales que entrega OKX. '
@@ -926,6 +1003,122 @@ class OkxDemoService:
                                       'Sin modelo OKX publicado: cobertura neuronal 0 instrumentos. Ningún modelo MEXC se aplica a OKX.')),
                     pinned=uni.get('pinned') or [])
 
+    def _data_inventory(self):
+        """Stored 1 m bars per observed symbol (live + backfill where the trainer reads it). Cached 60 s: files are read, not OKX."""
+        cached = getattr(self, '_inv_cache', None)
+        if cached and time.monotonic() - cached[0] < 60:
+            return cached[1]
+        out = {}
+        for market, sources in (('spot', ('bars',)), ('futures', ('bars', 'backfill'))):
+            best = dict(symbol=None, bars=0, days=0)
+            folder = self.data_dir / market
+            names = set()
+            for source in sources:
+                base = folder / source
+                if base.exists():
+                    names.update(p.name for p in base.iterdir() if p.is_dir())
+            for name in names:
+                stamps, days = set(), set()
+                for source in sources:
+                    for path in (folder / source / name).glob('*.jsonl'):
+                        days.add(path.stem)
+                        try:
+                            stamps.update(line.split(',', 1)[0] for line in path.read_text(encoding='utf-8').splitlines() if line)
+                        except OSError:
+                            continue
+                if len(stamps) > best['bars']:
+                    best = dict(symbol=name, bars=len(stamps), days=len(days))
+            out[market] = dict(symbols=len(names), best=best, sources=list(sources))
+        self._inv_cache = (time.monotonic(), out)
+        return out
+
+    def learning_view(self):
+        """What the OKX learning loop is really doing, from its own files. A run that stopped for lack of data is an ATTEMPT,
+        not a completed training; criteria come from the shared audited trainer and are never relaxed here."""
+        from mexc import neural, trainer
+        base = self.learning.view()
+        runs = []
+        try:
+            runs = [json.loads(line) for line in (self.runtime / 'learning' / 'runs.jsonl').read_text(encoding='utf-8').splitlines() if line]
+        except (OSError, ValueError):
+            pass
+        completed = [r for r in runs if r.get('version')]
+        insufficient = [r for r in runs if r.get('status') == 'datos_insuficientes']
+        running = base.get('running')
+        stage_names = dict(preparar_datos='preparando datos', entrenar='entrenando', calibrar='entrenando (calibración)',
+                           prueba_sellada_nueva='evaluando en una prueba sellada nueva', comparar='evaluando (comparación con referencias)')
+        if running:
+            stage = stage_names.get(((running.get('progress') or {}).get('stage')), 'entrenando')
+        elif not base.get('enabled', True):
+            stage = 'desactivado'
+        elif not self.control.get('observing'):
+            stage = 'en espera: la observación OKX DEMO está detenida (no se recopilan datos ni se entrena)'
+        else:
+            stage = 'recopilando datos y esperando que se cumplan todos los requisitos'
+        inv = self._data_inventory()
+        observed = self._observed_by_market()
+        req = {}
+        for market in ('spot', 'futures'):
+            best = inv[market]['best']
+            m = (base.get('markets') or {}).get(market) or {}
+            pending = []
+            if not observed.get(market):
+                pending.append('sin instrumentos observados en este mercado' + (' (cuenta en modo Spot)' if market == 'futures' and not self.trader.swap_allowed else ''))
+            if best['bars'] < trainer.MIN_SYMBOL_BARS[market]:
+                pending.append(f'al menos un símbolo con {trainer.MIN_SYMBOL_BARS[market]} barras de 1 min (mejor: {best["symbol"] or "—"} con {best["bars"]})')
+            if best['days'] < neural.MIN_DAYS:
+                pending.append(f'{neural.MIN_DAYS} días con datos (hay {best["days"]})')
+            pending.append(f'{neural.MIN_TRAIN_ROWS} filas de entrenamiento, {trainer.MIN_VALIDATION_ROWS} de validación y {trainer.MIN_TEST_ROWS} '
+                           'filas NUEVAS para una prueba sellada (las pruebas ya examinadas no se reutilizan)')
+            req[market] = dict(state=m.get('state'), reason=m.get('reason'), next_attempt_at=(base.get('next_attempt_at') or {}).get(market),
+                               symbols=len(observed.get(market) or []), stored_symbols=inv[market]['symbols'], best=best, pending=pending,
+                               sources=inv[market]['sources'],
+                               note=('Spot aprende solo de velas recibidas en vivo: el entrenador común no usa histórico descargado de spot, '
+                                     'así que hacen falta días de observación continua.' if market == 'spot' else
+                                     'Perpetuos usan velas en vivo + histórico descargado y financiación.'))
+        last = base.get('last_run')
+        return dict(platform='okx', environment='demo', stage=stage, phase=base.get('phase'), wait_reason=base.get('wait_reason'),
+                    enabled=base.get('enabled'), running=running, last_cycle_at=base.get('last_cycle_at'), next_cycle_at=base.get('next_cycle_at'),
+                    attempts=len(runs), completed_trainings=len(completed), insufficient_attempts=len(insufficient),
+                    last_attempt=last and dict(market=last.get('market'), status=last.get('status'), started_at=last.get('started_at'),
+                                               finished_at=last.get('finished_at'), reason=last.get('reason'), version=last.get('version'),
+                                               counts_as_training=bool(last.get('version'))),
+                    requirements=req, registry=base.get('registry'), criteria=base.get('criteria'), fresh_bars=base.get('fresh_bars'),
+                    settings=base.get('settings'), error=base.get('error'), examined=base.get('examined'))
+
+    def reconcile(self, force=False):
+        """Read-only contrast with OKX (GET only), at most once every 30 s; every report is kept as evidence."""
+        from . import reconcile as rec
+        folder = self.runtime / 'reconcile'
+        latest = folder / 'latest.json'
+        cached = self._read(latest, None)
+        if cached and not force:
+            try:
+                if (self.clock() - datetime.fromisoformat(cached['at'])).total_seconds() < 30:
+                    return dict(cached, cached=True)
+            except (KeyError, ValueError):
+                pass
+        if not self._creds():
+            raise TradeBlocked('Falta la clave DEMO: no se puede leer el historial de OKX')
+        report = rec.run(self.client, self.journal.path, self.clock())
+        folder.mkdir(parents=True, exist_ok=True)
+        stamp = self.clock().strftime('%Y%m%dT%H%M%SZ')
+        self._write(folder / f'{stamp}.json', report)
+        self._write(latest, report)
+        self.journal.log('okx_reconcile', ok=report['ok'], orders=report['orders']['verified'], fills=report['fills']['verified'],
+                         order_issues=len(report['orders']['issues']), fill_issues=len(report['fills']['issues']))
+        return dict(report, cached=False)
+
+    def model_view(self):
+        reg = self.learning.registry()
+        published = {m: (reg.get(m) or {}).get('published') for m in ('spot', 'futures')}
+        versions = [dict(market=m, **v) for m in ('spot', 'futures') for v in (reg.get(m) or {}).get('versions') or []]
+        return dict(platform='okx', environment='demo', kind=KIND, operating_policy=POLICY, operating_text=POLICY_TEXT,
+                    published=published, versions=versions, neural_in_control=False,
+                    text=('La política que decide en OKX DEMO es ' + POLICY + ' (reglas). '
+                          + ('Hay modelos OKX publicados, pero publicar un candidato no lo selecciona para operar: la política actual no los usa.'
+                             if any(published.values()) else 'No existe modelo neuronal OKX publicado. Ningún modelo MEXC se aplica a OKX.')))
+
     def capabilities(self):
         valid = self.valid or {}
         uni = self.market.universe
@@ -943,10 +1136,23 @@ class OkxDemoService:
                           'web/app de OKX (Demo Trading). Este programa no cambia el modo ni los permisos de tu cuenta.')
             pinned = [i for i in (uni.get('pinned') or []) if (i.endswith('-SWAP')) == (key == 'swap')]
             observed = len(uni.get(key) or []) - len(pinned)       # selected by the universe; pinned positions are shown apart
+            selected = list(uni.get(key) or [])
+            auth = {s: [i for i in selected if self.authorization.state(i) == s] for s in ('autorizado', 'bloqueado', 'recomprobar', 'sin_verificar')}
+            r = rep.get(key) or {}
+            reasons = [dict(category=c, label=REASON_LABELS.get(c, c), count=n) for c, n in sorted((r.get('reasons') or {}).items(), key=lambda x: -x[1])]
+            if auth['bloqueado']:
+                reasons.insert(0, dict(category='permiso', count=len(auth['bloqueado']),
+                                       label='observados pero sin permiso de la clave (OKX 50123): no se abren entradas'))
             out[key] = dict(label=label, requested=requested, observed=observed, pinned=len(pinned), tradable=tradable, reason=reason,
-                            eligible=(rep.get(key) or {}).get('eligible'), catalog=(rep.get(key) or {}).get('catalog'),
-                            live=(rep.get(key) or {}).get('live'), account=(rep.get(key) or {}).get('account'),
-                            receiving=sum(1 for i in (uni.get(key) or []) if (self.market.quote_age(i) or 1e9) <= QUOTE_MAX_AGE))
+                            eligible=r.get('eligible'), catalog=r.get('catalog'), live=r.get('live'), account=r.get('account'),
+                            quoted=r.get('quoted'), technical_max=r.get('technical_max'),
+                            receiving=sum(1 for i in selected if (self.market.quote_age(i) or 1e9) <= QUOTE_MAX_AGE),
+                            authorized=len(auth['autorizado']), blocked=len(auth['bloqueado']), rechecking=len(auth['recomprobar']),
+                            unverified=len(auth['sin_verificar']),
+                            operable_now=0 if not tradable else len(selected) - len(auth['bloqueado']),
+                            gap=None if requested is None else max(0, requested - observed), gap_reasons=reasons,
+                            note=('Operable ahora = observados sin rechazo de permisos; los «sin verificar» se intentan cuando hay señal y la '
+                                  'respuesta de OKX decide. Tener cotización o caber en el presupuesto no prueba que la clave pueda operarlos.'))
         open_count = len(self._book)
         out['positions'] = dict(open=open_count, max=valid.get('max_open_positions'),
                                 available=None if valid.get('max_open_positions') is None else max(0, valid['max_open_positions'] - open_count))
@@ -993,7 +1199,7 @@ class OkxDemoService:
                 blockers=self.blockers(), profile=dict(valid={k: (str(v) if isinstance(v, Decimal) else v) for k, v in (self.valid or {}).items()},
                                                        error=self.profile.get('error'), path=self.profile.get('path'),
                                                        differences=self.profile.get('differences'), created=self.profile.get('created')),
-                policy=dict(id=POLICY, text=POLICY_TEXT, neural='Sin modelo OKX publicado: no se aplica ningún modelo MEXC a OKX.'),
+                policy=dict(id=POLICY, text=POLICY_TEXT, neural=self.model_view()['text']),
                 account=dict(config={k: (self.trader.account or {}).get(k) for k in ('acctLv', 'posMode', 'perm', 'uid')} if self.trader.account else None,
                              total_eq=(self.balance or {}).get('totalEq'), usdt=None if usdt is None else {k: str(v) for k, v in usdt.items()},
                              source='OKX /account/balance y canal account (no el capital virtual local)'),
@@ -1014,7 +1220,9 @@ class OkxDemoService:
                     perm=self.trader.account.get('perm'), ip_bound=bool(self.trader.account.get('ip')), label=self.trader.account.get('label')),
                 account_instruments=None if self.trader.account_instruments is None else
                 {k: (None if v is None else len(v)) for k, v in self.trader.account_instruments.items()},
-                learning=self.learning.view(), closed_computer=CLOSED_COMPUTER,
+                learning=self.learning_view(), model=self.model_view(), authorization=self.authorization.view(self.market.observed()),
+                reason_labels=REASON_LABELS, last_reconcile=self._read(self.runtime / 'reconcile' / 'latest.json', None),
+                closed_computer=CLOSED_COMPUTER,
                 separation='Cuenta externa OKX DEMO: saldo, órdenes y ejecuciones de OKX. La simulación local MEXC es otra cuenta, con su propio libro; '
                            'no se trasladan saldos, operaciones ni modelos entre ellas.')
 

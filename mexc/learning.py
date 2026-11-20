@@ -67,6 +67,7 @@ class LearningManager:
         self.thread = None
         self.gate = None                  # callable -> bool: the loop works only while the owner's observation is on
         self.command = [sys.executable, '-B', '-X', 'utf8', '-m', 'mexc.trainer']
+        self.platform = 'MEXC'              # shown in the waiting phase; OKX DEMO sets its own label
         self.state = self._read('state.json', dict(runs=0, last_run=None, stages=[], backfill={}, next_attempt_at={}))
         self._recover()
 
@@ -167,7 +168,7 @@ class LearningManager:
                 return
             self._poll_job(now)
             if self.gate is not None and not self.gate() and self.job is None:
-                self.state['phase'] = 'en espera: la observación MEXC no está iniciada'
+                self.state['phase'] = f'en espera: la observación {self.platform} no está iniciada'
                 self.state['wait_reason'] = 'El ciclo se conecta al pulsar «Iniciar observación»: no se descargan datos ni se entrena antes'
                 self._save()
                 return
@@ -345,7 +346,7 @@ class LearningManager:
             reg = self.registry()
             idle = None
             if not self.state.get('phase'):          # before the first cycle ran
-                idle = ('en espera: la observación MEXC no está iniciada' if self.gate is not None and not self.gate()
+                idle = (f'en espera: la observación {self.platform} no está iniciada' if self.gate is not None and not self.gate()
                         else 'iniciando: el primer ciclo se ejecuta al arrancar')
             return dict(self.state, **(dict(phase=idle, enabled=self.settings['enabled'],
                                            wait_reason='El ciclo se conecta al pulsar «Iniciar observación»' if self.gate is not None and not self.gate() else None)

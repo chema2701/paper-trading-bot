@@ -255,8 +255,12 @@ class SpotMode(Base):
         self.assertFalse(step['ok'])
         self.assertFalse(step['required'])
         self.assertIn('modo Spot', step['detail'])
-        key = next(s for s in check['steps'] if s['name'] == 'Restricciones de la clave')
-        self.assertIn('no limita instrumentos por clave', key['detail'])
+        key = next(s for s in check['steps'] if s['name'] == 'Autorización por instrumento')
+        self.assertNotIn('no limita instrumentos por clave', key['detail'])       # the old claim contradicted OKX's 50123 answers
+        self.assertIn('sin verificar', key['detail'])
+        sec = check['sections']
+        self.assertEqual(sec['swap']['state'], 'bloqueado')
+        # (connection here fails on purpose: no WebSocket in this fixture; passed/sections with WS: tests/test_okx_permissions.py)
         svc = self.ready()
         cap = svc.capabilities()['swap']
         self.assertEqual((cap['requested'], cap['observed'], cap['tradable']), (60, 0, False))

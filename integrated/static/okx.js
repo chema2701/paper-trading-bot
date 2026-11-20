@@ -23,14 +23,25 @@ const td=(v,c)=>el('td',{text:t(v),class:c||false});
 function rows(id,list,cells,empty,cols){$(id).replaceChildren(...(list&&list.length?list.map(x=>{const tr=el('tr');for(const c of cells(x))tr.append(c instanceof Node?c:td(c));return tr;}):[el('tr',{},el('td',{colspan:cols,text:empty}))]));}
 const PHASE={sin_clave:'Sin clave demo',sin_comprobar:'Pendiente de comprobación',lista:'Lista para observar',observando:'Observando · sin operar',operando:'Operando en OKX DEMO'};
 const MODE={'1':'Spot','2':'Futuros','3':'Margen multimoneda','4':'Margen de cartera'};
+const AUTH={autorizado:'Autorizado (OKX aceptó una orden)',bloqueado:'Bloqueado: OKX 50123',recomprobar:'Por volver a comprobar',sin_verificar:'Sin verificar'};
+const authOf=i=>((S&&S.authorization&&S.authorization.by_instrument)||{})[i]||'sin_verificar';
+function orderClass(o){const f=Number(o.acc_fill_sz||0);
+ return o.status==='rejected'?['Rechazada por OKX','fail']:['canceled','mmp_canceled'].includes(o.status)?(f>0?['Cancelada con ejecución parcial','warn']:['Cancelada sin ejecución','']):
+  o.status==='partially_filled'?['Parcialmente ejecutada','warn']:o.status==='filled'?['Ejecutada','pass']:o.status==='live'?['Viva en OKX','']:
+  o.status==='uncertain'?['Incierta: se concilia por clOrdId','warn']:o.status==='not_received'?['No recibida por OKX','fail']:[o.status||'—',''];}
 const hidden=()=>typeof document.hidden==='boolean'&&document.hidden;
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(_){}return null;};
 
 // ---- scheduling: only what is on screen, nothing while the tab is hidden ------------------------------------
 function stop(){for(const k of Object.keys(timers)){clearTimeout(timers[k]);timers[k]=0;}}
+const ENV_VIEWS=['model','neural','history','activity'];
 function schedule(){stop();if(hidden())return;
  if(view==='market'&&env==='okx')loopState();
+ if(ENV_VIEWS.includes(view)&&env==='okx')loopEnv();
  if(view==='portfolio'){loopPortfolio();loopLive();timers.chart=setTimeout(chartLoop,60000);}}
+async function loopEnv(){clearTimeout(timers.state);
+ try{S=await api('/api/okx/state');offline=null;renderEnv();}catch(e){const n=$('okx-model-stage');if(n)n.textContent='No disponible: '+e.message;}
+ if(ENV_VIEWS.includes(view)&&env==='okx'&&!hidden())timers.state=setTimeout(loopEnv,10000);}
 async function loopState(){clearTimeout(timers.state);
  try{S=await api('/api/okx/state');offline=null;render();}catch(e){$('okx-phase').textContent='No disponible';$('okx-result').textContent=e.message;}
  if(view==='market'&&env==='okx'&&!hidden())timers.state=setTimeout(loopState,3000);}
@@ -44,6 +55,7 @@ function chartLoop(){if(view==='portfolio'&&!hidden()&&chartInst)loadChart(chart
 
 // ---- environment switch (view only: both environments keep running) -------------------------------------
 function setEnv(name,save=true){env=name==='okx'?'okx':'mexc';const v=$('view-market');v.dataset.env=env;$('okx-demo').hidden=env!=='okx';
+ for(const id of ['view-model','view-neural','view-history','view-activity']){const x=$(id);if(x)x.dataset.env=env;}
  for(const b of document.querySelectorAll('[data-env]'))if(b.tagName==='BUTTON'){const on=b.dataset.env===env;b.classList.toggle('selected',on);b.setAttribute('aria-selected',String(on));}
  if(view==='market')$('page-title').textContent=env==='okx'?'Centro de operaciones · OKX DEMO':'Centro de operaciones MEXC';
  if(save)store('paper-env',env);schedule();}
@@ -60,11 +72,38 @@ function render(){
  $('okx-close-all').disabled=!S.positions.length;
  const c=S.credentials;$('okx-cred-status').textContent=c.configured?`Clave guardada (${c.storage}) · huella ${c.fingerprint} · ${when(c.saved_at)}. La clave no se muestra ni se envía al navegador.`:(c.error||'Sin clave guardada.')+(c.dpapi===false?' Este sistema no ofrece DPAPI: no se puede guardar.':'');
  $('okx-cred-delete').disabled=!c.configured;if(c.configured&&!S.check)$('okx-setup').open=false;else if(!c.configured)$('okx-setup').open=true;
- const ch=S.check;$('okx-check-at').textContent=ch?(ch.passed?'Aprobada':'Con fallos')+' · '+when(ch.at)+(S.check_valid||!ch.passed?'':' · caducada'):'Sin comprobar';
+ const ch=S.check,sec=ch&&ch.sections;
+ $('okx-check-at').textContent=ch?(sec?sec.summary:(ch.passed?'Comprobación anterior a esta versión: repítela para ver spot y perpetuos por separado':'Con fallos'))+' · '+when(ch.at)+(S.check_valid||!ch.passed?'':' · caducada'):'Sin comprobar';
  $('okx-check-at').classList.toggle('on',!!(ch&&ch.passed&&S.check_valid));
+ renderSections(sec);
  $('okx-check-steps').replaceChildren(...(ch?ch.steps:[]).map(s=>el('li',{class:s.ok?'pass':s.required?'fail':'warn'},el('b',{text:(s.ok?'✓ ':s.required?'✗ ':'! ')+s.name}),el('span',{text:' — '+s.detail}))));
- renderMini();renderUniverse();renderDecisions();renderData();renderProfile();
+ renderMini();renderUniverse();renderAuth();renderDecisions();renderData();renderProfile();
  $('okx-offline').textContent=S.closed_computer;$('okx-separation').textContent=S.separation;
+}
+function renderSections(sec){
+ const box=$('okx-check-sections');if(!box)return;
+ if(!sec){box.replaceChildren(el('p',{class:'fine',text:S&&S.check?'Esta comprobación se hizo con la versión anterior, que no separaba spot, perpetuos ni la autorización por instrumento. Pulsa «Comprobar conexión y requisitos».':'Sin comprobar todavía.'}));return;}
+ const a=sec.authorization||{};
+ box.replaceChildren(
+  el('div',{class:'okx-sec '+(sec.connection.ok?'pass':'fail')},el('b',{text:'Conexión y autenticación'}),el('strong',{text:sec.connection.ok?'Correctas':'Con fallos'}),el('small',{text:sec.connection.text})),
+  el('div',{class:'okx-sec '+(sec.spot.ok?'pass':'fail')},el('b',{text:'Spot'}),el('strong',{text:sec.spot.ok?'Habilitado':'Bloqueado'}),el('small',{text:sec.spot.reason||'Cumple los requisitos: el bot puede operar spot (solo largos).'})),
+  el('div',{class:'okx-sec '+(sec.swap.ok?'pass':'fail')},el('b',{text:'Perpetuos'}),el('strong',{text:sec.swap.ok?'Habilitados':'Bloqueados'}),el('small',{text:sec.swap.reason||'Cumplen los requisitos.'})),
+  el('div',{class:'okx-sec warn'},el('b',{text:'Autorización de instrumentos'}),el('strong',{text:`${(a.authorized||[]).length} con evidencia · ${(a.blocked||[]).length} bloqueados`}),
+   el('small',{text:'El resto, sin verificar. '+(a.text||'')})));
+}
+function renderAuth(){
+ const A=S.authorization||{},c=A.counts||{},blocked=A.blocked||[];
+ $('okx-auth-badge').textContent=`${blocked.length} bloqueado(s) · ${(A.authorized||[]).length} autorizado(s)`;$('okx-auth-badge').classList.toggle('warn',blocked.length>0);
+ $('okx-auth-source').textContent=A.source||'';
+ $('okx-auth-tiles').replaceChildren(tile('Observados',t(A.observed),'Instrumentos que el bot analiza ahora'),
+  tile('Autorizados',t(c.autorizado),'OKX aceptó al menos una orden del bot','pass'),
+  tile('Bloqueados por permisos',t(c.bloqueado),'OKX respondió 50123/50124: sin nuevas entradas',c.bloqueado?'warn':''),
+  tile('Por volver a comprobar',t(c.recomprobar),'Se intentará una sola vez con la próxima señal'),
+  tile('Sin verificar',t(c.sin_verificar),'Sin respuesta de OKX todavía: no se presentan como operables'));
+ rows('okx-auth-blocked',[...blocked,...(A.rechecking||[]).map(i=>({inst_id:i,state:'recomprobar'}))],b=>[b.inst_id,td(b.state==='recomprobar'?'Por volver a comprobar':'Bloqueado',b.state==='recomprobar'?'warn':'fail'),
+  b.code?`${b.code}: ${b.message||''} (${b.meaning||''})`:'—',t(b.rejections),when(b.first_rejected_at),when(b.last_rejected_at)],'Ningún instrumento bloqueado por permisos',6);
+ $('okx-auth-ok').textContent=(A.authorized||[]).length?`Autorizados con evidencia de OKX: ${A.authorized.join(', ')}.`:'Todavía no hay instrumentos con evidencia de autorización.';
+ $('okx-recheck').disabled=!blocked.length;
 }
 function tile(label,value,sub,klass,title){return el('div',{class:'mx-tile',title:title||false},el('span',{text:label}),el('strong',{text:value,class:klass||false}),el('small',{text:sub||''}));}
 function renderMini(){
@@ -76,7 +115,11 @@ function renderMini(){
   tile('Modo de cuenta',a.config?MODE[a.config.acctLv]||a.config.acctLv:'—',a.config?(a.config.acctLv==='1'?'Perpetuos no operables':'Spot y perpetuos'):'Sin datos todavía',a.config&&a.config.acctLv==='1'?'warn':''));
 }
 function capTile(c,extra){if(!c)return tile('—','—','');const blocked=!!c.reason;
- return tile(c.label,`${t(c.observed)} / ${t(c.requested)}`,blocked?c.reason:`observados / solicitados${c.pinned?` (+${c.pinned} vigilado${c.pinned>1?'s':''} por posición abierta)`:''} · elegibles ${t(c.eligible)} · catálogo ${t(c.catalog)} (live ${t(c.live)}${c.account==null?'':`, cuenta ${c.account}`}) · con cotización reciente ${t(c.receiving)}${extra||''}`,blocked?'warn':(c.observed<c.requested?'warn':''));}
+ return tile(c.label,`${t(c.observed)} / ${t(c.requested)}`,blocked?c.reason:`observados / solicitados${c.pinned?` (+${c.pinned} vigilado${c.pinned>1?'s':''} por posición abierta)`:''} · existen ${t(c.catalog)} (live ${t(c.live)}${c.account==null?'':`, disponibles para la cuenta ${c.account}`}) · elegibles ${t(c.eligible)} · con cotización reciente ${t(c.receiving)} · clave: ${t(c.authorized)} autorizados, ${t(c.blocked)} bloqueados, ${t(c.unverified)} sin verificar · operables ahora ${t(c.operable_now)}${extra||''}`,blocked?'warn':(c.observed<c.requested||c.blocked?'warn':''));}
+function gapLines(c){if(!c)return [];const head=`${c.label}: solicitados ${t(c.requested)}, observados ${t(c.observed)}${c.pinned?` (+${c.pinned} por posición abierta)`:''}, operables ahora ${t(c.operable_now)}.`;
+ if(c.reason)return [`${head} Motivo principal: ${c.reason}`];
+ const parts=(c.gap_reasons||[]).map(r=>`${r.label}: ${r.count}`);
+ return [`${head} ${c.gap?`Faltan ${c.gap} para el objetivo; no se relajan filtros para llenarlo.`:'Objetivo cubierto.'} Instrumentos descartados o limitados por motivo (uno puede tener varios): ${parts.join(' · ')||'ninguno'}.`];}
 function renderUniverse(){
  const u=S.universe||{},cap=S.capabilities||{},cov=S.coverage||{},pp=cap.positions||{},rep=u.report||{},cfg=S.account.config;
  $('okx-universe-at').textContent=u.refreshed_at?`Actualizado ${hms(u.refreshed_at)} · cada ${t(((S.profile.valid||{}).universe||{}).refresh_minutes)} min`:'Sin actualizar';
@@ -85,12 +128,13 @@ function renderUniverse(){
   tile('Reglas',`${t((cov.rules||{}).instruments)}`,(cov.rules||{}).text||''),
   tile('Cobertura neuronal',`${t((cov.neural||{}).instruments)}`,(cov.neural||{}).text||'',(cov.neural||{}).instruments?'':'neutral'));
  const lim=[...(u.limitations||[])];
- if(cfg&&cfg.acctLv==='1')lim.unshift('La cuenta demo está en modo Spot: los perpetuos requieren cambiar el modo de la cuenta demo a Futuros o Margen multimoneda en la web/app de OKX. Este programa no lo cambia por ti.');
+ if(cfg&&cfg.acctLv==='1'&&!lim.some(x=>x.includes('modo Spot')))lim.unshift('La cuenta demo está en modo Spot: los perpetuos requieren cambiar el modo de la cuenta demo a Futuros o Margen multimoneda en la web/app de OKX. Este programa no lo cambia por ti.');
  if(u.refreshed_at&&!u.account_checked)lim.push('Disponibilidad para tu cuenta sin verificar (GET /account/instruments no respondió): se usó el catálogo público.');
- if(S.key)lim.push(`Clave API: permisos ${t(S.key.perm)} · ${S.key.ip_bound?'vinculada a IP':'sin IP vinculada'}. OKX no restringe instrumentos por clave; lo que limita es el modo de cuenta. El programa no amplía permisos.`);
+ if(S.key){const A=S.authorization||{};lim.push(`Clave API: permisos generales ${t(S.key.perm)} · ${S.key.ip_bound?'vinculada a IP':'sin IP vinculada'}. Además, OKX puede limitar en la clave las criptomonedas operables: ${(A.blocked||[]).length} instrumento(s) rechazados con 50123 (sin nuevas entradas) y el resto sin verificar hasta que OKX responda a una orden. El programa no amplía permisos ni cambia la clave.`);}
  if(u.error)lim.push('Error al actualizar: '+u.error);
  if((u.pinned||[]).length)lim.push(`Vigilados por tener posición abierta aunque estén fuera de la selección: ${u.pinned.join(', ')}.`);
  $('okx-limits').replaceChildren(...lim.map(x=>el('li',{text:x})));
+ $('okx-gap').replaceChildren(...[...gapLines(cap.spot),...gapLines(cap.swap)].map(x=>el('li',{text:x})));
  $('okx-coverage').textContent=(cov.neural||{}).text?`Modelo neuronal: ${(cov.neural||{}).text} Reglas: ${(cov.rules||{}).text||''}`:'';
  const lims=S.universe_limits||{},f=$('okx-universe-form'),cur=(S.profile.valid||{}).universe||{};
  if(f&&f.elements&&!f.dataset.dirty)for(const k of ['spot','swap','refresh_minutes']){const i=f.elements[k];if(!i)continue;const r=lims[k]||[0,60];i.min=r[0];i.max=r[1];if(cur[k]!=null)i.value=cur[k];}
@@ -100,7 +144,8 @@ function renderUniverse(){
  rows('okx-observed',[...chosen,...pins],c=>[c.inst_id,c.market==='swap'?'Perpetuo':'Spot',c.volume_usd==null?'—':n(c.volume_usd,0),c.spread_bps==null?'—':`${n(c.spread_bps,1)} pb`,
   c.depth_usd==null?'—':`${n(c.depth_usd,0)} USDT`,c.min_cost==null?'—':`${n(c.min_cost,2)} USDT`,
   td(age(c.inst_id)==null?'sin dato':`${t(age(c.inst_id))} s ${q[c.inst_id]&&q[c.inst_id].source==='websocket'?'WS':'REST'}`,age(c.inst_id)==null||age(c.inst_id)>10?'warn':''),
-  c.pinned?'Posición abierta: vigilado siempre':'Seleccionado por volumen'],u.refreshed_at?'Ningún instrumento observado':'El universo se calcula al iniciar la observación',8);
+  td(AUTH[authOf(c.inst_id)]||authOf(c.inst_id),authOf(c.inst_id)==='autorizado'?'pass':authOf(c.inst_id)==='bloqueado'?'fail':'warn'),
+  c.pinned?'Posición abierta: vigilado siempre':'Seleccionado por volumen'],u.refreshed_at?'Ningún instrumento observado':'El universo se calcula al iniciar la observación',9);
  const term=($('okx-discard-filter').value||'').toLowerCase(),disc=(u.discarded||[]).filter(d=>!term||(d.inst_id+' '+d.reasons.join(' ')).toLowerCase().includes(term));
  $('okx-discard-count').textContent=String(u.discarded_total||0);
  rows('okx-discarded',disc.slice(0,300),d=>[d.inst_id,d.market==='swap'?'Perpetuo':'Spot',n(d.volume_usd,0),d.spread_bps==null?'—':`${n(d.spread_bps,1)} pb`,d.reasons.join(' · ')],'Sin descartes',5);
@@ -108,7 +153,7 @@ function renderUniverse(){
 function renderDecisions(){
  $('okx-policy').textContent=S.policy.id;$('okx-policy-text').textContent=S.policy.text+' '+S.policy.neural;
  const list=Object.entries(S.decisions).map(([k,v])=>Object.assign({inst:k},v));
- rows('okx-decisions',list,d=>[d.inst==='_session'?'Sesión':d.inst,td(d.decision,d.decision==='entrada enviada'?'pass':d.decision==='descartada'||d.decision==='error'?'fail':''),(d.reasons||[]).join(' · '),when(d.at)],
+ rows('okx-decisions',list,d=>[d.inst==='_session'?'Sesión':d.inst,td(d.decision==='bloqueada_permiso'?'bloqueada: sin permiso de la clave':d.decision,d.decision==='entrada enviada'?'pass':['descartada','error','bloqueada_permiso','rechazada por OKX'].includes(d.decision)?'fail':''),(d.reasons||[]).join(' · '),when(d.at)],
   S.trading?'Esperando la primera vela cerrada':'Las decisiones se calculan al iniciar operaciones demo',4);
 }
 function renderData(){
@@ -122,11 +167,15 @@ function renderData(){
   ...line('Mantenimiento OKX',S.system.ongoing&&S.system.ongoing.length?S.system.ongoing.map(x=>x.title).join('; '):`ninguno en curso (comprobado ${when(S.system.checked_at)})`));
  const q=Object.entries(S.quotes);rows('okx-quotes',q,([k,v])=>v?[k,v.bid,v.ask,v.source==='websocket'?'WebSocket':'REST',td(`${t(v.age_s)} s`,Number(v.age_s)>10?'warn':'')]:[k,'—','—','—','sin dato'],'Sin cotizaciones (observación detenida)',5);
  const Ls=S.learning||{};const fresh=Ls.fresh_bars||{};
- $('okx-learning').replaceChildren(...line('Estado',t(Ls.phase)+(Ls.wait_reason?' · '+Ls.wait_reason:'')),
+ const la=Ls.last_attempt;
+ $('okx-learning').replaceChildren(...line('Etapa',t(Ls.stage)),
   ...line('Entrenamiento en marcha',Ls.running?`sí: ${Ls.running.market} desde ${when(Ls.running.started_at)}`:'no'),
+  ...line('Intentos / entrenamientos completos',`${t(Ls.attempts)} intento(s) · ${t(Ls.completed_trainings)} entrenamiento(s) completo(s) · ${t(Ls.insufficient_attempts)} detenido(s) por datos insuficientes`),
+  ...line('Último intento',la?`${la.market} · ${when(la.finished_at)} · ${la.status}${la.counts_as_training?'':' (no cuenta como entrenamiento)'} · ${t(la.reason)}`:'ninguno'),
+  ...line('Próxima comprobación',when(Ls.next_cycle_at)),
   ...line('Datos nuevos para la próxima prueba',Object.entries(fresh).map(([m,v])=>`${m}: ${v.bars}/${v.needed} barras`).join(' · ')||'—'),
-  ...line('Modelos OKX publicados',Object.entries((Ls.registry||{}).published||{}).map(([m,v])=>`${m}: ${v}`).join(' · ')||'ninguno: se usan reglas experimentales'),
-  ...line('Criterio de publicación',(Ls.criteria||{}).rule||'—'));
+  ...line('Modelos OKX publicados',Object.entries((Ls.registry||{}).published||{}).filter(([,v])=>v).map(([m,v])=>`${m}: ${v}`).join(' · ')||'ninguno: deciden las reglas experimentales'),
+  ...line('Detalle completo','Vista Modelo (con el entorno OKX DEMO seleccionado)'));
 }
 function renderProfile(){
  const p=S.profile,v=p.valid||{},line=(k,x)=>[el('dt',{text:k}),el('dd',{text:x})];
@@ -231,7 +280,10 @@ function renderOthers(){
 }
 function renderOrders(){
  const q=($('okx-orders-filter').value||'').toLowerCase(),m=o=>!q||Object.values(o).join(' ').toLowerCase().includes(q);
- rows('okx-orders',P.orders.filter(m),o=>[when(o.created_at),o.inst_id,o.purpose==='entry'?'Entrada':o.purpose==='exit'?'Salida':o.purpose,o.side,o.sz,o.px,td(o.status,o.status==='filled'?'pass':['rejected','not_received'].includes(o.status)?'fail':o.status==='uncertain'?'warn':''),o.acc_fill_sz,o.cl_ord_id,o.reason],'Sin órdenes',10);
+ const oc=(P.summary&&P.summary.order_classes)||{},line=(k,v)=>[el('dt',{text:k}),el('dd',{text:v})];
+ $('okx-order-classes').replaceChildren(...line('Órdenes del bot (todas)',Object.entries(oc).map(([k,v])=>`${k}: ${v}`).join(' · ')||'—'),
+  ...line('Rechazadas por permisos',`${t((P.summary||{}).permission_rejections)} (OKX 50123/50124: nunca existieron en OKX; el instrumento queda bloqueado para nuevas entradas)`));
+ rows('okx-orders',P.orders.filter(m),o=>{const [lab,k]=orderClass(o);return [when(o.created_at),o.inst_id,o.purpose==='entry'?'Entrada':o.purpose==='exit'?'Salida':o.purpose,o.side,o.sz,o.px,td(`${lab} (${o.status})`,k),o.acc_fill_sz,o.cl_ord_id,o.reason];},'Sin órdenes',10);
  rows('okx-fills',P.fills.filter(m),f=>[when(Number(f.ts)),f.inst_id,f.side,px(f.fill_px),f.fill_sz,`${t(f.fee)} ${t(f.fee_ccy)}`,({entry:'Entrada',exit:'Salida',exit_native:'Salida nativa (stop/objetivo)'})[f.role]||'Sin asignar (no es del bot)',f.source],'Sin ejecuciones',8);
 }
 function renderHistory(){
@@ -268,7 +320,49 @@ function drawChart(){
  $('okx-chart-note').textContent=`${d.inst_id} · velas 1 m de OKX (${bars.length}, hasta ${hms(t1-60000)}) · triángulos = ejecuciones reales recibidas de OKX · líneas = entrada, stop y objetivo · marca dorada = última cotización recibida (no se extrapola).`;
 }
 
-// ---- actions (Mercado only) -------------------------------------------------------------------------------------
+// ---- Modelo / Cerebro / Históricos / Actividad with the OKX DEMO environment selected -------------------------
+function reconLines(r){const line=(k,v)=>[el('dt',{text:k}),el('dd',{text:v})];if(!r)return line('Estado','Sin contraste todavía: pulsa «Contrastar con OKX (solo lectura)» en Cartera.');
+ if(r.error)return line('Error',r.error);const o=r.orders||{},f=r.fills||{},p=r.positions||{};
+ return [...line('Resultado',`${r.ok?'Coincide con OKX':'Con diferencias'} · ${when(r.at)}${r.cached?' (resultado de hace menos de 30 s)':''}`),
+  ...line('Órdenes',`${t(o.verified)} verificadas contra OKX de ${t(o.journal)} en el diario · historial OKX ${t(o.okx_history)} · fuera de la ventana de OKX ${t(o.outside_okx_window)} · diferencias ${(o.issues||[]).length}`),
+  ...line('Por estado',Object.entries(o.by_class||{}).filter(([,v])=>v).map(([k,v])=>`${k}: ${v}`).join(' · ')||'—'),
+  ...line('Ejecuciones',`${t(f.verified)} de ${t(f.journal)} coinciden (precio, cantidad, comisión y moneda) · solo en OKX ${(f.okx_only||[]).length} · diferencias ${(f.issues||[]).length}`),
+  ...line('Posiciones',`${t(p.open_in_journal)} abiertas en el diario · ${t(p.okx_swap_positions)} perpetuos en OKX · diferencias ${(p.issues||[]).length}`),
+  ...line('Saldos',(r.currencies||[]).map(c=>`${c.ccy}: cuenta ${t(c.account_eq)} · neto del bot ${t(c.bot_net_from_fills)} · no atribuido ${t(c.not_attributed)}`).join(' | ')||'—'),
+  ...line('Atribución',r.attribution||''),
+  ...((o.issues||[]).concat(f.issues||[],p.issues||[]).slice(0,8).map((x,i)=>line('Diferencia '+(i+1),JSON.stringify(x))).flat())];}
+let lastRecon=null;
+function renderEnv(){
+ if(!S)return;const line=(k,v)=>[el('dt',{text:k}),el('dd',{text:v})],Ls=S.learning||{},M=S.model||{},la=Ls.last_attempt;
+ $('okx-model-stage').textContent=t(Ls.stage);
+ $('okx-model-policy').textContent=`Política que decide ahora en OKX DEMO: ${t(M.operating_policy)}. ${t(M.text)}`;
+ $('okx-model-summary').replaceChildren(...line('Plataforma','OKX DEMO (cuenta externa, fondos virtuales de OKX); datos en observation-data/okx-demo; modelos okx-demo-mlpcal-…'),
+  ...line('Etapa real',t(Ls.stage)),...line('Entrenamiento en marcha',Ls.running?`${Ls.running.market} desde ${when(Ls.running.started_at)}`:'no'),
+  ...line('Intentos',`${t(Ls.attempts)} en total · ${t(Ls.completed_trainings)} entrenamiento(s) completo(s) · ${t(Ls.insufficient_attempts)} detenido(s) por datos insuficientes (no cuentan como entrenamiento)`),
+  ...line('Último intento',la?`${la.market} · inicio ${when(la.started_at)} · fin ${when(la.finished_at)} · ${la.status} · ${t(la.reason)}`:'ninguno'),
+  ...line('Último ciclo / próxima comprobación',`${when(Ls.last_cycle_at)} / ${when(Ls.next_cycle_at)}`),
+  ...line('Modelo publicado',Object.entries(M.published||{}).map(([m,v])=>`${m}: ${v||'ninguno'}`).join(' · ')),
+  ...line('Criterio de publicación',(Ls.criteria||{}).rule||'—'),...(Ls.error?line('Error',Ls.error):[]));
+ rows('okx-model-req',Object.entries(Ls.requirements||{}),([m,r])=>[m==='futures'?'Perpetuos':'Spot',t(r.reason||r.state),`${t(r.symbols)} observados · ${t(r.stored_symbols)} con datos`,
+  r.best&&r.best.symbol?`${r.best.symbol}: ${r.best.bars} · ${r.best.days} días`:'—',(r.pending||[]).join(' · ')+' — '+r.note,when(r.next_attempt_at)],'Sin datos',6);
+ rows('okx-model-versions',M.versions||[],v=>[v.market,v.version,td(v.status,v.status==='publicado'?'pass':''),when(v.at),t(v.reason)],'Todavía no hay candidatos OKX: ningún entrenamiento OKX ha llegado a completarse',5);
+ $('okx-brain-badge').textContent=M.neural_in_control?'Neuronal':'Reglas';
+ $('okx-brain-info').replaceChildren(...line('Plataforma','OKX DEMO'),...line('Política operativa',`${t(M.operating_policy)} — ${t(M.operating_text)}`),
+  ...line('Modelo neuronal OKX',Object.values(M.published||{}).some(Boolean)?Object.entries(M.published).filter(([,v])=>v).map(([m,v])=>`${m}: ${v} (publicado, no seleccionado para operar)`).join(' · '):'No existe modelo neuronal OKX publicado'),
+  ...line('Cerebro 3D mostrado','Modelo cripto MEXC: antecedente de la simulación local; no controla OKX'));
+ const closed=(S.closed_positions||[]).filter(p=>p.status==='closed');
+ $('okx-history-count').textContent=String(closed.length);
+ $('okx-history-note').textContent='Posiciones del bot cerradas en la cuenta OKX DEMO (últimas 50), calculadas con las ejecuciones recibidas de OKX. Las entradas rechazadas o sin ejecución no aparecen aquí: ver Cartera → Órdenes. Los fondos iniciales de la demo no se atribuyen al bot.';
+ rows('okx-history-rows',closed,p=>[when(p.closed_at),p.inst_id,p.direction==='long'?'Largo':'Corto',px(p.avg_entry),px(p.avg_exit),td(sg(p.realized,4),cls(p.realized)),p.fees,p.close_reason],'Sin posiciones cerradas en OKX DEMO',8);
+ $('okx-history-recon').replaceChildren(...reconLines(lastRecon||S.last_reconcile));
+ $('okx-activity').replaceChildren(...(S.recent||[]).map(e=>{const a=el('article');a.append(el('time',{text:when(e.at)+' · OKX DEMO'}),el('p',{text:e.kind+' · '+(typeof e.detail==='string'?e.detail:JSON.stringify(e.detail))}));return a;}));
+ if(!(S.recent||[]).length)$('okx-activity').append(el('p',{class:'fine',text:'Sin eventos en el diario OKX DEMO.'}));
+}
+async function reconcile(){const b=$('okx-reconcile');if(b.disabled)return;b.disabled=true;$('okx-reconcile-out').replaceChildren(el('dt',{text:'Contraste'}),el('dd',{text:'Consultando OKX por GET…'}));
+ try{lastRecon=await api('/api/okx/reconcile');}catch(e){lastRecon={error:e.message};}finally{b.disabled=false;}
+ $('okx-reconcile-out').replaceChildren(...reconLines(lastRecon));}
+
+// ---- actions (Mercado only)-------------------------------------------------------------------------------------
 async function post(path,body,msg){if(busy)return null;busy=true;$('okx-result').textContent=msg||'Enviando…';
  try{const r=await api(path,'POST',body);if(r.state){S=r.state;render();}$('okx-result').textContent='Hecho.';return r;}catch(e){$('okx-result').textContent=e.message;return null;}finally{busy=false;if(view==='market')loopState();}}
 function ask(title,text,action){$('okx-confirm-title').textContent=title;$('okx-confirm-text').textContent=text;pending=action;const d=$('okx-confirm');if(d.showModal)d.showModal();else d.setAttribute('open','');}
@@ -282,6 +376,8 @@ function bind(){
  $('okx-observe').addEventListener('click',()=>{if(S&&S.observing){if(S.positions.length)ask('Detener observación','Hay posiciones del bot abiertas. Sin observación solo las protege el stop/objetivo nativo de OKX; las salidas por tiempo o reversión se detienen.',()=>post('/api/okx/control',{action:'observe_stop',confirm:true}));else post('/api/okx/control',{action:'observe_stop'});}else post('/api/okx/control',{action:'observe_start'});});
  $('okx-trade').addEventListener('click',()=>{const v=(S&&S.profile.valid)||{};ask('Iniciar operaciones demo',`El bot enviará órdenes reales a tu cuenta OKX DEMO (fondos virtuales de OKX) las 24 horas mientras la sesión siga activa: hasta ${v.per_entry_usd} USDT por entrada (nominal + comisión), máximo ${v.max_open_positions} posiciones, stop ${(Number(v.stop_loss_pct)*100).toFixed(2)} %. Política: reglas experimentales ${S.policy.id}, no validadas en OKX. Solo entra cuando se cumplen las señales y las restricciones.`,()=>post('/api/okx/control',{action:'trade_start',confirm:true}));});
  $('okx-pause').addEventListener('click',()=>post('/api/okx/control',{action:'trade_pause'}));
+ $('okx-recheck').addEventListener('click',()=>ask('Volver a comprobar permisos','Úsalo después de ampliar las criptomonedas de la clave en OKX Demo. No se envía ninguna orden ahora: cada instrumento bloqueado se intentará una sola vez cuando la estrategia dé una señal con las operaciones iniciadas. Si OKX vuelve a rechazarlo, queda bloqueado otra vez.',()=>post('/api/okx/control',{action:'recheck_permissions'},'Marcando instrumentos para volver a comprobar…')));
+ $('okx-reconcile').addEventListener('click',reconcile);
  $('okx-close-all').addEventListener('click',()=>ask('Cerrar posiciones del bot','Se pausan las entradas y se envían órdenes de cierre (IOC) para todas las posiciones abiertas por el bot en OKX DEMO. Las posiciones que no abrió el bot no se tocan.',()=>post('/api/okx/control',{action:'close_all',confirm:true})));
  $('okx-confirm-no').addEventListener('click',()=>{pending=null;$('okx-confirm').close();});
  $('okx-confirm-yes').addEventListener('click',()=>{const a=pending;pending=null;$('okx-confirm').close();if(a)a();});
@@ -304,7 +400,9 @@ globalThis.PaperOkx={
   if(name==='market'&&env==='okx')$('page-title').textContent='Centro de operaciones · OKX DEMO';schedule();},
  clear(){S=null;P=null;L=null;offline=null;stop();chartData=null;chartInst='';
   for(const id of ['okx-mini','okx-cap','okx-limits','okx-observed','okx-discarded','okx-decisions','okx-data','okx-quotes','okx-learning','okx-profile','okx-diffs','okx-check-steps','okx-blockers','okx-chart',
-   'okx-pf-tiles','okx-pf-body','okx-pf-assets','okx-okx-positions','okx-orders','okx-fills','okx-closed','okx-pf-costs'])$(id).replaceChildren();
+   'okx-pf-tiles','okx-pf-body','okx-pf-assets','okx-okx-positions','okx-orders','okx-fills','okx-closed','okx-pf-costs',
+   'okx-check-sections','okx-gap','okx-auth-tiles','okx-auth-blocked','okx-order-classes','okx-reconcile-out','okx-model-summary','okx-model-req',
+   'okx-model-versions','okx-brain-info','okx-history-rows','okx-history-recon','okx-activity'])$(id).replaceChildren();lastRecon=null;
   $('okx-result').textContent='';const f=$('okx-cred-form');if(f)f.reset();},
  _debug:()=>({view,env,timers:Object.assign({},timers),sortKey,sortDir,selected})
 };

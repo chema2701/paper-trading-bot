@@ -88,8 +88,26 @@ def ledger(market, folder=None):
         db.close()
 
 
+def okx_journal():
+    path = root / 'runtime' / 'okx-demo' / 'journal.sqlite3'
+    if not path.exists():
+        return dict(absent=True, session_started=0)
+    db = sqlite3.connect(f'file:{path}?mode=ro', uri=True)
+    try:
+        return dict(intents=db.execute('select status,count(*) from intents group by status order by 1').fetchall(),
+                    fills=db.execute('select count(*) from fills').fetchone()[0],
+                    fills_sum=db.execute('select coalesce(sum(cast(fill_sz as real)),0), coalesce(sum(cast(fee as real)),0) from fills').fetchone(),
+                    positions=db.execute('select status,count(*) from positions group by status order by 1').fetchall(),
+                    events=db.execute('select count(*) from events').fetchone()[0],
+                    session_started=db.execute("select count(*) from events where kind='trading_started'").fetchone()[0])
+    finally:
+        db.close()
+
+
 def snapshot():
-    return {m: ledger(m) for m in ('spot', 'futures')}
+    out = {m: ledger(m) for m in ('spot', 'futures')}
+    out['okx'] = okx_journal()       # OKX DEMO journal: compared like the MEXC books (events may grow, nothing else)
+    return out
 
 
 def inflight():
@@ -97,6 +115,11 @@ def inflight():
     for m in ('spot', 'futures'):
         db = sqlite3.connect(f"file:{root / 'runtime' / 'mexc' / f'sim-{m}' / 'ledger.sqlite3'}?mode=ro", uri=True)
         n += db.execute("select count(*) from intents where status in ('prepared','submitted','uncertain','new','partially_filled')").fetchone()[0]
+        db.close()
+    okx = root / 'runtime' / 'okx-demo' / 'journal.sqlite3'
+    if okx.exists():
+        db = sqlite3.connect(f'file:{okx}?mode=ro', uri=True)
+        n += db.execute("select count(*) from intents where status in ('prepared','submitted','uncertain','live','partially_filled')").fetchone()[0]
         db.close()
     return n
 
@@ -110,8 +133,9 @@ def get(path, raw=False):
         return dict(_status=error.code)
 
 
-protected = {k: sha(root / k) for k in ('config/mexc-sim.local.json',) if (root / k).exists()}
-for k in ('runtime/mexc/policy-selection.json', 'runtime/mexc/control.json'):
+protected = {k: sha(root / k) for k in ('config/mexc-sim.local.json', 'config/okx-demo.local.json') if (root / k).exists()}
+for k in ('runtime/mexc/policy-selection.json', 'runtime/mexc/control.json', 'runtime/okx-demo/control.json', 'runtime/okx-demo/check.json',
+          'runtime/okx-demo/credentials.dpapi'):
     if (root / k).exists():
         protected[k] = sha(root / k)
 models_before = tree_hash(root / 'runtime' / 'mexc' / 'models')
@@ -149,7 +173,19 @@ for m in ('spot', 'futures'):
         ok = b.execute('pragma integrity_check').fetchone()[0]
         b.close()
         assert ok == 'ok', (m, name, ok)
+okx_db = root / 'runtime' / 'okx-demo' / 'journal.sqlite3'
+if okx_db.exists():
+    (backup / 'okx-demo').mkdir(exist_ok=True)
+    a = sqlite3.connect(f'file:{okx_db}?mode=ro', uri=True)
+    b = sqlite3.connect(backup / 'okx-demo' / 'journal.sqlite3')
+    a.backup(b)
+    a.close()
+    ok = b.execute('pragma integrity_check').fetchone()[0]
+    b.close()
+    assert ok == 'ok', ('okx', ok)
 for k in protected:
+    if k.endswith('credentials.dpapi'):
+        continue                      # only its hash is recorded; the encrypted key is not copied
     (backup / Path(k).parent.name).mkdir(exist_ok=True)
     (backup / Path(k).parent.name / Path(k).name).write_bytes((root / k).read_bytes())
 (backup / 'receipt.json').write_text(json.dumps(dict(at=datetime.now(timezone.utc).isoformat(), snapshot=snap, protected_hashes=protected, models_tree=models_before), indent=1, default=str))
@@ -231,9 +267,10 @@ from integrated.launcher import RELEASE, code_fingerprint  # noqa: E402
 disk = code_fingerprint(root)
 step('6 candidate restarted: server version == code on disk (fingerprint, not only RELEASE)', build and build.get('release') == RELEASE and build.get('code') == disk,
      release=build and build.get('release'), loaded=build and build.get('code', '')[:16], disk=disk[:16], new_console_pid=new_pid, port_owner=listener(port))
-static = {n: sha(root / 'integrated' / 'static' / n) == hashlib.sha256(get('/' + n, raw=True)).hexdigest() for n in ('terminal.js', 'mexc.js', 'app.js', 'app.css')}
+static = {n: sha(root / 'integrated' / 'static' / n) == hashlib.sha256(get('/' + n, raw=True)).hexdigest() for n in ('terminal.js', 'mexc.js', 'app.js', 'app.css', 'okx.js')}
 index = get('/', raw=True).decode('utf-8', 'replace')
-step('7 interface served == files on disk and belongs to the same release', all(static.values()) and 'id="mx-terminal"' in index, files=static)
+step('7 interface served == files on disk and belongs to the same release', all(static.values()) and 'id="mx-terminal"' in index
+     and 'id="okx-auth-card"' in index, files=static)
 step('8 authentication still required (no data without the owner session)', get('/api/mexc/state').get('_status') == 401)
 final = snapshot()
 same = {m: {k: v for k, v in final[m].items() if k not in ('events',)} == {k: v for k, v in snap[m].items() if k not in ('events',)} for m in final}
@@ -252,6 +289,19 @@ ledger_file = root / 'runtime' / 'mexc' / 'learning' / 'examined.json'
 step('12 learning loop wired: state written, waiting for observation; examined tests registered', ls.get('phase', '').startswith('en espera') and ledger_file.exists(),
      phase=ls.get('phase'), examined=json.loads(ledger_file.read_text(encoding='utf-8')) if ledger_file.exists() else None)
 step('13 protocol 8787 and Alpaca untouched', listener(8787) == proto_before, port_8787=listener(8787))
+okx_state = root / 'runtime' / 'okx-demo' / 'learning' / 'state.json'
+auth_file = root / 'runtime' / 'okx-demo' / 'authorization.json'
+for _ in range(20):
+    if auth_file.exists() and okx_state.exists():
+        break
+    time.sleep(1)
+okx_ls = json.loads(okx_state.read_text(encoding='utf-8')) if okx_state.exists() else {}
+auth = json.loads(auth_file.read_text(encoding='utf-8')) if auth_file.exists() else {}
+blocked = sorted(k for k, v in (auth.get('instruments') or {}).items() if v.get('state') == 'bloqueado')
+step('14 OKX DEMO: journal unchanged, no session resumed, authorization registry rebuilt from the journal, learning labelled OKX',
+     final['okx'].get('session_started') == snap['okx'].get('session_started') and bool(auth.get('built_from_journal'))
+     and 'MEXC' not in (okx_ls.get('phase') or ''), blocked=blocked,
+     authorized=sorted(k for k, v in (auth.get('instruments') or {}).items() if v.get('state') == 'autorizado'), okx_phase=okx_ls.get('phase'))
 (backup / 'restart-report.json').write_text(json.dumps(log, indent=1, default=str), encoding='utf-8')
 failed = [x['step'] for x in log if not x['ok']]
 print('RESULT', 'ALL PASS' if not failed else 'FAILED: ' + '; '.join(failed))

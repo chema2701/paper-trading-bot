@@ -8,7 +8,7 @@ import sys
 import webbrowser
 from pathlib import Path
 
-RELEASE='paper-20261120-okx-portfolio-v1'
+RELEASE='paper-20261120-okx-permissions-v1'
 ROOT=Path(__file__).resolve().parents[1]
 # Packages imported by the server process (directly or lazily). Static files are
 # read from disk on every request, so they are not part of the loaded code.
