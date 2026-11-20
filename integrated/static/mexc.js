@@ -88,7 +88,7 @@ function renderDecisions(m){
  const p=state.policy,d=m.decider||{};
  $('mexc-policy').textContent=d.policy==='neural'?`Decide ${policyName(d.id)}: entra solo si la probabilidad calibrada supera el umbral congelado, con spread ≤ 2 pb y sin solapar operaciones; sale por stop, take-profit, horizonte de 15 min o tiempo máximo. Sin pronóstico registrado y vigente no hay orden; nunca se sustituye por reglas.`
   :`Decide ${p.version}: ${p.kind}. EMA${p.ema_fast}/EMA${p.ema_slow}, calentamiento ${p.warmup_bars} barras, spread máx. ${p.max_spread_bps} bps, rango ${p.range_bars}m máx. ${p.max_range}, enfriamiento ${p.cooldown_minutes} min. Modelo de acciones no usado. Sin condiciones cumplidas no hay órdenes.`;
- renderDeciders();renderModel();renderForecasts(m);
+ renderDeciders();renderModel();renderForecasts(state.markets.futures);
  rows('mexc-decisions',Object.entries(m.decisions||{}),([s,x])=>[s==='_session'?'Sesión':s,x.decision,policyName(x.policy),probs(x),x.expires_at?when(x.expires_at):'—',(x.reasons||[]).join(' · '),x.order_status||'—',when(x.at)],'Sin decisiones todavía',8);
 }
 function renderModel(){
@@ -116,7 +116,7 @@ function renderForecasts(m){
  const sm=m.forecast_log||{},parts=[`${sm.forecasts||0} pronósticos registrados antes de conocer su resultado`,`${sm.resolved||0} resueltos`,`${sm.pending||0} pendientes`];
  for(const k of ['long_net','short_net'])if(sm[k])parts.push(`${k==='long_net'?'largo':'corto'}: Brier en vivo ${Number(sm[k].brier).toFixed(4)} (n=${sm[k].n}, prob. media ${pct(sm[k].mean_probability)}, frecuencia ${pct(sm[k].frequency)})`);
  const d=m.decider||{};
- $('mexc-forecast-summary').textContent=(d.policy!=='neural'?'Este mercado decide con reglas: no se generan pronósticos nuevos. ':'')+parts.join(' · ')+'.';
+ $('mexc-forecast-summary').textContent=(d.policy!=='neural'?'Futuros decide con reglas: el modelo cripto pronostica en sombra (sin órdenes) y cada pronóstico se registra igualmente antes de conocer su resultado. ':'')+parts.join(' · ')+'.';
  rows('mexc-forecasts',m.forecast_recent||[],f=>{const o=f.outcome;
   const res=!o?`pendiente (vence ${when(f.outcome_due)})`:o.status==='resuelto'?`${bps(o.move)} · largo ${o.long_net?'sí':'no'} · corto ${o.short_net?'sí':'no'}`:o.note;
   return [when(f.bar_close),when(f.at),f.symbol,f.model,pct(f.probabilities.long_net),pct(f.probabilities.short_net),when(f.expires_at),res];},'Sin pronósticos registrados',8);

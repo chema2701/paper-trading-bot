@@ -44,6 +44,7 @@ class Collector:
         self.last_kline_fetch = {}
         self.funding_seen = {}
         self.funding_fetched = {}
+        self.funding_live = {}
         self.rules = dict(spot={}, futures={})
         self.rules_at = dict(spot=None, futures=None)
         self.errors = []
@@ -185,9 +186,14 @@ class Collector:
                 self.errors.append(f'Tickers futuros: {error}')
             for symbol in funding_live:
                 if symbol in futures:
+                    cached = self.funding_live.get(symbol)
+                    if cached and (now - cached['at']).total_seconds() < 60 and now.timestamp() * 1000 < cached['settle']:
+                        futures[symbol].update(funding_rate=cached['rate'], next_settle_ms=cached['settle'])     # same announced settlement
+                        continue
                     try:
                         funding = self.client.funding_rate(symbol)
                         futures[symbol].update(funding_rate=D(funding['fundingRate']), next_settle_ms=int(funding['nextSettleTime']))
+                        self.funding_live[symbol] = dict(at=now, rate=futures[symbol]['funding_rate'], settle=futures[symbol]['next_settle_ms'])
                     except Exception as error:      # noqa: BLE001
                         self.errors.append(f'{symbol}: financiación: {error}')
         due = [(market, symbol) for market, symbols in (('spot', spot_symbols), ('futures', futures_symbols)) for symbol in symbols]

@@ -230,7 +230,7 @@ async function loadInspect(key,symbol){
 function drawBrain(){
  const d=inspectData;if(!d)return;const net=d.network&&d.network[target],svg=$('mx-brain-svg');svg.replaceChildren();
  if(!net){$('mx-brain-note').textContent='El paquete cargado no expone una red inspeccionable.';return;}
- const arch=net.architecture,W=900,H=470,colX=arch.map((_,i)=>60+i*(W-290)/(arch.length-1)),acts=[net.inputs.map(i=>i.standardized)].concat(net.hidden,[[net.raw_probability]]);
+ const arch=net.architecture,W=900,H=470,colX=arch.map((_,i)=>130+i*(W-400)/(arch.length-1)),acts=[net.inputs.map(i=>i.standardized)].concat(net.hidden,[[net.raw_probability]]);
  const Y=(layer,i)=>{const n=arch[layer],gap=Math.min(26,(H-40)/Math.max(n,1));return H/2-(n-1)*gap/2+i*gap;};
  const maxw=Math.max(...net.weights.flat(2).map(Math.abs))||1;
  net.weights.forEach((w,l)=>w.forEach((row,i)=>row.forEach((v,j)=>{if(Math.abs(v)/maxw<0.25)return;svg.append(sv('line',{x1:colX[l],y1:Y(l,i),x2:colX[l+1],y2:Y(l+1,j),stroke:v>0?'var(--green)':'var(--danger)','stroke-width':0.6+1.4*Math.abs(v)/maxw,opacity:0.12+0.45*Math.abs(v)/maxw}));})));

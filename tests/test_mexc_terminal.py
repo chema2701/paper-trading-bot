@@ -26,7 +26,7 @@ SPOT_EXTRA = dict(
     AAAUSDT=(D('2'), 9_000_000, D('0.99998'), {}), BBBUSDT=(D('3'), 2_000, D('0.99998'), {}),
     CCCUSDT=(D('4'), 8_000_000, D('0.99700'), {}), DDDUSDT=(D('5'), 8_000_000, D('0.99998'), dict(quoteAmountPrecisionMarket='20')),
     EEEUSDT=(D('6'), 8_000_000, D('0.99998'), dict(status='2')), FFFUSDT=(D('5'), 8_000_000, D('0.99998'), dict(baseSizePrecision='10')),
-    GGGUSDT=(D('7'), 8_500_000, D('0.99998'), {}))
+    GGGUSDT=(D('7'), 8_500_000, D('0.99998'), {}), USDCUSDT=(D('1'), 9_000_000, D('0.99998'), {}))
 FUT_EXTRA = dict(
     AAA_USDT=(D('2'), 80_000_000, dict(contractSize=1.0, priceUnit=0.0001)), BIG_USDT=(D('9'), 80_000_000, dict(contractSize=100.0, priceUnit=0.0001)),
     HID_USDT=(D('8'), 80_000_000, dict(apiAllowed=False, priceUnit=0.0001)), THIN_USDT=(D('7'), 20_000, dict(contractSize=1.0, priceUnit=0.0001)),
@@ -142,6 +142,7 @@ class UniverseTests(TerminalBase):
         self.assertIn('spread', rows['CCCUSDT']['failed'])
         self.assertIn('budget', rows['DDDUSDT']['failed'])
         self.assertIn('enabled', rows['EEEUSDT']['failed'])
+        self.assertIn('Stablecoin', ' '.join(rows['USDCUSDT']['reasons']))
         self.assertIn('budget', rows['FFFUSDT']['failed'])
         self.assertTrue(all(rows[k]['reasons'] for k in ('BBBUSDT', 'CCCUSDT', 'DDDUSDT', 'EEEUSDT', 'FFFUSDT')))
         fut = s.universe.entries['futures']

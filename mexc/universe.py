@@ -31,6 +31,7 @@ DEFAULTS = dict(mode='auto', max_observed=dict(spot=12, futures=12), include=dic
                 exclude=dict(spot=[], futures=[]), min_quote_volume=dict(spot=250_000, futures=5_000_000),
                 max_spread_bps=dict(spot=10, futures=10), refresh_minutes=15, stale_seconds=300)
 HARD_MAX_OBSERVED = 40
+STABLES = {'USDC', 'USD1', 'FDUSD', 'TUSD', 'DAI', 'USDE', 'PYUSD', 'USDP', 'USDD', 'BUSD', 'USDT'}
 SUFFIX = dict(spot='USDT', futures='_USDT')
 
 
@@ -179,6 +180,9 @@ class Universe:
                     and not item.get('st') and int(item.get('tradeSideType', 1)) == 1):
                 failed.append('enabled')
                 reasons.append('No habilitado para compra y venta a mercado (estado, ST o tipo de orden)')
+            if item.get('baseAsset') in STABLES:
+                failed.append('enabled')
+                reasons.append('Stablecoin contra USDT: sin tendencia que operar ni cobertura de modelo')
             parsed = None
             try:
                 parsed = SpotRules.parse(item)

@@ -4,13 +4,42 @@ MEXC es la plataforma operativa del bot, **solo con dinero simulado**. Los datos
 
 Alpaca queda en **modo consulta**: se conservan sus datos, el libro, el lote SPY y la observación, pero «Iniciar operaciones» y «Solo salidas» están bloqueados. Alpaca no tiene posiciones propias gestionadas, así que nada queda sin atender.
 
+## Centro de operaciones (vista Mercado)
+
+Mercado es la plataforma principal. Desde ahí, sin entrar en otro módulo:
+
+- **Iniciar observación**, **Iniciar operaciones simuladas** (observa si hace falta e inicia spot y futuros), **Pausar nuevas entradas (conserva salidas)** y **Detener sesión…** con un cuadro que explica las consecuencias exactas: no se abre nada, *se dejan de gestionar* stop, take-profit y salidas por tiempo/horizonte, las posiciones y órdenes se conservan, no se reanuda sola. **Preparar cierre seguro** pausa entradas, copia los libros a `runtime/mexc/shutdown-backups/<fecha>/`, guarda `runtime/mexc/shutdown-receipt.json` y explica cómo cerrar con Ctrl+C.
+- **Terminal** (plegable, usable en celular): patrimonio total, efectivo disponible, capital invertido (spot, al costo), margen utilizado, resultado realizado y no realizado, curva de patrimonio persistente (`runtime/mexc/equity/*.jsonl`), gráfica de velas con volumen y rangos 1 h/6 h/24 h/7 d, marcadores ▲ entrada / ▼ salida simuladas, líneas de entrada/stop/take-profit/liquidación estimada, y la tabla de **todas** las operaciones abiertas (activo, mercado, dirección, apertura, cantidad, nominal, entrada, valoración, margen y apalancamiento, stop, take-profit, ganancia o pérdida en USDT y %, comisiones pagadas frente a comisión de cierre estimada, financiación). Al elegir una fila se muestra su activo y sus operaciones en la gráfica.
+- **Activos analizados**, **Quién decide**, **Universo**, órdenes, ejecuciones/comisiones, eventos y errores. Configuración, orden manual, reglas y capacidades quedan en el bloque plegable técnico. Alpaca y SPY son antecedentes plegados al final de Mercado y en Cartera/Estado; no inician nada ni tocan sus archivos.
+
+### Contabilidad y valoración (los libros siguen siendo la fuente de verdad; `mexc/portfolio.py` solo lee)
+
+- Spot: `patrimonio = efectivo + Σ(bid × cantidad − comisión de venta estimada)`. Una compra no es una pérdida: pasa a «capital invertido» al costo (incluye la comisión de entrada). `efectivo + costo abierto = capital inicial + realizado`.
+- Futuros: `patrimonio = billetera + Σ(ganancia no realizada − comisión de cierre estimada)`. El margen sigue dentro de la billetera: no es ganancia ni dinero extra. Largos se valoran al bid, cortos al ask; el precio justo se informa aparte (es la base de stop/take-profit). Realizado = ejecuciones (con comisiones) + financiación + liquidaciones simuladas, y cuadra con la billetera.
+- Porcentajes: spot sobre el costo pagado; futuros sobre el margen (el apalancamiento ya está en la ganancia, no se multiplica otra vez); también se da el % sobre el nominal.
+- Spot y futuros son libros separados: el capital se reparte, no se duplica. Con cotización antigua (>90 s) se conserva la última valoración con aviso y **no se guarda** historial; nunca se inventan movimientos.
+
+### Universo automático (`mexc/universe.py`)
+
+Cuatro GET públicos masivos descubren todos los pares USDT; filtros verificables con motivo: habilitado/compatible con el simulador, presupuesto nominal + costos frente a mínimos y precisión, liquidez 24 h, spread, frescura, compatibilidad de las reglas (spread ≤ 5 pb). Se observa un subconjunto acotado (1–40 por mercado, por defecto 12): símbolos fijados y con posición abierta primero, luego los cubiertos por el modelo, luego por volumen. Controles de incluir/excluir y tamaño en la vista Mercado → Universo (`runtime/mexc/app-settings.json`). Las cotizaciones usan **una** petición masiva por mercado y ciclo; las barras se descargan incrementalmente y escalonadas. **Observado ≠ operable ≠ cobertura neuronal**: un modelo solo cubre los símbolos con que se entrenó.
+
+### Aprendizaje automático (`mexc/learning.py`, `mexc/trainer.py`)
+
+Ciclo persistente sin comandos: recopilación (histórico público incremental, presupuesto de peticiones) → resultados conocidos (pronósticos resueltos) → preparación → entrenamiento por lotes en un **proceso aparte de prioridad baja** → calibración Platt → umbrales congelados → prueba sellada **nueva** → comparación con referencias y con el modelo vigente → registro. Reglas de evidencia: partición cronológica con embargo; `runtime/mexc/learning/examined.json` guarda hasta dónde llegó cualquier prueba ya examinada y la siguiente prueba usa solo filas posteriores; `selection.json` se congela y se registra su hash antes de abrir la prueba. Criterios de publicación (numéricos, en la vista Modelo): Brier de selección y de prueba nueva no peor que las referencias, umbral congelado con ≥ 50 operaciones en selección, y en la prueba nueva ≥ 30 operaciones, media neta > 0 y t ≥ 1; además no empeorar al modelo vigente. Un sentido que no cumple queda sin umbral (no opera). Si nada cumple, se conserva la política seleccionada y se muestra el motivo. Entrenar no garantiza mejorar. Presupuesto de recursos editable (horas mínimas entre entrenamientos, tiempo máximo, peticiones por ciclo, filas máximas, hilos).
+
+Una versión publicada solo cambia las **nuevas entradas**, y solo si el propietario marcó «adoptar automáticamente»; una posición abierta se gestiona hasta cerrarse con la política y versión que la abrió (evento `entry_decision`). Una versión que no verifica sus hashes nunca se adopta.
+
+### Cerebro
+
+La vista Cerebro dibuja la red cripto seleccionada, o la última evaluada en sombra, con las entradas reales del último pronóstico registrado, las activaciones, los pesos y las salidas bruta/calibrada/umbral (`/api/mexc/inspect`, solo lectura). Distingue inferencia (lo mostrado), entrenamiento (proceso aparte), decisión (solo con política neuronal) y animación decorativa (ninguna). El cerebro de acciones queda plegado como antecedente y se rotula como no perteneciente a MEXC. Los pronósticos se registran aunque decidan las reglas.
+
 ## Arranque
 
 ```powershell
 & 'C:\Users\jmns2\Documents\Codex\2026-11-05\trading-bot-dashboard-8c1cce6\repositorio\candidata-paper-v1\Abrir-Paper.cmd'
 ```
 
-Abre `http://127.0.0.1:8792/`, inicia sesión y entra en **Cripto MEXC**.
+Abre `http://127.0.0.1:8792/` e inicia sesión: **Mercado** es el centro de operaciones MEXC (ya no hay un módulo separado).
 
 ## Configuración inicial (una vez)
 

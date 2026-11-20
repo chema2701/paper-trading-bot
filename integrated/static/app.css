@@ -56,3 +56,7 @@ header{background:var(--sidebar)}.card{border-radius:13px;box-shadow:0 8px 28px 
 #mx-stop-dialog{max-width:560px;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:12px}#mx-stop-dialog::backdrop{background:#000a}
 .alpaca-legacy,.legacy-brain{opacity:.92}
 @media (max-width:720px){.mx-tiles{grid-template-columns:repeat(2,1fr)}.mx-tile strong{font-size:17px}.mx-status{grid-template-columns:1fr}.mx-status dt{margin-top:6px}.mx-buttons button{flex:1 1 100%}.mx-chart-head{align-items:stretch}.mx-chart-head select{width:100%}.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}}
+.layout>main,main#workspace,.view,#mx-terminal,#mx-terminal>*,#mx-terminal details>*{min-width:0;max-width:100%}
+#mx-terminal .card{overflow:hidden}.table-wrap{overflow-x:auto}
+#mx-equity-svg{max-height:150px}#mx-chart{max-height:520px}#mx-brain-svg{max-height:560px}
+.control-buttons.mx-buttons{display:flex;flex-wrap:wrap;gap:8px}
