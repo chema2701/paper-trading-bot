@@ -79,34 +79,68 @@ def rows_for(bars, funding, market, symbol):
     return out
 
 
-def _segment(seg, funding, market, symbol):
+def _arrays(seg):
+    return ([float(b['open']) for b in seg], [float(b['close']) for b in seg], [float(b['high']) for b in seg],
+            [float(b['low']) for b in seg], [float(b['volume']) for b in seg])
+
+
+def _features(seg, arrays, t, market, funding, settles):
+    """Feature row for closed bar t (needs t >= WARMUP). Only data at or before bar t is used.
+
+    Returns None when an input is unusable or, in futures, no settled funding is known (never invented).
+    Shared by training (rows_for) and live inference (mexc.forecast) so both use the same contract.
+    """
     import bisect
+    o, c, hi, lo, v = arrays
+    if min(c[t - WARMUP:t + 1]) <= 0:
+        return None
+    logs15 = [math.log(c[i] / c[i - 1]) for i in range(t - 14, t + 1)]
+    logs60 = [math.log(c[i] / c[i - 1]) for i in range(t - 59, t + 1)]
+    mean15, mean60 = sum(v[t - 14:t + 1]) / 15, sum(v[t - 59:t + 1]) / 60
+    hour = (seg[t]['open_time'] // 60_000 % 1440) / 60
+    row = dict(open_time=seg[t]['open_time'],
+               r1=math.log(c[t] / c[t - 1]), r5=math.log(c[t] / c[t - 5]), r15=math.log(c[t] / c[t - 15]),
+               r60=math.log(c[t] / c[t - 60]), vol15=_std(logs15), vol60=_std(logs60),
+               range15=sum((hi[i] - lo[i]) / c[i] for i in range(t - 14, t + 1)) / 15,
+               relvol15=v[t] / mean15 if mean15 > 0 else 0.0, relvol60=v[t] / mean60 if mean60 > 0 else 0.0,
+               hour_sin=math.sin(2 * math.pi * hour / 24), hour_cos=math.cos(2 * math.pi * hour / 24))
+    if market == 'futures':
+        k = bisect.bisect_right(settles, seg[t]['open_time']) - 1
+        if k < 0:
+            return None                                     # funding unknown: dropped, never invented
+        row['funding_last'] = funding[k][1]
+    return row
+
+
+def _rules_signal(arrays, t):
+    """Reference only: mexc-rules-v1 trend conditions on bar t (float EMA; no spread or cooldown filter)."""
+    o, c, hi, lo, v = arrays
+    window = c[max(0, t - 99):t + 1]
+    fast = slow = window[0]
+    kf, ks = 2 / 21, 2 / 51
+    for x in window[1:]:
+        fast, slow = x * kf + fast * (1 - kf), x * ks + slow * (1 - ks)
+    ret = c[t] / c[t - 15] - 1
+    rng = (max(hi[t - 29:t + 1]) - min(lo[t - 29:t + 1])) / c[t]
+    calm = rng <= 0.03
+    return int(calm and c[t] > fast > slow and ret > 0), int(calm and c[t] < fast < slow and ret < 0)
+
+
+def _segment(seg, funding, market, symbol):
     out = []
-    o = [float(b['open']) for b in seg]
-    c = [float(b['close']) for b in seg]
-    hi = [float(b['high']) for b in seg]
-    lo = [float(b['low']) for b in seg]
-    v = [float(b['volume']) for b in seg]
+    arrays = _arrays(seg)
+    o = arrays[0]
     settles = [s for s, _ in funding]
     for t in range(WARMUP, len(seg) - H - 1):
-        if min(c[t - WARMUP:t + 1]) <= 0 or o[t + 1] <= 0 or o[t + 1 + H] <= 0:
+        if o[t + 1] <= 0 or o[t + 1 + H] <= 0:
             continue
-        logs15 = [math.log(c[i] / c[i - 1]) for i in range(t - 14, t + 1)]
-        logs60 = [math.log(c[i] / c[i - 1]) for i in range(t - 59, t + 1)]
-        mean15, mean60 = sum(v[t - 14:t + 1]) / 15, sum(v[t - 59:t + 1]) / 60
-        hour = (seg[t]['open_time'] // 60_000 % 1440) / 60
-        row = dict(symbol=symbol, open_time=seg[t]['open_time'],
-                   r1=math.log(c[t] / c[t - 1]), r5=math.log(c[t] / c[t - 5]), r15=math.log(c[t] / c[t - 15]),
-                   r60=math.log(c[t] / c[t - 60]), vol15=_std(logs15), vol60=_std(logs60),
-                   range15=sum((hi[i] - lo[i]) / c[i] for i in range(t - 14, t + 1)) / 15,
-                   relvol15=v[t] / mean15 if mean15 > 0 else 0.0, relvol60=v[t] / mean60 if mean60 > 0 else 0.0,
-                   hour_sin=math.sin(2 * math.pi * hour / 24), hour_cos=math.cos(2 * math.pi * hour / 24))
-        if market == 'futures':
-            k = bisect.bisect_right(settles, seg[t]['open_time']) - 1
-            if k < 0:
-                continue                                    # funding unknown: dropped, never invented
-            row['funding_last'] = funding[k][1]
+        feats = _features(seg, arrays, t, market, funding, settles)
+        if feats is None:
+            continue
+        row = dict(symbol=symbol, **feats)
         move = o[t + 1 + H] / o[t + 1] - 1
+        row['move'] = move                                  # realized outcome (not a feature)
+        row['rules_long'], row['rules_short'] = _rules_signal(arrays, t)
         row['long_net'] = int(move > COST)
         if market == 'futures':
             row['short_net'] = int(o[t + 1] / o[t + 1 + H] - 1 > COST)

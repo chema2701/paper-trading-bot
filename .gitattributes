@@ -5,3 +5,4 @@ docs/integrated/reports/strategy-v3.json text eol=lf
 docs/integrated/reports/evaluation-v3/*.csv -text
 docs/integrated/reports/ranking-v3/*.csv -text
 docs/integrated/reports/quotes-v3/*.csv -text
+mexc/candidate.py text eol=lf

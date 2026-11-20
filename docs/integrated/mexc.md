@@ -41,7 +41,7 @@ Con la opción activa, al arrancar el servidor (o al guardar la opción) se cone
 
 Después inicia la sesión y decide sin pedirte confirmación:
 
-- **Entradas:** política `mexc-rules-v1`, con reglas explícitas y sin probabilidades. Cierre > EMA20 > EMA50 y retorno de 15 min positivo, o el espejo para cortos si están permitidos. Además exige spread ≤ 5 bps, rango de 30 min ≤ 3 %, 60 barras de calentamiento, barra reciente y 15 min de enfriamiento tras una salida. Si nada se cumple, no compra. **No usa el modelo de acciones.**
+- **Entradas:** la política seleccionada para ese mercado (por defecto `mexc-rules-v1`, con reglas explícitas y sin probabilidades; ver «Política de decisión por mercado»). Reglas: Cierre > EMA20 > EMA50 y retorno de 15 min positivo, o el espejo para cortos si están permitidos. Además exige spread ≤ 5 bps, rango de 30 min ≤ 3 %, 60 barras de calentamiento, barra reciente y 15 min de enfriamiento tras una salida. Si nada se cumple, no compra. **No usa el modelo de acciones.**
 - **Límites:** presupuesto por entrada (nominal + costos), stop en cada posición, límite global de posiciones, una posición por subyacente (no abre BTC en spot y en futuros a la vez), margen y comisiones. El límite diario global solo se aplica si lo activas.
 - **Mantenimiento y salidas:**
   - El stop y el take-profit se fijan al entrar. En spot son locales, porque la API no ofrece órdenes stop; en futuros, TP/SL por posición sobre el precio justo.
@@ -78,30 +78,44 @@ Después inicia la sesión y decide sin pedirte confirmación:
 - La reconstrucción de huecos usa barras del último precio (en vivo se usa el precio justo).
 - USDT se trata como USD.
 
-## Modelo neuronal cripto: estado real
+## Política de decisión por mercado (selección del propietario)
 
-**Decide hoy `mexc-rules-v1`**, una política de reglas sin probabilidades. El cerebro animado de la sección Cerebro es el MLP congelado de acciones: no decide en MEXC.
+En **Cripto MEXC → Quién decide** eliges, para cada mercado, entre:
 
-`mexc/neural.py` prepara un modelo propio, que **no decide órdenes**:
-- **Contrato de variables** `mexc-nn-features-v1`: retornos de 1, 5, 15 y 60 minutos; volatilidad de 15 y 60; rango; volumen relativo; hora; en futuros, además, la última financiación liquidada. Las filas sin financiación conocida se descartan.
-- **Objetivos a 15 minutos**, con entrada en la apertura siguiente:
-  - Largo neto: retorno mayor que el costo de 0,12 % (2 × 0,05 % de comisión + 0,02 % de spread).
-  - Corto neto: lo mismo en sentido contrario, solo en futuros.
-- **Partición temporal:** 60 % entrenamiento, 20 % validación y 20 % prueba sellada, con embargo de 16 minutos.
-- **Comparación** en validación contra la frecuencia previa y una regresión logística: Brier, log-loss y AUC.
-- **Registro:** `runtime/mexc/models/<mercado>/<versión>/`, con manifiesto (procedencia, cortes y hashes de código y artefactos).
+- **Reglas experimentales `mexc-rules-v1`** (valor por defecto).
+- **Candidato neuronal cripto** calibrado y evaluado en la prueba sellada, si existe para ese mercado. Exige marcar que es un **experimento con dinero simulado, no validado**.
 
-Datos disponibles:
-- **Futuros:** 30 días de histórico público, con `python -m mexc.backfill --market futures --symbols BTC_USDT,SOL_USDT --days 30`.
-- **Spot:** la API pública solo ofrece las últimas 500 barras de 1 minuto. La historia se acumula con la observación en vivo; se necesitan semanas.
+Para cambiarla, el mercado debe estar pausado o detenido. La selección se guarda en `runtime/mexc/policy-selection.json` (con historial en `policy-selection-history.jsonl` y un evento `policy_selected` en el libro), se conserva al reiniciar y **no inicia la sesión**: la pausa o parada del propietario sigue vigente hasta pulsar **Iniciar sesión simulada**. Las posiciones abiertas se gestionan con la política que las abrió (evento `entry_decision`).
 
-Un candidato solo podrá decidir si mejora a las referencias en validación, se evalúa **una vez** en la prueba sellada y tú lo autorizas expresamente. Esa promoción todavía no está implementada.
+**Spot no tiene candidato neuronal**: no hay historia spot suficiente y nunca se usa el modelo de futuros para spot. Spot sigue con reglas.
+
+### Qué hace el candidato neuronal cuando está seleccionado
+
+1. Carga el paquete solo si su estado es `evaluado_prueba_sellada`, su contrato coincide con el código y los SHA256 de pesos, `selection.json` y `sealed-test.json` coinciden con el manifiesto. Si falla, el mercado **no opera** y lo muestra; no recurre a las reglas.
+2. Por cada barra cerrada de 1 min y símbolo entrenado calcula las variables `mexc-nn-features-v1` y las probabilidades calibradas de «largo neto» y «corto neto» (horizonte 15 min, costo 0,12 %).
+3. **Registra el pronóstico antes de decidir** en `runtime/mexc/forecasts/<mercado>/forecasts-<día>.jsonl` (append + fsync): fecha, modelo, contrato, variables de entrada, hash de las 61 barras, financiación usada, probabilidades calibradas y brutas, umbrales, caducidad (cierre de barra + 120 s) y vencimiento del resultado. El resultado se añade después, en `outcomes-<día>.jsonl`, sin reescribir el pronóstico.
+4. Entra solo si la probabilidad supera el **umbral congelado**, el pronóstico no ha caducado, el spread es ≤ 2 pb (lo incluido en el costo) y han pasado 16 min desde la última salida del símbolo. Después aplica los mismos límites que las reglas: presupuesto por entrada (nominal + costos), stop por operación, take-profit, límite global, una posición por subyacente y pérdida diaria opcional.
+5. Sale por stop, take-profit, horizonte de 15 min o tiempo máximo configurado. Cada decisión y orden indica la política o el modelo que la produjo.
+
+## Candidato neuronal cripto: resultado real (19/11/2026)
+
+`mexc-mlpcal-futures-20261120T002136Z` (futuros; BTC_USDT, ETH_USDT, SOL_USDT):
+
+- **Pesos reutilizados** del entrenamiento base `mexc-mlp-futures-20261119T154147Z` (MLP 16-8; nunca pesos de acciones). Se verificó su hash, se reconstruyó el mismo conjunto (129 392 filas, mismos cortes y mismo hash de la prueba sellada) y los pesos reprodujeron el Brier de validación del base.
+- **Calibración Platt** en la primera mitad de validación (12 867 filas); **umbrales** elegidos en la segunda mitad (12 918 filas) con una regla fijada de antemano (≥ 50 operaciones sin solapamiento y media neta > 0; mayor estadístico t). `selection.json` se congeló y se registró su hash **antes** de abrir la prueba sellada, que se evaluó **una vez** (25 871 filas).
+- **Ningún umbral cumplió la regla** en largo ni en corto: los umbrales quedaron vacíos y el candidato **no abre posiciones**. Registra pronósticos y decide «esperar» con ese motivo.
+- Brier (selección → prueba sellada), largo: MLP calibrado 0,1976 → 0,2212; logística 0,1960 → 0,2173; frecuencia 0,1974 → 0,2216. Corto: 0,2233 → 0,2326; 0,2137 → 0,2289; 0,2217 → 0,2376. AUC sellada MLP 0,53 / 0,54 frente a logística 0,57 / 0,58. **El MLP no supera a las referencias.**
+- Referencia `mexc-rules-v1` con el mismo costo y salida a 15 min (sin stop): media neta de −10 a −15 pb por operación en selección y en la prueba sellada (cientos de operaciones). Las reglas tampoco muestran ventaja.
+- Prueba en vivo aislada con datos públicos reales: pronósticos registrados por barra, decisiones «esperar», 0 órdenes, 93 peticiones GET públicas.
+
+Archivos: `runtime/mexc/models/futures/<versión>/` (manifest, selection, sealed-test, pesos); informe `runtime/mexc/reports/candidate-build-20261119.json`. Reproducción: `python -m mexc.candidate --market futures --base mexc-mlp-futures-20261119T154147Z` crea una versión nueva; la prueba sellada de una versión no se reevalúa.
+
+El cerebro animado de la sección **Cerebro** es el MLP congelado de acciones (Alpaca, consulta) y **no** corresponde a ninguna política MEXC; la sección muestra qué decide en cada mercado.
 
 ## Pendiente
 
-- Promoción y uso del modelo neuronal para decidir.
-- Calibración de las probabilidades.
-- Historia spot suficiente.
+- Un candidato con ventaja demostrada: con 30 días de futuros no existe. Más historia (la observación en vivo la acumula) o variables nuevas exigirían un entrenamiento y una prueba sellada nuevos.
+- Historia spot suficiente para un candidato spot propio.
 - Lectura opcional de una cuenta propia; nunca financiaría la simulación.
 - Margen cruzado, modo one-way y profundidad del libro.
 - Trading real: bloqueado.

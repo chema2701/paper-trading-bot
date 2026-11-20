@@ -200,6 +200,8 @@ class IntegratedHandler(Handler):
                 result = dict(order=mexc.cancel(market, body.get('id')))
             elif path == '/api/mexc/config':
                 result = mexc.save_config(body.get('config'))
+            elif path == '/api/mexc/policy':
+                result = mexc.select_policy(market, body.get('policy'), body.get('version'), body.get('confirm_experimental'))
             else:
                 result = mexc.protection(market, body.get('symbol'), body.get('side'), body.get('stop'), body.get('take'))
             self.respond(200, dict(ok=True, simulated=True, **({'state': result} if 'markets' in result else result)))
@@ -209,7 +211,8 @@ class IntegratedHandler(Handler):
             self.respond(500, dict(ok=False, simulated=True, error='Fallo interno MEXC; Alpaca no se ve afectada'))
 
 
-MEXC_POST = {'/api/mexc/control', '/api/mexc/order', '/api/mexc/cancel', '/api/mexc/protection', '/api/mexc/config'}
+MEXC_POST = {'/api/mexc/control', '/api/mexc/order', '/api/mexc/cancel', '/api/mexc/protection', '/api/mexc/config',
+             '/api/mexc/policy'}
 
 
 class IntegratedServer(DashboardServer):

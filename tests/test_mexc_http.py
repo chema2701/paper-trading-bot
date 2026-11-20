@@ -114,6 +114,29 @@ class MexcHTTPTests(unittest.TestCase):
         self.assertTrue(self.mexc.engines['spot'].entries, 'Alpaca stop must not stop MEXC simulation')
         self.assertEqual(len(self.provider.posts), 0, 'MEXC actions never reach the Alpaca broker')
 
+    def test_policy_selection_route_needs_session_csrf_and_confirmation(self):
+        from test_mexc_neural_live import VERSION, make_package
+        make_package(self.mexc.models_dir, dict(long_net=None, short_net=None))
+        body = dict(market='futures', policy='neural', version=VERSION, confirm_experimental=True)
+        self.assertEqual(self.mx('policy', body)[0], 401)
+        self.login()
+        self.assertEqual(self.mx('policy', body, {'X-CSRF-Token': ''})[0], 403)
+        status, reply, _ = self.mx('policy', dict(body, confirm_experimental=False))
+        self.assertEqual(status, 409)
+        status, reply, _ = self.mx('policy', dict(body, market='spot'))
+        self.assertEqual(status, 409)
+        self.assertIn('Spot no tiene candidato neuronal', reply['error'])
+        status, reply, _ = self.mx('policy', body)
+        self.assertEqual(status, 200, reply)
+        decider = reply['state']['markets']['futures']['decider']
+        self.assertEqual((decider['policy'], decider['loaded'], decider['validated']), ('neural', True, False))
+        self.assertEqual(reply['state']['markets']['spot']['decider']['id'], 'mexc-rules-v1')
+        self.assertEqual(reply['state']['brain']['mexc_deciders']['futures'], f'neural:{VERSION}')
+        self.assertFalse(reply['state']['brain']['decides_in_mexc'])
+        self.assertTrue(reply['state']['candidates']['futures'][0]['selected'])
+        status, reply, _ = self.mx('policy', dict(market='futures', policy='rules'))
+        self.assertEqual((status, reply['state']['markets']['futures']['decider']['id']), (200, 'mexc-rules-v1'))
+
 
 del _base
 

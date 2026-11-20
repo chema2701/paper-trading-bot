@@ -31,3 +31,5 @@ header{background:var(--sidebar)}.card{border-radius:13px;box-shadow:0 8px 28px 
 @media(max-width:700px){.mexc-buttons{display:grid;grid-template-columns:1fr 1fr}.mexc-buttons .primary,.mexc-buttons .danger{grid-column:1/-1}.mexc-form{grid-template-columns:1fr 1fr}.segmented button{padding:9px 10px}}
 .mexc-form .auto-start{color:var(--violet);font-weight:650}.mexc-config{margin-top:14px}#mexc-config-result{color:var(--amber);font-size:12px}#mexc-config-result:empty{display:none}#mexc-decisions td:nth-child(3){white-space:normal;min-width:260px;line-height:1.5}
 .brain-scope{font-size:12px;color:var(--amber);margin-top:8px;max-width:760px}.budget-preview{grid-column:1/-1;color:var(--violet);font-size:12px;line-height:1.7;margin:0}#mexc-model td{white-space:normal;min-width:120px;line-height:1.5}
+
+.mexc-deciders{display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:6px 14px;margin:0 0 12px}.mexc-deciders dt{color:var(--muted,#8aa)}.mexc-deciders dd{margin:0;overflow-wrap:anywhere}.mexc-policy-form label{display:flex;gap:8px;align-items:flex-start}.mexc-policy-form .warn{color:var(--amber)}

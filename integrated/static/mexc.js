@@ -58,22 +58,75 @@ function readConfig(f){
  for(const[k,,kind]of CFG_FIELDS)cfg[k]=kind==='int'?n(k):kind==='pct'?pctToFraction(g(k)):(g(k)||null);
  return cfg;
 }
+const pct=x=>x==null?'—':(Number(x)*100).toFixed(1)+' %';
+const bps=x=>x==null?'—':(Number(x)*1e4).toFixed(1)+' pb';
+function policyName(id){return !id?'—':id==='mexc-rules-v1'?'Reglas mexc-rules-v1':String(id).startsWith('neural:')?'Neuronal '+String(id).slice(7)+' (experimental)':id;}
+function probs(d){if(!d||!d.probabilities)return '—';const th=d.thresholds||{};return Object.entries(d.probabilities).map(([k,v])=>`${k==='long_net'?'largo':'corto'} ${pct(v)} (umbral ${th[k]==null?'ninguno':pct(th[k])})`).join(' · ');}
+function renderDeciders(){
+ const box=$('mexc-deciders');const items=[];
+ for(const k of ['spot','futures']){const d=state.markets[k].decider||{};
+  let txt=d.label||policyName(d.id);
+  if(d.policy==='neural'){const mo=d.model;txt+=d.loaded?` · cargado ${when(d.loaded_at||mo&&mo.loaded_at)} · horizonte ${mo.horizon_minutes} min · caducidad ${mo.expiry_seconds} s tras el cierre de barra · umbrales largo ${mo.thresholds.long_net==null?'ninguno':pct(mo.thresholds.long_net)}, corto ${mo.thresholds.short_net==null?'ninguno':pct(mo.thresholds.short_net)}`:` · NO CARGADO: ${t(d.error)} (no opera ni usa reglas en su lugar)`;}
+  if(d.selected_at)txt+=` · seleccionado ${when(d.selected_at)}`;
+  items.push(el('dt',{text:k==='spot'?'Spot':'Futuros'}),el('dd',{text:txt}));}
+ items.push(el('dt',{text:'Cerebro visual'}),el('dd',{text:'MLP congelado de acciones (Alpaca, consulta). No es el modelo que decide en MEXC.'}));
+ box.replaceChildren(...items);
+ const cur=state.markets[market].decider||{};const badge=$('mexc-decider-badge');
+ badge.textContent=cur.policy==='neural'?'NEURONAL EXPERIMENTAL':'REGLAS';badge.classList.toggle('on',cur.policy==='neural'&&cur.loaded);
+ const form=$('mexc-policy-form'),cands=(state.candidates||{})[market]||[],m=state.markets[market];
+ const key=JSON.stringify([market,cur.policy,cur.version,cands.map(c=>c.version),!!m.entries]);if(form.dataset.key===key)return;form.dataset.key=key;
+ const opts=[el('label',{class:'check'},el('input',{type:'radio',name:'policy',value:'rules',checked:cur.policy!=='neural'}),' Reglas experimentales mexc-rules-v1 (sin probabilidades)')];
+ for(const c of cands)opts.push(el('label',{class:'check'},el('input',{type:'radio',name:'policy',value:'neural|'+c.version,checked:cur.policy==='neural'&&cur.version===c.version}),
+  ` Candidato neuronal cripto ${c.version} · ${c.status}${c.validated?'':' · NO validado'}`));
+ if(!cands.length)opts.push(el('p',{class:'fine warn',text:market==='spot'?'Spot: sin candidato neuronal. La API pública solo da 500 barras de 1 min y la observación en vivo aún no acumula historia suficiente; no se usa el modelo de futuros para spot. Spot sigue con reglas.':'Sin candidato calibrado y evaluado en la prueba sellada para este mercado.'}));
+ opts.push(el('label',{class:'check'},el('input',{type:'checkbox',name:'confirm'}),' Entiendo que el candidato neuronal es un experimento con dinero simulado, no validado ni rentable demostrado'));
+ opts.push(el('button',{type:'submit',class:'primary',disabled:!!m.entries,text:m.entries?'Pausa o detén este mercado para cambiar':'Guardar política de '+(market==='spot'?'spot':'futuros')}));
+ form.replaceChildren(...opts);
+}
 function renderDecisions(m){
- const p=state.policy;$('mexc-policy').textContent=`Política ${p.version}: ${p.kind}. EMA${p.ema_fast}/EMA${p.ema_slow}, calentamiento ${p.warmup_bars} barras, spread máx. ${p.max_spread_bps} bps, rango ${p.range_bars}m máx. ${p.max_range}, enfriamiento ${p.cooldown_minutes} min. Modelo de acciones no usado. Sin condiciones cumplidas no hay órdenes.`;
- renderModel();
- rows('mexc-decisions',Object.entries(m.decisions||{}),([s,d])=>[s==='_session'?'Sesión':s,d.decision,(d.reasons||[]).join(' · '),d.order_status||'—',when(d.at)],'Sin decisiones todavía',5);
+ const p=state.policy,d=m.decider||{};
+ $('mexc-policy').textContent=d.policy==='neural'?`Decide ${policyName(d.id)}: entra solo si la probabilidad calibrada supera el umbral congelado, con spread ≤ 2 pb y sin solapar operaciones; sale por stop, take-profit, horizonte de 15 min o tiempo máximo. Sin pronóstico registrado y vigente no hay orden; nunca se sustituye por reglas.`
+  :`Decide ${p.version}: ${p.kind}. EMA${p.ema_fast}/EMA${p.ema_slow}, calentamiento ${p.warmup_bars} barras, spread máx. ${p.max_spread_bps} bps, rango ${p.range_bars}m máx. ${p.max_range}, enfriamiento ${p.cooldown_minutes} min. Modelo de acciones no usado. Sin condiciones cumplidas no hay órdenes.`;
+ renderDeciders();renderModel();renderForecasts(m);
+ rows('mexc-decisions',Object.entries(m.decisions||{}),([s,x])=>[s==='_session'?'Sesión':s,x.decision,policyName(x.policy),probs(x),x.expires_at?when(x.expires_at):'—',(x.reasons||[]).join(' · '),x.order_status||'—',when(x.at)],'Sin decisiones todavía',8);
 }
 function renderModel(){
- const md=state.model||{},br=x=>x==null?'—':Number(x).toFixed(5);
- $('mexc-model-summary').textContent=`Decide ahora: ${state.policy.version} (reglas experimentales, sin probabilidades). Modelo neuronal cripto: no decide órdenes. Contrato de variables ${md.spot?.contract||'—'}; ningún candidato se activa sin evaluación única en la prueba sellada y tu decisión explícita.`;
- rows('mexc-model',['spot','futures'].filter(k=>md[k]),k=>{const s=md[k],c=s.candidate;const live=Object.values(s.data).reduce((a,v)=>a+v.bars.bars,0),back=Object.values(s.data).reduce((a,v)=>a+v.backfill.bars,0);
-  const res=c&&c.results?Object.entries(c.results).map(([t,r])=>`${t}: ${br(r.validation.mlp.brier)} / ${br(r.validation.logistic.brier)} / ${br(r.validation.prior.brier)}${r.mlp_beats_references?' · MLP mejor en validación':' · MLP no supera referencias'}`).join(' | '):'—';
-  return [k==='spot'?'Spot':'Futuros',`${live} / ${back} barras`,c?`${c.version} · ${c.status}`:'Ninguno',res,(s.needs.concat(c&&c.missing||[])).join(' · ')||'—'];},'Sin datos',5);
- $('mexc-model-commands').textContent='Histórico de futuros (solo GET público): python -m mexc.backfill --market futures --symbols BTC_USDT,SOL_USDT --days 30 · Entrenar candidato (no decide): python -m mexc.neural train --market futures --symbols BTC_USDT,SOL_USDT';
+ const md=state.model||{},cands=state.candidates||{},br=x=>x==null?'—':Number(x).toFixed(4);
+ rows('mexc-model',['spot','futures'].filter(k=>md[k]),k=>{const s=md[k],cs=cands[k]||[],c=cs[cs.length-1],base=s.candidate;
+  const live=Object.values(s.data).reduce((a,v)=>a+v.bars.bars,0),back=Object.values(s.data).reduce((a,v)=>a+v.backfill.bars,0);
+  const name=c?`${c.version} (base ${c.base_version})`:base?`${base.version} (sin calibrar)`:'Ninguno';
+  const st=c?`Entrenado · calibrado · evaluado una vez en prueba sellada${c.selected?' · SELECCIONADO':' · no seleccionado'}`:base?'Entrenado, sin calibración ni prueba sellada':'Sin candidato';
+  return [k==='spot'?'Spot':'Futuros',`${live} / ${back} barras`,name,st,c?'Ver límites abajo':(s.needs.concat(base&&base.missing||[])).join(' · ')||'—'];},'Sin datos',5);
+ const c=((cands[market]||[]).slice(-1)[0])||((cands.futures||[]).slice(-1)[0]);
+ $('mexc-model-summary').textContent=c?`Candidato ${c.version}: pesos MLP reutilizados del entrenamiento base (sin pesos de acciones), calibración Platt en la primera mitad de validación, umbrales elegidos en la segunda mitad y congelados antes de abrir la prueba sellada, evaluada una sola vez. Experimento con dinero simulado: no validado.`:'Sin candidato calibrado.';
+ if(!c){rows('mexc-candidate-metrics',[],()=>[], 'Sin métricas',6);$('mexc-candidate-refs').textContent='';$('mexc-candidate-limits').replaceChildren();return;}
+ const sm=c.summary||{};
+ rows('mexc-candidate-metrics',['long_net','short_net'].filter(k=>sm[k]),k=>{const r=sm[k],tr=r.sealed_trades;
+  return [k==='long_net'?'Largo neto':'Corto neto',r.threshold==null?'Ninguno (no abre)':pct(r.threshold),
+   `${br(r.selection.mlp_calibrated.brier)} / ${br(r.selection.logistic.brier)} / ${br(r.selection.prior.brier)}`,
+   `${br(r.sealed.mlp_calibrated.brier)} / ${br(r.sealed.logistic.brier)} / ${br(r.sealed.prior.brier)}`,
+   `${br(r.sealed.mlp_calibrated.auc)} / ${br(r.sealed.logistic.auc)}`,tr.n?`${tr.n} · media ${bps(tr.mean_net)}`:'0'];},'Sin métricas',6);
+ const rr=sm.rules_reference;
+ $('mexc-candidate-refs').textContent=rr?`Referencia reglas mexc-rules-v1 (15 min, costo 0,12 %, sin stop): selección largo ${rr.selection.long.n} ops · ${bps(rr.selection.long.mean_net)}, corto ${rr.selection.short.n} · ${bps(rr.selection.short.mean_net)}; prueba sellada largo ${rr.sealed.long.n} · ${bps(rr.sealed.long.mean_net)}, corto ${rr.sealed.short.n} · ${bps(rr.sealed.short.mean_net)}. Hashes: selección ${String(c.selection_sha256).slice(0,12)}…, prueba ${String(c.sealed_test_sha256).slice(0,12)}…; sklearn ${c.versions&&c.versions.sklearn}.`:'';
+ $('mexc-candidate-limits').replaceChildren(...(c.limitations||[]).map(x=>el('li',{text:x})));
+ $('mexc-model-commands').textContent='Reproducir (no decide órdenes): python -m mexc.candidate --market futures --base <versión base>. La prueba sellada de un candidato no se vuelve a evaluar.';
+}
+function renderForecasts(m){
+ const sm=m.forecast_log||{},parts=[`${sm.forecasts||0} pronósticos registrados antes de conocer su resultado`,`${sm.resolved||0} resueltos`,`${sm.pending||0} pendientes`];
+ for(const k of ['long_net','short_net'])if(sm[k])parts.push(`${k==='long_net'?'largo':'corto'}: Brier en vivo ${Number(sm[k].brier).toFixed(4)} (n=${sm[k].n}, prob. media ${pct(sm[k].mean_probability)}, frecuencia ${pct(sm[k].frequency)})`);
+ const d=m.decider||{};
+ $('mexc-forecast-summary').textContent=(d.policy!=='neural'?'Este mercado decide con reglas: no se generan pronósticos nuevos. ':'')+parts.join(' · ')+'.';
+ rows('mexc-forecasts',m.forecast_recent||[],f=>{const o=f.outcome;
+  const res=!o?`pendiente (vence ${when(f.outcome_due)})`:o.status==='resuelto'?`${bps(o.move)} · largo ${o.long_net?'sí':'no'} · corto ${o.short_net?'sí':'no'}`:o.note;
+  return [when(f.bar_close),when(f.at),f.symbol,f.model,pct(f.probabilities.long_net),pct(f.probabilities.short_net),when(f.expires_at),res];},'Sin pronósticos registrados',8);
+}
+function renderBrainNote(){
+ const n=$('brain-mexc-deciders');if(!n||!state)return;
+ n.textContent=['spot','futures'].map(k=>`${k==='spot'?'spot':'futuros'} → ${policyName(state.markets[k].decider&&state.markets[k].decider.id)}`).join('; ')+'. El cerebro animado no corresponde a ninguno de ellos.';
 }
 async function refresh(){
  if(!visible)return;
- try{state=await api('/api/mexc/state');render();}
+ try{state=await api('/api/mexc/state');render();renderBrainNote();}
  catch(e){$('mexc-action-result').textContent='MEXC: '+e.message;}
  finally{clearTimeout(timer);if(visible)timer=setTimeout(refresh,5000);}
 }
@@ -149,16 +202,20 @@ $('mexc-tpsl-form').addEventListener('submit',async ev=>{
  ev.preventDefault();const f=new FormData(ev.target);const[symbol,side]=String(f.get('position')).split('|');
  await send('/api/mexc/protection',{symbol,side,stop:f.get('stop')||null,take:f.get('take')||null},'mexc-order-result');
 });
+$('mexc-policy-form').addEventListener('submit',async ev=>{ev.preventDefault();const f=new FormData(ev.target),v=String(f.get('policy')||'');
+ const neural=v.startsWith('neural|');if(neural&&!f.get('confirm')){$('mexc-policy-result').textContent='Marca la confirmación de experimento simulado para seleccionar el candidato neuronal.';return;}
+ const r=await send('/api/mexc/policy',{policy:neural?'neural':'rules',version:neural?v.slice(7):null,confirm_experimental:neural},'mexc-policy-result');
+ if(r&&r.ok){$('mexc-policy-result').textContent='Política guardada. No se inició ninguna sesión: pulsa «Iniciar sesión simulada» cuando quieras.';$('mexc-policy-form').dataset.key='';}});
 $('mexc-config-form').addEventListener('submit',async ev=>{ev.preventDefault();
  try{const r=await api('/api/mexc/config','POST',{config:readConfig(new FormData(ev.target))});$('mexc-config-result').textContent='Configuración guardada.';$('mexc-config-form').dataset.key='';state=r.state;render();}
  catch(e){$('mexc-config-result').textContent=e.message;}});
 for(const b of document.querySelectorAll('[data-mexc-market]'))b.addEventListener('click',()=>{market=b.dataset.mexcMarket;$('mexc-order-form').dataset.key='';$('mexc-tpsl-form').dataset.built='';pendingKey=pendingId=null;render();});
 for(const b of document.querySelectorAll('[data-mexc-action]'))b.addEventListener('click',()=>send('/api/mexc/control',{action:b.dataset.mexcAction},'mexc-action-result'));
 globalThis.PaperMexc={
- setView(name){visible=name==='mexc';clearTimeout(timer);if(visible)refresh();},
+ setView(name){visible=name==='mexc';clearTimeout(timer);if(visible)refresh();else if(name==='neural')api('/api/mexc/state').then(x=>{state=x;renderBrainNote();}).catch(()=>{});},
  clear(){visible=false;clearTimeout(timer);state=null;pendingId=pendingKey=null;
-  for(const id of ['mexc-quotes','mexc-positions','mexc-orders','mexc-fills','mexc-rules','mexc-inventory','mexc-events','mexc-capabilities','mexc-account','mexc-blockers','mexc-order-form','mexc-tpsl-form','mexc-config-form','mexc-decisions','mexc-model'])$(id).replaceChildren();$('mexc-config-form').dataset.key='';
-  for(const id of ['mexc-action-result','mexc-order-result','mexc-template','mexc-config-note','mexc-observation','mexc-config-result','mexc-policy','mexc-model-summary','mexc-model-commands'])$(id).textContent='';
+  for(const id of ['mexc-quotes','mexc-positions','mexc-orders','mexc-fills','mexc-rules','mexc-inventory','mexc-events','mexc-capabilities','mexc-account','mexc-blockers','mexc-order-form','mexc-tpsl-form','mexc-config-form','mexc-decisions','mexc-model','mexc-deciders','mexc-policy-form','mexc-candidate-metrics','mexc-candidate-limits','mexc-forecasts'])$(id).replaceChildren();$('mexc-policy-form').dataset.key='';$('mexc-config-form').dataset.key='';
+  for(const id of ['mexc-action-result','mexc-order-result','mexc-template','mexc-config-note','mexc-observation','mexc-config-result','mexc-policy','mexc-model-summary','mexc-model-commands','mexc-policy-result','mexc-candidate-refs','mexc-forecast-summary'])$(id).textContent='';
   $('mexc-order-form').dataset.key='';}
 };
 })();

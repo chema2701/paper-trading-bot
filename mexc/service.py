@@ -7,17 +7,23 @@ GET-only public market-data client; no account keys are read or required.
 import json
 import os
 import threading
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import ROUND_DOWN
 from pathlib import Path
 
-from . import capabilities, neural, policy, risk as risk_config
+from . import candidate, capabilities, forecast, neural, policy, risk as risk_config
 from .engine import FuturesEngine, SpotEngine, copy_db
 from .observation import Collector
 from .rules import D, RuleError
 
 POLL_SECONDS = 10
 MARKETS = ('spot', 'futures')
+RULES = 'rules'
+NEURAL = 'neural'
+
+
+EXIT_TEXT = dict(time='Salida por tiempo máximo configurado', reversal='Reversión de tendencia (reglas mexc-rules-v1)',
+                 horizon=f'Horizonte del pronóstico cumplido ({neural.H} min)')
 
 
 def _utc():
@@ -45,6 +51,12 @@ class MexcService:
         self.models_dir = self.runtime / 'models'
         self._model_cache = (None, None)
         self.holds = self._load_holds()
+        self.selection_path = self.runtime / 'policy-selection.json'
+        self.selection = self._load_selection()
+        self.deciders, self.decider_errors = {}, {}
+        self.forecast_logs = {m: forecast.ForecastLog(self.runtime / 'forecasts', m) for m in MARKETS}
+        self.forecasts = dict(spot={}, futures={})
+        self._funding_cache = {}
         self.config = risk_config.load(self.config_path)
         if self.config['auto_start']:
             self.observing = True        # "connect": observation starts with the server when the owner enabled it
@@ -63,6 +75,113 @@ class MexcService:
         tmp = self.control_path.with_suffix('.tmp')
         tmp.write_text(json.dumps(self.holds), encoding='utf-8')
         os.replace(tmp, self.control_path)
+
+    # ---- decision policy per market (persisted owner selection) ----------------
+    def _load_selection(self):
+        try:
+            data = json.loads(self.selection_path.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            data = {}
+        out = {}
+        for m in MARKETS:
+            item = data.get(m) or {}
+            out[m] = dict(item) if item.get('policy') in (RULES, NEURAL) else dict(policy=RULES)
+        return out
+
+    def select_policy(self, market, choice, version=None, confirm_experimental=False):
+        with self.lock:
+            if market not in MARKETS:
+                raise RuleError('Mercado MEXC desconocido')
+            engine = self.engines.get(market)
+            if engine is not None and engine.entries:
+                raise RuleError('Pausa o detén la sesión de este mercado antes de cambiar la política de decisión')
+            if choice == RULES:
+                item = dict(policy=RULES)
+            elif choice == NEURAL:
+                if confirm_experimental is not True:
+                    raise RuleError('Confirma que usas un candidato experimental, no validado, solo con dinero simulado')
+                if market == 'spot':
+                    raise RuleError('Spot no tiene candidato neuronal: la historia spot es insuficiente y no se usa un modelo '
+                                    'de futuros para spot. Spot sigue con las reglas experimentales.')
+                known = {c['version'] for c in candidate.candidates(self.models_dir, market)}
+                if version not in known:
+                    raise RuleError('Candidato neuronal desconocido para este mercado')
+                try:
+                    decider = forecast.NeuralDecider(self.models_dir, market, version)
+                except forecast.ModelLoadError as error:
+                    raise RuleError(str(error)) from None
+                self.deciders[market], self.decider_errors[market] = decider, None
+                item = dict(policy=NEURAL, version=version, experimental=True, validated=False)
+            else:
+                raise RuleError('Política desconocida')
+            item.update(selected_at=self.clock().isoformat(), by='propietario')
+            self.selection[market] = item
+            self.selection_path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self.selection_path.with_suffix('.tmp')
+            tmp.write_text(json.dumps(self.selection, indent=1), encoding='utf-8')
+            os.replace(tmp, self.selection_path)
+            forecast._append(self.runtime / 'policy-selection-history.jsonl', dict(market=market, **item))
+            if engine is not None:
+                with engine.book.tx():
+                    engine.book.event('policy_selected', self.clock(), market=market, **item)
+            self.forecasts[market] = {}
+            return self.state()
+
+    def _decider(self, market):
+        """The loaded neural decider for the market, or None. Never falls back silently: errors are kept and shown."""
+        item = self.selection[market]
+        if item['policy'] != NEURAL:
+            return None
+        current = self.deciders.get(market)
+        if current is not None and current.version == item.get('version'):
+            return current
+        try:
+            self.deciders[market] = forecast.NeuralDecider(self.models_dir, market, item.get('version'))
+            self.decider_errors[market] = None
+        except forecast.ModelLoadError as error:
+            self.deciders[market] = None
+            self.decider_errors[market] = str(error)
+        return self.deciders[market]
+
+    def policy_id(self, market):
+        item = self.selection[market]
+        return policy.VERSION if item['policy'] == RULES else f'neural:{item.get("version")}'
+
+    def _funding(self, symbol):
+        path = self.collector.directory / 'futures' / 'funding' / f'{symbol}.jsonl'
+        try:
+            stamp = path.stat().st_size
+        except OSError:
+            return []
+        cached = self._funding_cache.get(symbol)
+        if cached and cached[0] == stamp:
+            return cached[1]
+        rows = sorted((int(r['settle_ms']), float(r['rate'])) for r in neural._read_file(path))
+        self._funding_cache[symbol] = (stamp, rows)
+        return rows
+
+    def _forecast_all(self, market, quotes, now):
+        """One journaled forecast per symbol and closed bar, written BEFORE any decision can use it."""
+        log = self.forecast_logs[market]
+        log.resolve(lambda s: self.collector.bars(market, s), now)
+        decider = self._decider(market)
+        if decider is None:
+            return
+        for symbol in quotes:
+            funding = self._funding(symbol) if market == 'futures' else []
+            made, reason = decider.predict(symbol, self.collector.bars(market, symbol), funding, now)
+            if made is None:
+                self.forecasts[market][symbol] = dict(reason=reason, at=now.isoformat(), model=decider.version)
+                continue
+            self.forecasts[market][symbol] = log.record(made)
+
+    def _position_policy(self, engine, symbol):
+        """Policy that opened the current position (from the book's own decision events); rules if unknown."""
+        row = engine.book.db.execute(
+            "SELECT e.detail FROM events e JOIN intents i ON i.request_id=json_extract(e.detail,'$.request_id') "
+            "WHERE e.kind='entry_decision' AND i.symbol=? AND i.status IN ('filled','partially_filled') "
+            "ORDER BY e.seq DESC LIMIT 1", (symbol,)).fetchone()
+        return json.loads(row[0]) if row else dict(policy=policy.VERSION)
 
     # ---- lifecycle --------------------------------------------------------
     def start_worker(self):
@@ -158,6 +277,7 @@ class MexcService:
                     bars = {s: self.collector.bars(market, s, since_ms) for s in engine.quotes}
                     engine.replay_gap(bars, previous, at)
                 self._autostart(market, engine)
+                self._forecast_all(market, quotes, at)
                 if engine.session:
                     self._exits(market, engine, at)
                 if engine.entries:
@@ -172,7 +292,7 @@ class MexcService:
             return
         engine.start()
         with engine.book.tx():
-            engine.book.event('auto_start', self.clock(), reason='Iniciar simulación automáticamente al conectar', policy=policy.VERSION)
+            engine.book.event('auto_start', self.clock(), reason='Iniciar simulación automáticamente al conectar', policy=self.policy_id(market))
         self.decisions[market].pop('_session', None)
 
     def _entries(self, market, engine, quotes, now):
@@ -183,21 +303,61 @@ class MexcService:
             if symbol in held or symbol in pending:
                 self.decisions[market][symbol] = dict(decision='mantener', reasons=['Posición u orden simulada existente'], at=now.isoformat())
                 continue
+            pid = self.policy_id(market)
             capacity = self.entry_capacity(market, engine, symbol, quote)
             if capacity:
-                self.decisions[market][symbol] = dict(decision='no operable', reasons=[capacity], at=now.isoformat(), policy=policy.VERSION)
+                self.decisions[market][symbol] = dict(decision='no operable', reasons=[capacity], at=now.isoformat(), policy=pid)
                 continue
-            bars = self.collector.bars(market, symbol)
-            direction, reasons, bar = policy.entry(bars, quote, now, market == 'futures' and risk.allow_short, engine.last_exit(symbol))
-            record = dict(decision=direction or 'esperar', reasons=list(reasons), at=now.isoformat(), policy=policy.VERSION)
+            allow_short = market == 'futures' and risk.allow_short
+            made = None
+            if self.selection[market]['policy'] == NEURAL:
+                direction, reasons, bar, made = self._neural_entry(market, engine, symbol, quote, now, allow_short)
+            else:
+                bars = self.collector.bars(market, symbol)
+                direction, reasons, bar = policy.entry(bars, quote, now, allow_short, engine.last_exit(symbol))
+            record = dict(decision=direction or 'esperar', reasons=list(reasons), at=now.isoformat(), policy=pid)
+            if made:
+                record.update(forecast_id=made['id'], probabilities=made['probabilities'], thresholds=made['thresholds'],
+                              horizon_minutes=made['horizon_minutes'], expires_at=made['expires_at'])
             if direction:
+                request_id = f'auto-{market}-{symbol}-{bar}'
                 try:
                     order = self._entry_order(market, engine, symbol, direction, quote)
-                    result = engine.submit(f'auto-{market}-{symbol}-{bar}', order, origin='auto')
+                    if not engine.book.intent(request_id):
+                        with engine.book.tx():
+                            engine.book.event('entry_decision', now, request_id=request_id, symbol=symbol, direction=direction,
+                                              policy=pid, forecast_id=made and made['id'],
+                                              probabilities=made and made['probabilities'], reasons=reasons)
+                    result = engine.submit(request_id, order, origin='auto')
                     record.update(decision='entrada ' + direction, order_status=result['status'], request_id=result['request_id'])
                 except RuleError as error:
                     record.update(decision='bloqueada', reasons=reasons + [str(error)])
             self.decisions[market][symbol] = record
+
+    def _neural_entry(self, market, engine, symbol, quote, now, allow_short):
+        """Returns (direction|None, reasons, bar, forecast|None) from the selected, already journaled forecast."""
+        decider = self._decider(market)
+        if decider is None:
+            return None, [f'Modelo seleccionado no cargado: {self.decider_errors.get(market)}. No se usan reglas en su lugar.'], None, None
+        made = self.forecasts[market].get(symbol)
+        if not made or 'probabilities' not in made:
+            return None, [(made or {}).get('reason') or 'Sin pronóstico registrado para la última barra'], None, None
+        if made['id'] not in self.forecast_logs[market].items:
+            return None, ['Pronóstico no registrado: no se decide'], None, None
+        p, th = made['probabilities'], made['thresholds']
+        shown = ', '.join(f'{k} {p[k]:.3f} (umbral {"—" if th.get(k) is None else th[k]})' for k in p)
+        waits = forecast.gates(made, quote, now, engine.last_exit(symbol))
+        side = candidate.decide(p, th, allow_short)
+        if side is None:
+            if all(th.get(k) is None for k in p):
+                waits.append('El candidato no tiene umbral con expectativa neta positiva en validación: no abre posiciones')
+            else:
+                waits.append('Probabilidad calibrada por debajo del umbral congelado' + ('' if allow_short else ' (cortos no permitidos)'))
+        if waits:
+            return None, waits + [shown], made['bar_open_time'], made
+        return side, [f'Probabilidad calibrada {side} sobre el umbral congelado: {shown}; horizonte {made["horizon_minutes"]} min'], \
+            made['bar_open_time'], made
+
 
     def _entry_order(self, market, engine, symbol, direction, quote):
         risk = self.config[market]
@@ -256,8 +416,14 @@ class MexcService:
         for position in engine.open_positions():
             if position['opened_at'] is None:
                 continue
-            reason = policy.exit_reason(position['direction'], position['opened_at'], self.collector.bars(market, position['symbol']),
-                                        now, risk.max_hold_minutes)
+            origin = self._position_policy(engine, position['symbol'])
+            if str(origin.get('policy', '')).startswith('neural:'):
+                held = now - position['opened_at']
+                reason = ('time' if held >= timedelta(minutes=risk.max_hold_minutes) else
+                          'horizon' if held >= timedelta(minutes=neural.H) else None)
+            else:
+                reason = policy.exit_reason(position['direction'], position['opened_at'], self.collector.bars(market, position['symbol']),
+                                            now, risk.max_hold_minutes)
             if reason is None or position['symbol'] in engine.pending_symbols():
                 continue
             symbol = position['symbol']
@@ -270,10 +436,16 @@ class MexcService:
             else:
                 order = dict(symbol=symbol, side=4 if position['direction'] == 'long' else 2, type=5, vol=str(position['size']))
             try:
+                if not engine.book.intent(request_id):
+                    with engine.book.tx():
+                        engine.book.event('exit_decision', now, request_id=request_id, symbol=symbol, reason=reason,
+                                          policy=origin.get('policy'), entry_request_id=origin.get('request_id'))
                 result = engine.submit(request_id, order, origin='auto_exit')
-                self.decisions[market][symbol] = dict(decision='salida ' + reason, order_status=result['status'], at=now.isoformat(), reasons=[])
+                self.decisions[market][symbol] = dict(decision='salida ' + reason, order_status=result['status'], at=now.isoformat(),
+                                                      reasons=[EXIT_TEXT.get(reason, reason)], policy=origin.get('policy'))
             except RuleError as error:
-                self.decisions[market][symbol] = dict(decision='salida bloqueada', reasons=[str(error)], at=now.isoformat())
+                self.decisions[market][symbol] = dict(decision='salida bloqueada', reasons=[str(error)], at=now.isoformat(),
+                                                      policy=origin.get('policy'))
 
     # ---- controls ---------------------------------------------------------
     def control(self, market, action):
@@ -392,7 +564,9 @@ class MexcService:
                                    'transferencias ni retiros a MEXC.'),
                             configured=self.config.get(market) is not None, hold=self.holds[market],
                             engine_error=self.engine_errors[market], symbols=self.symbols(market),
-                            decisions=self.decisions[market],
+                            decisions=self.decisions[market], decider=self.decider_state(market),
+                            forecasts=self.forecasts[market], forecast_log=self.forecast_logs[market].summary(),
+                            forecast_recent=self.forecast_logs[market].recent(30),
                             rules=[_rules(market, r) for r in self.collector.rules[market].values()],
                             rules_at=self.collector.rules_at[market] and self.collector.rules_at[market].isoformat())
                 if engine:
@@ -413,9 +587,34 @@ class MexcService:
                         errors=self.poll_errors, config_path=str(self.config_path), config_error=self.config.get('error'),
                         config=raw if isinstance(raw, dict) else risk_config.template(), config_missing=self.config['missing'],
                         auto_start=self.config['auto_start'], policy=policy.DESCRIPTION, model=self.model_status(),
+                        candidates=self.candidates_state(),
+                        brain=dict(model='MLP congelado de acciones (observador Alpaca, modo consulta)', decides_in_mexc=False,
+                                   mexc_deciders={m: self.policy_id(m) for m in MARKETS}),
                         inventory=self.collector.inventory(), markets=markets,
                         capabilities=capabilities.table(), docs_checked=capabilities.DOCS_CHECKED,
                         separation='Capital virtual único repartido entre spot y futuros; libros, diarios y resultados separados de Alpaca.')
+
+    def decider_state(self, market):
+        item = dict(self.selection[market])
+        if item['policy'] == RULES:
+            return dict(item, id=policy.VERSION, label='Reglas experimentales mexc-rules-v1 (sin probabilidades)', loaded=True,
+                        error=None, validated=False)
+        decider = self._decider(market)
+        return dict(item, id=self.policy_id(market), label=f'Candidato neuronal cripto {item.get("version")} (experimental, no validado)',
+                    loaded=decider is not None, error=self.decider_errors.get(market), model=decider and decider.describe())
+
+    def candidates_state(self):
+        out = {}
+        for market in MARKETS:
+            rows = []
+            for c in candidate.candidates(self.models_dir, market):
+                rows.append({k: c.get(k) for k in ('version', 'status', 'base_version', 'created_at', 'thresholds', 'horizon_minutes',
+                                                   'symbols', 'summary', 'limitations', 'validated', 'experimental', 'artifacts',
+                                                   'selection_sha256', 'sealed_test_sha256', 'versions', 'code_sha256')}
+                            | dict(selected=self.selection[market].get('version') == c['version']
+                                   and self.selection[market]['policy'] == NEURAL))
+            out[market] = rows
+        return out
 
     def model_status(self):
         """Neural model state per market (cached 120 s; reads journal line counts)."""
