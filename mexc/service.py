@@ -70,6 +70,7 @@ class MexcService:
         self.learning = learning_mod.LearningManager(self.runtime / 'learning', self.collector.directory, self.models_dir, clock,
                                                      settings=self.settings['learning'], spawn=learning_spawn, client=learning_client)
         self.learning.on_published = self._published
+        self.learning.gate = lambda: self.observing
         self.learning.incumbent_getter = self._incumbent
         self._pending_follow = {}
         self.shadow, self.shadow_errors = {}, {}
@@ -238,6 +239,29 @@ class MexcService:
                 self.universe.refreshed_at = None      # the next cycle rediscovers with the new filters
             return self.state()
 
+    def _is_dust(self, market, engine, symbol):
+        """Spot residue that MEXC cannot sell: below the quantity step or below the minimum market amount.
+        (Typical after a partial fill: the simulator fills only the best level.) It stays in the ledger and in the equity."""
+        if market != 'spot' or engine is None or symbol not in engine.rules:
+            return False
+        rules = engine.rules[symbol]
+        from .rules import floor_step
+        sellable = floor_step(engine._available_base(symbol), rules.qty_step)
+        quote = engine.quotes.get(symbol)
+        return sellable <= 0 or (quote is not None and sellable * quote['bid'] < rules.min_quote_market)
+
+    def _active(self, market, engine):
+        """Open positions that count against the limits and need exit management (dust excluded)."""
+        return [p for p in engine.open_positions() if not self._is_dust(market, engine, p['symbol'])]
+
+    def _decision_event(self, engine, kind, request_id, now, **detail):
+        """Audit event of a decision, written ONCE per request id (a blocked order is retried every cycle)."""
+        known = engine.book.db.execute("SELECT 1 FROM events WHERE kind=? AND json_extract(detail,'$.request_id')=?", (kind, request_id)).fetchone()
+        if known:
+            return
+        with engine.book.tx():
+            engine.book.event(kind, now, request_id=request_id, **detail)
+
     def _held(self, market):
         engine = self.engines.get(market)
         if engine is None:
@@ -403,7 +427,7 @@ class MexcService:
         for name, engine in self.engines.items():
             if engine is None:
                 continue
-            held = {p['symbol'] for p in engine.open_positions()}
+            held = {p['symbol'] for p in self._active(name, engine)}
             pending = {i['symbol'] for i in engine.book.intents(('prepared', 'submitted', 'uncertain', 'new', 'partially_filled'))
                        if (i['payload'].get('side') in ('BUY', 1, 3))}
             count += len(held | pending)
@@ -489,7 +513,7 @@ class MexcService:
 
     def _entries(self, market, engine, quotes, now):
         risk = self.config[market]
-        held = {p['symbol'] for p in engine.open_positions()}
+        held = {p['symbol'] for p in self._active(market, engine)}
         pending = engine.pending_symbols()
         for symbol, quote in quotes.items():
             if symbol in held or symbol in pending:
@@ -518,10 +542,8 @@ class MexcService:
                 try:
                     order = self._entry_order(market, engine, symbol, direction, quote)
                     if not engine.book.intent(request_id):
-                        with engine.book.tx():
-                            engine.book.event('entry_decision', now, request_id=request_id, symbol=symbol, direction=direction,
-                                              policy=pid, forecast_id=made and made['id'],
-                                              probabilities=made and made['probabilities'], reasons=reasons)
+                        self._decision_event(engine, 'entry_decision', request_id, now, symbol=symbol, direction=direction, policy=pid,
+                                             forecast_id=made and made['id'], probabilities=made and made['probabilities'], reasons=reasons)
                     result = engine.submit(request_id, order, origin='auto')
                     record.update(decision='entrada ' + direction, order_status=result['status'], request_id=result['request_id'])
                 except RuleError as error:
@@ -614,6 +636,14 @@ class MexcService:
             if position['opened_at'] is None:
                 continue
             origin = self._position_policy(engine, position['symbol'])
+            if self._is_dust(market, engine, position['symbol']):
+                from .rules import floor_step
+                qty = engine._available_base(position['symbol'])
+                self.decisions[market][position['symbol']] = dict(
+                    decision='residuo no vendible', at=now.isoformat(), policy=origin.get('policy'),
+                    reasons=[f'Residuo de {qty} (menos que el paso de cantidad o que el importe mínimo de venta de MEXC): no se puede vender. '
+                             'Queda en el libro y en el patrimonio, no cuenta para los límites y no genera órdenes ni eventos repetidos.'])
+                continue
             if str(origin.get('policy', '')).startswith('neural:'):
                 held = now - position['opened_at']
                 reason = ('time' if held >= timedelta(minutes=risk.max_hold_minutes) else
@@ -634,9 +664,8 @@ class MexcService:
                 order = dict(symbol=symbol, side=4 if position['direction'] == 'long' else 2, type=5, vol=str(position['size']))
             try:
                 if not engine.book.intent(request_id):
-                    with engine.book.tx():
-                        engine.book.event('exit_decision', now, request_id=request_id, symbol=symbol, reason=reason,
-                                          policy=origin.get('policy'), entry_request_id=origin.get('request_id'))
+                    self._decision_event(engine, 'exit_decision', request_id, now, symbol=symbol, reason=reason,
+                                         policy=origin.get('policy'), entry_request_id=origin.get('request_id'))
                 result = engine.submit(request_id, order, origin='auto_exit')
                 self.decisions[market][symbol] = dict(decision='salida ' + reason, order_status=result['status'], at=now.isoformat(),
                                                       reasons=[EXIT_TEXT.get(reason, reason)], policy=origin.get('policy'))
@@ -848,6 +877,8 @@ class MexcService:
                 markets[market] = info
             raw = self.config.get('raw')
             summ, positions = portfolio.summary(self.engines, self.clock(), QUOTE_STALE_SECONDS, self._bars_of)
+            for row in positions:
+                row['dust'] = self._is_dust(row['market'], self.engines[row['market']], row['symbol'])
             return dict(portfolio=dict(summary=summ, positions=positions, last_sample=self.equity.latest),
                         assets=self.assets(), universe=self.universe_state(), learning=self.learning.view(), settings=self.settings,
                         last_action=getattr(self, 'last_action', None), now=self.clock().isoformat(), release=RELEASE_TAG,
@@ -911,7 +942,8 @@ class MexcService:
                 operable = bool(row.get('eligible', True)) and capacity is None and quote is not None
                 out.append(dict(
                     symbol=symbol, market=market, observed=True, held=symbol in held, operable=operable,
-                    status='posición abierta' if symbol in held else 'operable' if operable else 'observado, no operable',
+                    status=('residuo no vendible' if symbol in held and self._is_dust(market, engine, symbol) else
+                            'posición abierta' if symbol in held else 'operable' if operable else 'observado, no operable'),
                     reasons=list(row.get('reasons') or []) + ([capacity] if capacity else []),
                     volume24=row.get('volume24'), spread_bps=row.get('spread_bps'),
                     neural_covered=symbol in cov, neural_model=decider.version if decider else None,

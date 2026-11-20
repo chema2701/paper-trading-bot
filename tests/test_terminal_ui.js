@@ -93,7 +93,7 @@ const count=(node,tag)=>{let n=0;(function walk(x){if(x.tag===tag)n++;for(const 
  calls.length=0;await ids.get('mx-shutdown').events.click();await tick();
  assert(calls.some(c=>c.path==='/api/mexc/prepare-shutdown'&&c.method==='POST'));assert(ids.get('mx-action-result').textContent.includes('Cierre seguro preparado'));
  // --- learning and universe panels
- const learn=ids.get('mx-learning-summary').text;assert(learn.includes('Entrenar no garantiza mejorar')&&learn.includes('Criterios de publicación'),learn);
+ const learn=ids.get('mx-learning-summary').text;for(const k of ['Habilitado','Último ciclo','Último entrenamiento','Motivo de aceptación o rechazo','Datos nuevos y requisitos','Versión vigente (publicada)','Qué política decide','Criterios de publicación','Entrenar no garantiza mejorar','NO la selecciona para operar'])assert(learn.includes(k),k);
  assert(ids.get('mx-universe-counts').children.length>=1&&ids.get('mx-universe-form').children.length>5);
  // --- crypto brain: real network from the inspected forecast
  calls.length=0;context.PaperTerminal.brainVisible(true);await tick();

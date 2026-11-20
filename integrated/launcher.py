@@ -22,7 +22,8 @@ def code_fingerprint(root=ROOT):
     files=sorted(p for package in CODE_PACKAGES for p in (Path(root)/package).rglob('*.py') if '__pycache__' not in p.parts)
     for path in files:
         digest.update(path.relative_to(root).as_posix().encode()+b'\0')
-        digest.update(hashlib.sha256(path.read_bytes()).digest())
+        # CRLF/LF are the same code: a checkout with another autocrlf setting must not look like different code
+        digest.update(hashlib.sha256(path.read_bytes().replace(b'\r\n', b'\n')).digest())
     return digest.hexdigest()
 
 

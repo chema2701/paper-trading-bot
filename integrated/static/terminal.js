@@ -85,7 +85,7 @@ function renderPositions(){
   const stale=!p.reliable,k=stale?'neutral':cls(p.unrealized);
   const active=sel.symbol===p.symbol&&sel.market===p.market;
   return {attrs:{class:'mx-row'+(active?' selected':''),tabindex:'0','data-symbol':p.symbol,onclick:()=>choose(p.market,p.symbol,true),onkeydown:e=>{if(e.key==='Enter')choose(p.market,p.symbol,true);}},cells:[
-   cell(p.symbol),cell(p.market==='spot'?'Spot':'Futuros'),cell(p.direction==='long'?'Largo':'Corto'),cell(when(p.opened_at)),cell(p.qty),cell(num(p.nominal,4)),cell(num(p.entry_price,6)),
+   cell(p.symbol),cell(p.market==='spot'?'Spot':'Futuros'),cell(p.direction==='long'?'Largo':'Corto'),cell(when(p.opened_at)),cell(p.dust?p.qty+' · residuo no vendible':p.qty,p.dust?'neutral':'',p.dust?'Por debajo del mínimo de venta de MEXC: sigue en el libro y en el patrimonio, no genera órdenes':false),cell(num(p.nominal,4)),cell(num(p.entry_price,6)),
    cell(p.valuation_price==null?'sin precio':num(p.valuation_price,6)+(stale?' · antiguo '+age(p.quote_age_s)+' s':''),stale?'neutral':'',p.valuation_basis+' · actualizado '+when(p.valuation_at)),
    cell(p.margin==null?'—':`${num(p.margin,4)} · x${p.leverage}`),cell(t(p.stop)),cell(t(p.take)),
    cell(p.unrealized==null?'—':sgn(p.unrealized,4),k,'Bruta '+t(p.unrealized_gross)),cell(p.pct==null?'—':sgn(p.pct,2)+' %',k,p.pct_base+(p.pct_nominal==null?'':` · sobre nominal: ${sgn(p.pct_nominal,2)} %`)),
@@ -190,12 +190,19 @@ function renderLearning(){
  const L=S.learning;if(!L)return;
  const cr=L.criteria||{},lr=L.last_run,run=L.running,reg=L.registry||{};
  const fresh=(L.fresh_bars||{});
+ const mk=L.markets||{},decide=k=>{const d=(S.markets[k].decider)||{};return d.policy==='neural'?`neuronal ${t(d.version)} (experimental${d.follow_latest?'; sigue versiones publicadas':''})`:'reglas mexc-rules-v1';};
+ const wait=k=>mk[k]?`${mk[k].state}: ${mk[k].reason}`+(mk[k].next_attempt_at?` · próxima comprobación ${hm(mk[k].next_attempt_at)}`:''):'—';
  $('mx-learning-summary').replaceChildren(...[
-  ['Estado',(L.enabled===false?'desactivado':L.phase)||'—'],['Ciclo',`recopilación → resultados conocidos → preparación → entrenamiento por lotes → calibración → comparación → selección · último ciclo ${hm(L.last_cycle_at)}`],
+  ['Habilitado',L.enabled===false?'NO (desactivado en el presupuesto de recursos)':'sí'+(L.wait_reason?' · '+L.wait_reason:'')],
+  ['Estado',L.phase||'—'],
+  ['Último ciclo',L.last_cycle_at?`${when(L.last_cycle_at)} · próximo ciclo ${hm(L.next_cycle_at)} (cada ${t(L.settings&&L.settings.cycle_seconds)} s)`:'todavía ninguno'],
   ['Entrenando ahora',run?`${run.market} desde ${hm(run.started_at)} · etapa ${run.progress&&run.progress.stage||'preparar_datos'} · proceso aparte de prioridad baja`:'nada (la observación y la gestión de salidas no se bloquean)'],
-  ['Datos nuevos para la próxima prueba',['futures','spot'].filter(k=>fresh[k]).map(k=>`${k}: ${fresh[k].bars} de ${fresh[k].needed} barras posteriores a la última prueba examinada (${L.examined&&L.examined[k]?when(L.examined[k]):'ninguna examinada'})`).join(' · ')||'—'],
-  ['Última ejecución',lr?`${lr.market}: ${lr.status} · ${when(lr.finished_at)} · ${lr.seconds==null?'—':lr.seconds+' s'} · filas ${t(lr.rows)} (entren. ${t(lr.train)}, valid. ${t(lr.validation)}, prueba nueva ${t(lr.test_rows)}) · símbolos ${(lr.symbols||[]).join(', ')||'—'}`:'todavía ninguna'],
-  ['Motivo',lr?lr.reason:'—'],['Versión publicada vigente',['futures','spot'].map(k=>`${k}: ${(reg[k]&&reg[k].published)||'ninguna (se conserva la política seleccionada)'}`).join(' · ')],
+  ['Último entrenamiento',lr?`${lr.market}: ${lr.status} · ${when(lr.finished_at)} · ${lr.seconds==null?'—':lr.seconds+' s'} · filas ${t(lr.rows)} (entren. ${t(lr.train)}, valid. ${t(lr.validation)}, prueba nueva ${t(lr.test_rows)}) · símbolos ${(lr.symbols||[]).join(', ')||'—'}`:'todavía ninguno'],
+  ['Motivo de aceptación o rechazo',lr?lr.reason:'—'],
+  ['Datos nuevos y requisitos · futuros',['futures'].map(k=>fresh[k]?`${fresh[k].bars} de ${fresh[k].needed} barras posteriores a la última prueba examinada (${L.examined&&L.examined[k]?when(L.examined[k]):'ninguna'}). ${wait(k)}`:wait(k)).join('')],
+  ['Datos nuevos y requisitos · spot',fresh.spot?`${fresh.spot.bars} de ${fresh.spot.needed} barras. ${wait('spot')}`:wait('spot')],
+  ['Versión vigente (publicada)',['futures','spot'].map(k=>`${k}: ${(reg[k]&&reg[k].published)||'ninguna'}`).join(' · ')+' — «Publicada» significa que pasó los criterios y se observa en sombra; NO la selecciona para operar.'],
+  ['Qué política decide',`spot: ${decide('spot')} · futuros: ${decide('futures')} — cambiar de reglas a red neuronal solo ocurre con tu selección explícita; «seguir versiones nuevas» es una opción aparte, persistente, que activas tú.`],
   ['Criterios de publicación',cr.rule+` Mínimos: ${cr.min_sealed_trades} operaciones y t ≥ ${cr.sealed_min_t} en la prueba nueva; ≥ ${cr.min_test_rows} filas nuevas.`],
   ['Nota','Entrenar no garantiza mejorar. Si ningún candidato cumple, el sistema continúa con la política seleccionada. Una posición abierta se gestiona hasta cerrarse con la política y versión que la abrió.']
  ].flatMap(([k,v])=>[el('dt',{text:k}),el('dd',{text:t(v)})]));

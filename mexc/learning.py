@@ -64,8 +64,31 @@ class LearningManager:
         self.on_published = None          # callback(market, version)
         self.stop_event = threading.Event()
         self.thread = None
+        self.gate = None                  # callable -> bool: the loop works only while the owner's observation is on
+        self.command = [sys.executable, '-B', '-X', 'utf8', '-m', 'mexc.trainer']
         self.state = self._read('state.json', dict(runs=0, last_run=None, stages=[], backfill={}, next_attempt_at={}))
+        self._recover()
+
+    def _recover(self):
+        """Start-up recovery: an interrupted run is recorded as such; a test it already consumed is registered; legacy tests are seeded."""
+        previous = self.state.get('running')
         self.state['running'] = None
+        self.dir.mkdir(parents=True, exist_ok=True)
+        for market in ('futures', 'spot'):
+            trainer.seed_examined(self.dir, self.models_dir, market)
+        found = trainer.recover_interrupted(self.dir, self.models_dir)
+        if previous or found:
+            brief = dict(market=(previous or {}).get('market') or (found[0]['market'] if found else None), status='interrumpido',
+                         finished_at=self.clock().isoformat(), started_at=(previous or {}).get('started_at'), version=found[0]['version'] if found else None,
+                         reason='El servidor se cerró o el proceso terminó antes de completar el entrenamiento. '
+                                + ('Su prueba sellada ya se había evaluado: queda registrada como examinada y no se reutiliza.'
+                                   if any(f['sealed_test_evaluated'] for f in found) else 'No llegó a evaluar ninguna prueba sellada: no se consumió evidencia.'),
+                         recovered=found)
+            self.state['last_run'] = brief
+            self.state['runs'] = self.state.get('runs', 0) + 1
+            with open(self.dir / 'runs.jsonl', 'a', encoding='utf-8') as handle:
+                handle.write(json.dumps(brief, default=str) + '\n')
+            self._save()
 
     # ---- persistence ---------------------------------------------------------------------------------------
     def _read(self, name, default):
@@ -126,18 +149,29 @@ class LearningManager:
         with self.lock:
             self.state['error'] = None
             self.state['last_cycle_at'] = now.isoformat()
+            self.state['next_cycle_at'] = (now + timedelta(seconds=float(self.settings['cycle_seconds']))).isoformat()
             self.state['enabled'] = self.settings['enabled']
             if not self.settings['enabled']:
                 self.state['phase'] = 'desactivado'
+                self.state['wait_reason'] = 'Aprendizaje automático desactivado en el presupuesto de recursos'
                 self._save()
                 return
             self._poll_job(now)
+            if self.gate is not None and not self.gate() and self.job is None:
+                self.state['phase'] = 'en espera: la observación MEXC no está iniciada'
+                self.state['wait_reason'] = 'El ciclo se conecta al pulsar «Iniciar observación»: no se descargan datos ni se entrena antes'
+                self._save()
+                return
+            self.state['wait_reason'] = None
             if self.job is None:
                 self._collect(now, observed)
+                launched = False
                 for market in ('futures', 'spot'):
-                    if self._should_train(market, observed.get(market, []), now):
+                    if self._should_train(market, observed.get(market, []), now) and not launched:
                         self._launch(market, now)
-                        break
+                        launched = True
+            else:
+                self.state.setdefault('markets', {}).setdefault(self.job['market'], {}).update(state='entrenando', reason='Entrenamiento en curso en un proceso aparte')
             self.state['phase'] = self._phase()
             self.state['budget'] = dict(self.settings)
             self._save()
@@ -196,16 +230,26 @@ class LearningManager:
         return total
 
     def _should_train(self, market, symbols, now):
+        st = self.state.setdefault('markets', {}).setdefault(market, {})
+        st.update(symbols=len(symbols), checked_at=now.isoformat())
         if not symbols:
-            return False
-        due = self.state['next_attempt_at'].get(market)
-        if due and now < datetime.fromisoformat(due):
+            st.update(state='sin_simbolos', reason='No hay símbolos observados en este mercado', next_attempt_at=None)
             return False
         until = trainer.examined_until(self.dir, self.models_dir, market)
         fresh = self.fresh_bars(market, symbols, until)
-        self.state.setdefault('fresh_bars', {})[market] = dict(bars=fresh, needed=trainer.MIN_TEST_ROWS + 30 * len(symbols),
-                                                               since_ms=until, at=now.isoformat())
-        return fresh >= trainer.MIN_TEST_ROWS + 30 * len(symbols)
+        needed = trainer.MIN_TEST_ROWS + 30 * len(symbols)
+        self.state.setdefault('fresh_bars', {})[market] = dict(bars=fresh, needed=needed, since_ms=until, at=now.isoformat())
+        due = self.state['next_attempt_at'].get(market)
+        if due and now < datetime.fromisoformat(due):
+            st.update(state='espera_intervalo', next_attempt_at=due,
+                      reason=f'Intervalo mínimo entre entrenamientos: el próximo intento se permite a partir de {due}')
+            return False
+        if fresh < needed:
+            st.update(state='datos_insuficientes', next_attempt_at=self.state['next_cycle_at'],
+                      reason=f'Datos nuevos {fresh} de {needed} barras posteriores a la última prueba sellada examinada: se vuelve a comprobar cada ciclo')
+            return False
+        st.update(state='listo', next_attempt_at=self.state['next_cycle_at'], reason='Datos nuevos suficientes: el entrenamiento se lanza ahora')
+        return True
 
     # ---- 4. batch training in a separate process ------------------------------------------------------------
     def _incumbent(self, market):
@@ -224,7 +268,7 @@ class LearningManager:
                        MKL_NUM_THREADS=str(int(self.settings['threads'])), PYTHONDONTWRITEBYTECODE='1')
             flags = (getattr(subprocess, 'BELOW_NORMAL_PRIORITY_CLASS', 0) | getattr(subprocess, 'CREATE_NO_WINDOW', 0)) if os.name == 'nt' else 0
             log = open(run_dir / 'trainer.log', 'wb')
-            job['proc'] = subprocess.Popen([sys.executable, '-B', '-X', 'utf8', '-m', 'mexc.trainer'] + args, cwd=str(ROOT), env=env,
+            job['proc'] = subprocess.Popen(list(self.command) + args, cwd=str(ROOT), env=env,
                                            stdout=log, stderr=subprocess.STDOUT, creationflags=flags)
         else:
             def work():

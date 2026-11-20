@@ -63,6 +63,47 @@ def examined_until(learning_dir, models_dir, market):
     return best
 
 
+def seed_examined(learning_dir, models_dir, market):
+    """Registers in examined.json the sealed tests that were examined BEFORE the ledger existed (evaluated packages)."""
+    path = Path(learning_dir) / 'examined.json'
+    try:
+        if market in json.loads(path.read_text(encoding='utf-8')):
+            return False
+    except (OSError, ValueError):
+        pass
+    best, version = None, None
+    for pkg in candidate.candidates(models_dir, market):
+        for prov in (pkg.get('provenance') or {}).values():
+            if prov.get('last') and _ms(prov['last']) > (best or 0):
+                best, version = _ms(prov['last']), pkg['version']
+    if best is None:
+        return False
+    record_examined(learning_dir, market, best, 'legacy:' + version)
+    return True
+
+
+def recover_interrupted(learning_dir, models_dir):
+    """A run killed after its sealed test was evaluated but before the package was finished still CONSUMED that test:
+    register it in the ledger and mark the folder, so the same rows are never presented again as independent evidence."""
+    found = []
+    for market in ('futures', 'spot'):
+        folder = Path(models_dir) / market
+        for path in sorted(folder.glob(f'{candidate.KIND}-{market}-*')) if folder.exists() else []:
+            if (path / 'manifest.json').exists() or (path / 'INTERRUPTED.json').exists():
+                continue
+            info = dict(version=path.name, market=market, sealed_test_evaluated=(path / 'sealed-test.json').exists())
+            if info['sealed_test_evaluated']:
+                try:
+                    until = json.loads((path / 'selection.json').read_text(encoding='utf-8'))['dataset']['test_until_ms']
+                    record_examined(learning_dir, market, max(until, examined_until(learning_dir, models_dir, market) or 0), path.name)
+                    info['consumed_until_ms'] = until
+                except (OSError, ValueError, KeyError):
+                    info['consumed_until_ms'] = None
+            (path / 'INTERRUPTED.json').write_text(json.dumps(info), encoding='utf-8')
+            found.append(info)
+    return found
+
+
 def record_examined(learning_dir, market, until_ms, version):
     path = Path(learning_dir) / 'examined.json'
     try:
@@ -273,7 +314,8 @@ def run(data_dir, models_dir, learning_dir, market, run_dir, incumbent=None, sym
                                trade='entrada open[t+1], salida open[t+1+H], una por símbolo, menos COST'),
                      thresholds=thresholds, selection_combined=candidate.combined(sel, sel_probs, thresholds),
                      selection_rules_reference=candidate._rules_summary(sel), results=results,
-                     dataset=dict(train=len(tr), validation=len(va), test_rows=len(te), cuts=cuts, stride=stride, symbols=symbols),
+                     dataset=dict(train=len(tr), validation=len(va), test_rows=len(te), test_until_ms=max(r['open_time'] for r in te), cuts=cuts, stride=stride,
+                                  symbols=symbols),
                      artifacts={t: candidate._sha(folder / f'{t}.joblib') for t in models})
     (folder / 'selection.json').write_text(json.dumps(selection, indent=1), encoding='utf-8')
     frozen = candidate._sha(folder / 'selection.json')

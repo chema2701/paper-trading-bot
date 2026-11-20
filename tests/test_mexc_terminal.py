@@ -59,6 +59,8 @@ class BulkMarket(FundedMarket):
 
     def __call__(self, url, timeout):
         import urllib.parse
+        if self.down:
+            raise OSError('Red caída (simulada)')
         parts = urllib.parse.urlsplit(url)
         q = dict(urllib.parse.parse_qsl(parts.query))
         path, now_i = parts.path, self.now_i()
