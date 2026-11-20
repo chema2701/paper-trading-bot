@@ -55,7 +55,7 @@ function renderSummary(){
   tile('rea','Resultado realizado',sgn(tt.realized,4),cls(tt.realized),base.realized,'cobrado/pagado: incluye comisiones'),
   tile('unr','Resultado no realizado',sgn(tt.unrealized,4),cls(stale&&!sm.valued?null:tt.unrealized),'valoración de salida neta de comisión de cierre; todavía no es dinero cobrado',stale?`${sm.stale_positions} posición(es) con cotización antigua`:'cotizaciones vigentes'));
  const note=$('mx-valuation-note');
- note.textContent=sm.positions_count?(stale?`Datos antiguos: se conserva la última valoración (la más antigua ${when(sm.oldest_valuation_at)}); no se inventan movimientos. `:`Valoración actualizada ${when(sm.oldest_valuation_at)}. `)+`Libros ${sm.accounting_ok?'cuadran':'NO cuadran: revisar'}.`:'Sin posiciones abiertas. '+`Libros ${sm.accounting_ok?'cuadran':'NO cuadran: revisar'}.`;
+ note.textContent=sm.positions_count?((sm.offline_markets||[]).length?`Sin cotizaciones: ${(sm.offline_markets||[]).join(' y ')} muestra(n) las posiciones tal como están en el libro; sin observación no se valoran ni se gestionan stop, take-profit ni salidas. Pulsa «Iniciar observación». `:'')+(stale?`Datos antiguos: se conserva la última valoración (la más antigua ${when(sm.oldest_valuation_at)}); no se inventan movimientos. `:`Valoración actualizada ${when(sm.oldest_valuation_at)}. `)+`Libros ${sm.accounting_ok?'cuadran':'NO cuadran: revisar'}.`:'Sin posiciones abiertas. '+`Libros ${sm.accounting_ok?'cuadran':'NO cuadran: revisar'}.`;
  note.classList.toggle('warn',stale||!sm.accounting_ok);
  const key=P.last_sample&&P.last_sample.at;
  if(key!==equityKey&&Date.now()-equityAt>15000)loadEquity(key);

@@ -122,11 +122,65 @@ def _sum(db, sql, params=()):
     return sum((D(r[0]) for r in db.execute(sql, params).fetchall()), ZERO)
 
 
-def summary(engines, now, stale_seconds=90, bars_of=None):
+def _offline(market, path):
+    """Read-only view of a ledger whose engine is not running yet (after a restart, before observation): the open positions are
+    shown as recorded, WITHOUT valuation (no quotes) and flagged; equity is cash plus cost (spot) or the wallet (futures)."""
+    import sqlite3
+    db = sqlite3.connect(f'file:{path}?mode=ro', uri=True)
+    try:
+        initial = D(db.execute("SELECT v FROM meta WHERE k='initial'").fetchone()[0])
+        cash = D(db.execute('SELECT amount FROM balances').fetchone()[0])
+        fills = _sum(db, 'SELECT realized FROM fills')
+        fees = _sum(db, 'SELECT fee FROM fills')
+        rows, base = [], dict(valuation_price=None, valuation_basis='sin cotización: la observación MEXC no está iniciada', last_price=None,
+                              fair_price=None, unrealized=None, unrealized_gross=None, pct=None, pct_nominal=None, close_fee_estimated=None,
+                              valuation_at=None, quote_age_s=None, reliable=False, last_price_basis='—', last_price_at=None)
+        if market == 'spot':
+            for symbol, qty, cost, stop, take, opened in db.execute('SELECT symbol,qty,cost,stop,take,opened_at FROM lots').fetchall():
+                qty, cost = D(qty), D(cost)
+                if qty <= 0:
+                    continue
+                fee_in = D(db.execute("SELECT COALESCE(SUM(CAST(fee AS REAL)),0) FROM fills WHERE symbol=? AND direction='buy' AND at>=?",
+                                      (symbol, opened or '')).fetchone()[0])
+                rows.append(dict(base, market='spot', symbol=symbol, direction='long', opened_at=opened, qty=str(qty), nominal=_f(cost - fee_in),
+                                 entry_price=_f((cost - fee_in) / qty, 8), margin=None, leverage=None, stop=stop, take=take, funding_paid=None,
+                                 fees_paid=_f(fee_in, 8), pct_base='sobre el costo total pagado (nominal + comisión de entrada)', cost=_f(cost), _cost=cost))
+            invested = sum((r['_cost'] for r in rows), ZERO)
+            realized, margin, funding, liq = fills, ZERO, ZERO, ZERO
+            equity, drift, available = cash + invested, cash + invested - initial - realized, cash
+        else:
+            for symbol, side, vol, entry, margin_, leverage, stop, take, realized_, funding_, opened in db.execute(
+                    'SELECT symbol,side,vol,entry,margin,leverage,stop,take,realized,funding,opened_at FROM positions').fetchall():
+                margin_ = D(margin_)
+                rows.append(dict(base, market='futures', symbol=symbol, direction=side, opened_at=opened, qty=str(D(vol)), nominal=_f(margin_ * leverage),
+                                 entry_price=_f(D(entry), 8), margin=_f(margin_), leverage=leverage, stop=stop, take=take, funding_paid=_f(D(funding_), 8),
+                                 fees_paid=None, pct_base='sobre el margen aislado', _margin=margin_))
+            invested = ZERO
+            margin = sum((r['_margin'] for r in rows), ZERO)
+            funding = _sum(db, 'SELECT amount FROM funding')
+            liq = ZERO
+            for (detail,) in db.execute("SELECT detail FROM events WHERE kind='liquidation_simulated'").fetchall():
+                liq += D(json.loads(detail).get('pnl', 0))
+            realized = fills + funding + liq
+            equity, drift, available = cash, cash - initial - realized, cash - margin
+        return dict(initial=_f(initial), cash=_f(cash), available=_f(available), invested=_f(invested), margin_used=_f(margin), realized=_f(realized),
+                    unrealized=0.0, equity=_f(equity), fees_paid=_f(fees), funding=_f(funding), liquidations=_f(liq), positions=len(rows), valued=0,
+                    accounting_drift=_f(drift, 8), accounting_ok=abs(drift) < Decimal('0.000001'), offline=True,
+                    _equity=equity, _realized=realized, _unreal=ZERO, _initial=initial, _available=available, _invested=invested, _margin=margin), rows
+    finally:
+        db.close()
+
+
+def summary(engines, now, stale_seconds=90, bars_of=None, ledger_dir=None):
     """engines: dict market -> engine (or None). Returns (summary, positions)."""
     out, positions = {}, []
     for market, engine in engines.items():
         if engine is None:
+            path = Path(ledger_dir) / f'sim-{market}' / 'ledger.sqlite3' if ledger_dir else None
+            if path is not None and path.is_file():
+                off, off_rows = _offline(market, path)
+                out[market] = off
+                positions.extend(off_rows)
             continue
         initial, cash_total = D(engine.book.meta('initial')), engine.book.balance(engine.asset)
         db = engine.book.db
@@ -182,6 +236,7 @@ def summary(engines, now, stale_seconds=90, bars_of=None):
     for row in positions:
         for key in [k for k in row if k.startswith('_')]:
             del row[key]
+    result['offline_markets'] = [m for m, v in out.items() if v.get('offline')]
     return result, positions
 
 

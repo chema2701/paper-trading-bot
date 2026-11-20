@@ -63,6 +63,7 @@ class LearningManager:
         self.job = None                   # dict(market, proc|thread, run_dir, started)
         self.on_published = None          # callback(market, version)
         self.stop_event = threading.Event()
+        self.wake = threading.Event()      # set when the owner starts observation: the loop reacts at once, not after a full cycle
         self.thread = None
         self.gate = None                  # callable -> bool: the loop works only while the owner's observation is on
         self.command = [sys.executable, '-B', '-X', 'utf8', '-m', 'mexc.trainer']
@@ -123,6 +124,7 @@ class LearningManager:
 
     def close(self):
         self.stop_event.set()
+        self.wake.set()
         if self.thread:
             self.thread.join(10)
         with self.lock:
@@ -135,12 +137,19 @@ class LearningManager:
                     pass
 
     def _loop(self):
-        while not self.stop_event.wait(self.settings['cycle_seconds']):
+        while True:                      # first cycle immediately, so the dashboard has a real status from the start
             try:
                 self.step()
             except Exception as error:      # noqa: BLE001 - shown on the dashboard, never raised into trading
                 self.state['error'] = f'{type(error).__name__}: {error}'
                 self._save()
+            self.wake.wait(self.settings['cycle_seconds'])
+            self.wake.clear()
+            if self.stop_event.is_set():
+                break
+
+    def kick(self):
+        self.wake.set()
 
     # ---- one cycle -----------------------------------------------------------------------------------------
     def step(self, now=None, observed=None):
@@ -334,7 +343,13 @@ class LearningManager:
     def view(self):
         with self.lock:
             reg = self.registry()
-            return dict(self.state, settings=self.settings, registry=reg, running=self.state.get('running') and dict(
+            idle = None
+            if not self.state.get('phase'):          # before the first cycle ran
+                idle = ('en espera: la observación MEXC no está iniciada' if self.gate is not None and not self.gate()
+                        else 'iniciando: el primer ciclo se ejecuta al arrancar')
+            return dict(self.state, **(dict(phase=idle, enabled=self.settings['enabled'],
+                                           wait_reason='El ciclo se conecta al pulsar «Iniciar observación»' if self.gate is not None and not self.gate() else None)
+                                      if idle else {}), settings=self.settings, registry=reg, running=self.state.get('running') and dict(
                 self.state['running'], progress=self._progress() if self.job else None),
                 examined={m: trainer.examined_until(self.dir, self.models_dir, m) for m in ('futures', 'spot')},
                 criteria=dict(min_sealed_trades=trainer.MIN_SEALED_TRADES, sealed_min_t=trainer.SEALED_MIN_T, min_test_rows=trainer.MIN_TEST_ROWS,

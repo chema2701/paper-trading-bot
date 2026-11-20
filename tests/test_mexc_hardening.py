@@ -294,3 +294,28 @@ class DisconnectionRecoveryTests(TerminalBase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class RestartShowsPositionsTests(TerminalBase):
+    def test_after_restart_open_positions_are_shown_from_the_books_before_observation_starts(self):
+        s = self.service()
+        self.tick(s)
+        self.assertTrue(s.engines['futures'].open_positions() and s.engines['spot'].open_positions())
+        online = s.state()['portfolio']
+        s.close()
+        again = self.service()                                  # no tick yet: engines are not built, nothing is observed
+        self.assertIsNone(again.engines['spot'])
+        off = again.state()['portfolio']
+        self.assertEqual(sorted((p['market'], p['symbol']) for p in off['positions']), sorted((p['market'], p['symbol']) for p in online['positions']))
+        self.assertTrue(all(not p['reliable'] and p['unrealized'] is None for p in off['positions']), 'Not valued: no invented numbers')
+        self.assertEqual(sorted(off['summary']['offline_markets']), ['futures', 'spot'])
+        self.assertFalse(off['summary']['valuation_complete'])
+        self.assertTrue(off['summary']['accounting_ok'])
+        for p in off['positions']:
+            ref = next(q for q in online['positions'] if (q['market'], q['symbol']) == (p['market'], p['symbol']))
+            self.assertEqual((p['qty'], p['stop'], p['take'], p['opened_at']), (ref['qty'], ref['stop'], ref['take'], ref['opened_at']))
+        self.assertEqual(off['summary']['markets']['spot']['initial'], online['summary']['markets']['spot']['initial'])
+        self.assertAlmostEqual(off['summary']['total']['realized'], online['summary']['total']['realized'], places=6)
+        self.assertEqual(again.equity.latest['at'], online['last_sample']['at'] if online['last_sample'] else again.equity.latest['at'])
+        self.tick(again)
+        self.assertEqual(again.state()['portfolio']['summary'].get('offline_markets'), [], 'Observation resumed: valued again')

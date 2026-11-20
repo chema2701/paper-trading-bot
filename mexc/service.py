@@ -742,10 +742,15 @@ class MexcService:
     def control(self, market, action):
         with self.lock:
             if action in ('start_all', 'pause_all', 'stop_all'):
-                return self._all(action)
+                try:
+                    return self._all(action)
+                finally:
+                    if action == 'start_all':
+                        self.learning.kick()
             if action == 'observe':
                 self.config = risk_config.load(self.config_path)
                 self.observing = True
+                self.learning.kick()
                 return self.state()
             if action == 'pause_observation':
                 self.observing = False
@@ -876,9 +881,9 @@ class MexcService:
                                 orders=[], fills=[], events=[])
                 markets[market] = info
             raw = self.config.get('raw')
-            summ, positions = portfolio.summary(self.engines, self.clock(), QUOTE_STALE_SECONDS, self._bars_of)
+            summ, positions = portfolio.summary(self.engines, self.clock(), QUOTE_STALE_SECONDS, self._bars_of, ledger_dir=self.runtime)
             for row in positions:
-                row['dust'] = self._is_dust(row['market'], self.engines[row['market']], row['symbol'])
+                row['dust'] = self._is_dust(row['market'], self.engines.get(row['market']), row['symbol'])
             return dict(portfolio=dict(summary=summ, positions=positions, last_sample=self.equity.latest),
                         assets=self.assets(), universe=self.universe_state(), learning=self.learning.view(), settings=self.settings,
                         last_action=getattr(self, 'last_action', None), now=self.clock().isoformat(), release=RELEASE_TAG,
