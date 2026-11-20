@@ -31,6 +31,10 @@ Integración con **OKX Demo Trading**: el bot opera en tu cuenta demo de OKX, co
 | Canal `fills` | Solo VIP4 o superior: se usan el canal `orders` y REST `/trade/fills` |
 | `cancel-all-after` | 0 o 10–120 s. No se usa: las entradas son IOC y no quedan órdenes pendientes |
 | Modos de cuenta | 1 Spot (sin perpetuos), 2 Futuros, 3 Multimoneda (compatibles), 4 Cartera (no compatible: aquí se usa margen aislado) |
+| Instrumentos de la cuenta | `GET /api/v5/account/instruments?instType=…`: «instrumentos disponibles de la cuenta actual», 20 peticiones/2 s (añadido el 20/11 a la lista blanca, solo lectura) |
+| Restricciones de clave | `/account/config` devuelve `perm` (read_only, trade, withdraw) e `ip`; no hay lista de instrumentos por clave |
+| Cambio de modo | `POST /account/set-account-level` existe, pero «la primera vez de cada modo» debe hacerse en la web/app. No se usa ni está en la lista blanca |
+| Límites WebSocket | 3 conexiones/s por IP; 480 suscripciones/bajas/login por hora y conexión; mensajes de suscripción ≤ 64 KB |
 | No disponible en demo | Retiros, depósitos, compra/rescate, etc. (lista abierta de OKX) |
 
 Sin verificar en la documentación: si las cuentas registradas en `my.okx.com` (EEA) o `app.okx.com` (EE. UU.) necesitan otro dominio también en demo. La comprobación de requisitos lo detectará como error de autenticación o de conexión.
@@ -96,6 +100,28 @@ Sin verificar en la documentación: si las cuentas registradas en `my.okx.com` (
   1. se reconcilia con OKX;
   2. se gestionan las posiciones abiertas;
   3. no hay nuevas entradas hasta que pulses Iniciar operaciones demo.
+
+## Cartera, universo ampliado y actualización continua (20/11/2026, RELEASE `paper-20261120-okx-portfolio-v1`)
+
+**Dónde está cada cosa**
+
+- **Cartera** (menú izquierdo) es ahora la cartera de la cuenta OKX DEMO: resumen (patrimonio y efectivo de la cuenta, exposición, margen, no realizado, realizado y comisiones del bot, con hora de actualización), tabla de posiciones, gráfica grande, otros activos de la cuenta, órdenes y ejecuciones, historial y costos. Alpaca/SPY queda al final, plegado y separado («Antecedente Alpaca PAPER · SPY»). La simulación MEXC sigue en Mercado.
+- **Mercado → Cuenta externa OKX DEMO** conserva conexión, comprobación, observación, operaciones, pausas, «Decisiones y motivos de espera», datos y perfil. La cartera ya no se duplica: hay un resumen corto con el botón **Abrir Cartera →**, y Cartera enlaza de vuelta a Mercado.
+- Ver, ordenar, filtrar o elegir una gráfica solo hace consultas GET al servidor local: nunca abre, cierra ni cancela operaciones.
+
+**Tabla de posiciones**: símbolo y nombre, spot o perpetuo, largo o corto, minigráfica de cierres reales de 1 minuto, cantidad (contratos y su equivalente), entrada media, precio de valoración con su base (compra/bid para largos, venta/ask para cortos), fuente y antigüedad, nominal actual y de entrada, G/P no realizada en USDT y en % sobre el nominal de entrada (sin comisión de cierre), margen y apalancamiento (de OKX; estimado si OKX aún no lo informó), stop, objetivo y protección (nativa en OKX o local). Se puede ordenar por columna, filtrar por texto, tipo, dirección y resultado. Al pulsar una fila se dibuja la gráfica grande con ejecuciones, entrada, stop, objetivo y la última cotización. Las ejecuciones parciales se marcan como «parcial».
+
+**Atribución**: patrimonio y efectivo son los de la cuenta demo completa (incluyen los fondos iniciales de OKX). Resultados, exposición, margen y comisiones «del bot» salen solo de las ejecuciones de órdenes del bot. La tabla «Otros activos y posiciones de la cuenta demo» muestra por moneda la parte del bot y la no atribuida, y los perpetuos que no abrió el bot. Las tasas de financiación no se incluyen en los resultados.
+
+**Actualización continua**: con Cartera visible, el panel pide cada segundo `/api/okx/live`, que solo lee memoria del servidor (posiciones en caché y cotizaciones ya recibidas por WebSocket/REST): no consulta a OKX y no espera al ciclo de operaciones. La cartera completa se pide cada 10 s y la gráfica cada minuto. La conciliación privada con OKX sigue cada 10 s, como antes. Se muestran cotizaciones antiguas (> 10 s), WebSocket desconectado, observación detenida y falta de conexión con el servidor local; nunca se rellenan valores. Con la pestaña oculta el panel deja de pedir datos; el bot sigue gestionando en el servidor.
+
+**Universo**: la tarjeta «Universo que analiza el bot» (Mercado → OKX DEMO) muestra por mercado solicitados / observados, elegibles, catálogo (live y disponibles para la cuenta según `GET /account/instruments`), cuántos reciben cotización reciente, posiciones abiertas y cupos libres, reglas frente a cobertura neuronal (0: no hay modelo OKX publicado y ningún modelo MEXC se aplica a OKX), limitaciones, activos observados y descartados con su motivo. Selección: todo el catálogo USDT por volumen 24 h, con filtros de estado live, disponibilidad para la cuenta, volumen ≥ 10 000 USDT, spread ≤ 50 pb, profundidad en el mejor precio ≥ presupuesto y orden mínima ≤ 10 USDT con comisión. Los instrumentos con posición abierta se vigilan siempre aunque salgan de la selección. Ajustes persistentes en el formulario de la misma tarjeta (spot y perpetuos 0–60, actualización 5–240 min; se guardan en `config/okx-demo.local.json` con copia en `config/okx-demo-history/`). Guardar no abre ni cierra operaciones. **Objetivo configurado el 20/11 a petición del propietario: 60 spot y 60 perpetuos, cada 30 min.**
+
+**Recursos y límites de OKX**: las velas de 1 minuto se piden en un hilo de datos separado del ciclo de operaciones (máx. 20 peticiones por pasada, primero los instrumentos con posición). Con 120 instrumentos son ~2 peticiones públicas por segundo, por debajo del límite de OKX; el panel muestra la duración del ciclo de gestión y del hilo de datos. Las cotizaciones de respaldo REST usan una sola petición `/market/tickers` por tipo para el universo (y `/market/ticker` solo para posiciones abiertas). WebSocket público: 120 suscripciones en una conexión (OKX: máx. 480 peticiones de suscripción por hora y conexión, mensajes ≤ 64 KB; se envían en lotes de 50).
+
+**Cuenta en modo Spot**: la comprobación muestra ahora «Perpetuos operables: NO» como advertencia, y la tarjeta de universo indica «Perpetuos: solicitados 60, observados 0». Para operar perpetuos hay que cambiar la cuenta demo a modo Futuros o Margen multimoneda **en la web o la app de OKX** (según la documentación, la primera vez de cada modo solo se puede hacer allí). Este programa nunca cambia el modo ni los permisos. Sobre la clave API: OKX no restringe instrumentos por clave (solo permisos Leer/Operar/Retirar e IP vinculada); lo que limita los perpetuos es el modo de cuenta. No hace falta ampliar permisos de la clave para analizar 60 + 60.
+
+**Límites fijos**: el perfil OKX rechaza más de 10 USDT por entrada (nominal + comisión estimada) y más de 10 posiciones simultáneas. Analizar más activos no abre más operaciones.
 
 ## Estado de entrega (20/11/2026)
 

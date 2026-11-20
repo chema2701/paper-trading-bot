@@ -283,3 +283,62 @@ body{background:radial-gradient(1000px 380px at 72% -140px,color-mix(in srgb,var
 td.pass{color:var(--up)}td.fail{color:var(--down)}td.warn{color:var(--amber)}
 @media(max-width:960px){.okx-steps{grid-template-columns:1fr 1fr}.okx-setup-grid{grid-template-columns:1fr}}
 @media(max-width:700px){.okx-steps{grid-template-columns:1fr}.env-switch .segmented{width:100%}.env-switch .segmented button{flex:1;padding:10px 8px}}
+
+/* ---------- Cartera OKX DEMO: positions board (shares the black/gold/crimson tokens; gains/losses keep --up/--down) ---------- */
+.okx-link-card .card-heading{gap:16px;align-items:center}.okx-link-card .card-heading p{margin:4px 0 0}
+.okx-cap{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.okx-cap .mx-tile strong.warn,.okx-pf-tiles strong.warn,#okx-mini strong.warn{color:var(--amber)}
+.okx-limits{margin:0 0 10px;padding-left:18px}.okx-limits li{font-size:12px;line-height:1.55;margin:3px 0;color:var(--muted)}
+.okx-limits li:first-child{color:var(--text)}
+.okx-coverage{margin-bottom:14px}
+.okx-universe-form fieldset{border:1px solid var(--hair);border-radius:var(--r);padding:12px 14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end;margin:0 0 6px}
+.okx-universe-form legend{font-size:11px;letter-spacing:.8px;color:var(--subtle);padding:0 6px;text-transform:uppercase}
+.okx-universe-form label{display:grid;gap:5px;font-size:11.5px;color:var(--muted)}
+.okx-fold{margin-top:12px}.okx-fold>summary{cursor:pointer;font-weight:650;padding:6px 0;display:flex;gap:8px;align-items:center}
+.okx-filter{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin:4px 0 10px}.okx-filter input{min-width:220px;padding:8px 10px}
+.okx-pf-head{border-color:color-mix(in srgb,var(--green) 28%,var(--hair))}
+.okx-pf-status{display:flex;flex-direction:column;align-items:flex-end;gap:5px;text-align:right}
+.okx-pf-status .badge.warn{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 45%,transparent);background:color-mix(in srgb,var(--amber) 9%,transparent)}
+.okx-pf-status .badge.fail{color:var(--down);border-color:color-mix(in srgb,var(--down) 45%,transparent);background:color-mix(in srgb,var(--down) 9%,transparent)}
+.okx-pf-tiles{margin:6px 0 10px}
+.linkish{background:none;border:0;padding:0;color:var(--green);font:inherit;font-size:inherit;text-decoration:underline;text-underline-offset:2px}
+.linkish:hover{background:none;filter:brightness(1.15)}
+.okx-pf-toolbar{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}
+.okx-pf-toolbar label{display:grid;gap:4px;font-size:11px;color:var(--muted)}.okx-pf-toolbar input,.okx-pf-toolbar select{padding:8px 10px;min-width:130px}
+.okx-pf-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.okx-pf-table{min-width:1180px}
+.okx-pf-table th{white-space:nowrap}
+.okx-sort{background:none;border:0;padding:0;font:inherit;font-weight:650;color:inherit;letter-spacing:inherit;text-transform:inherit}
+.okx-sort:hover{background:none;color:var(--text)}
+.okx-pf-table th[aria-sort=ascending] .okx-sort::after{content:" ▲";color:var(--green)}
+.okx-pf-table th[aria-sort=descending] .okx-sort::after{content:" ▼";color:var(--green)}
+.okx-pf-table td{vertical-align:middle}
+.okx-pf-table td small{display:block;font-size:10px;color:var(--muted);line-height:1.35;margin-top:2px;white-space:nowrap}
+.okx-pf-table td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.okx-pf-row{cursor:pointer;transition:background-color var(--t)}
+.okx-pf-row:hover{background:color-mix(in srgb,var(--green) 5%,transparent)}
+.okx-pf-row.selected{background:color-mix(in srgb,var(--green) 10%,transparent);box-shadow:inset 3px 0 0 var(--green)}
+.okx-pf-row:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+.okx-pf-table td:first-child,.okx-pf-table th:first-child{position:sticky;left:0;background:var(--panel);z-index:1}
+.okx-pf-row.selected td:first-child{background:color-mix(in srgb,var(--green) 10%,var(--panel))}
+.okx-sym strong{display:block;font-size:14px;letter-spacing:-.2px}
+.okx-pf-table td.stale,.okx-pf-table td.stale small{color:var(--amber)}
+.okx-pf-table td.stale span::after{content:" · antigua";font-size:10px}
+.chip{display:inline-block;font-size:10px;font-weight:650;letter-spacing:.3px;border-radius:999px;padding:2px 8px;border:1px solid var(--hair-strong);margin:2px 4px 2px 0;white-space:nowrap}
+.chip.long{color:var(--up);border-color:color-mix(in srgb,var(--up) 45%,transparent)}
+.chip.short{color:var(--down);border-color:color-mix(in srgb,var(--down) 45%,transparent)}
+.chip.pass{color:var(--up)}.chip.warn{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 45%,transparent)}
+.okx-pf-table td .chip{display:inline-block}
+.okx-spark{display:block}.okx-spark-cell{width:104px}.okx-spark-empty{font-size:10px;color:var(--subtle)}
+#okx-pf-chartcard svg{width:100%;height:auto;color:var(--muted)}
+#okx-pf-empty{margin:10px 2px 0}
+@media(max-width:960px){.okx-universe-form fieldset{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+ .okx-universe-form fieldset{grid-template-columns:1fr}
+ .okx-pf-status{align-items:flex-start;text-align:left}
+ .okx-pf-head .card-heading,.okx-link-card .card-heading,#okx-universe-card .card-heading{flex-direction:column;align-items:flex-start}
+ .okx-pf-toolbar label{flex:1 1 calc(50% - 10px)}.okx-pf-toolbar input,.okx-pf-toolbar select{min-width:0;width:100%}
+ .okx-filter{display:grid;width:100%}.okx-filter input{min-width:0;width:100%}
+ .okx-cap{grid-template-columns:1fr 1fr}
+}
+@media(prefers-reduced-motion:reduce){.okx-pf-row{transition:none}}

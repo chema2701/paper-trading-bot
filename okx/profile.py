@@ -14,6 +14,11 @@ COPIED = ('per_entry_usd', 'max_open_positions', 'stop_loss_pct', 'take_profit_p
           'max_daily_loss')
 
 
+MAX_PER_ENTRY = D(10)        # owner's hard limit: 10 USDT nominal + estimated fee per entry
+MAX_POSITIONS = 10           # owner's hard limit: 10 simultaneous OKX positions
+UNIVERSE_LIMITS = dict(spot=(0, 60), swap=(0, 60), refresh_minutes=(5, 240))
+
+
 class ProfileError(ValueError):
     pass
 
@@ -56,8 +61,10 @@ def validate(raw):
         if not isinstance(raw.get(k), int) or isinstance(raw.get(k), bool) or raw[k] < 1:
             raise ProfileError(f'{k} debe ser entero positivo')
         v[k] = raw[k]
-    if not 0 < v['per_entry_usd'] <= 1000:
-        raise ProfileError('per_entry_usd debe estar entre 0 y 1000')
+    if not 0 < v['per_entry_usd'] <= MAX_PER_ENTRY:
+        raise ProfileError(f'per_entry_usd debe estar entre 0 y {MAX_PER_ENTRY} USDT (nominal + comisión estimada)')
+    if v['max_open_positions'] > MAX_POSITIONS:
+        raise ProfileError(f'max_open_positions no puede superar {MAX_POSITIONS} posiciones simultáneas en OKX')
     if not 0 < v['stop_loss_pct'] < D('0.5'):
         raise ProfileError('stop_loss_pct es una fracción entre 0 y 0.5 (0.02 = 2 %)')
     if v['take_profit_pct'] < D('0.002'):
@@ -77,9 +84,26 @@ def validate(raw):
     v['spot'] = dict(enabled=bool(spot.get('enabled')))
     v['swap'] = dict(enabled=bool(swap.get('enabled')), leverage=lever, allow_short=bool(swap.get('allow_short')))
     uni = raw.get('universe') or {}
-    v['universe'] = dict(spot=max(0, min(60, int(uni.get('spot', 15)))), swap=max(0, min(60, int(uni.get('swap', 15)))),
-                         refresh_minutes=max(5, min(240, int(uni.get('refresh_minutes', 30)))))
+    v['universe'] = universe_settings(uni)
     return v
+
+
+def universe_settings(uni, strict=False):
+    """Universe size per market and refresh interval within the technical limits. strict=True rejects instead of clamping."""
+    out = {}
+    for key, default in (('spot', 15), ('swap', 15), ('refresh_minutes', 30)):
+        lo, hi = UNIVERSE_LIMITS[key]
+        raw = (uni or {}).get(key, default)
+        if isinstance(raw, bool):
+            raise ProfileError(f'universe.{key} debe ser un entero')
+        try:
+            value = int(raw)
+        except (TypeError, ValueError):
+            raise ProfileError(f'universe.{key} debe ser un entero') from None
+        if strict and not lo <= value <= hi:
+            raise ProfileError(f'universe.{key} debe estar entre {lo} y {hi}')
+        out[key] = max(lo, min(hi, value))
+    return out
 
 
 def load(path, mexc_path):

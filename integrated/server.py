@@ -104,7 +104,7 @@ class IntegratedHandler(Handler):
                     self.respond(200, self.server.mexc.state())
             elif path in ('/api/mexc/chart', '/api/mexc/equity', '/api/mexc/inspect'):
                 self.mexc_get(path)
-            elif path in ('/api/okx/state', '/api/okx/chart', '/api/okx/equity'):
+            elif path in ('/api/okx/state', '/api/okx/chart', '/api/okx/equity', '/api/okx/live', '/api/okx/portfolio'):
                 self.okx_get(path)
             elif path == '/api/activity':
                 try:
@@ -160,6 +160,10 @@ class IntegratedHandler(Handler):
         try:
             if path == '/api/okx/state':
                 self.respond(200, json.loads(json.dumps(okx.state(), default=str)))
+            elif path == '/api/okx/live':
+                self.respond(200, json.loads(json.dumps(okx.live(), default=str)))       # memory only: never calls OKX
+            elif path == '/api/okx/portfolio':
+                self.respond(200, json.loads(json.dumps(okx.portfolio(), default=str)))
             elif path == '/api/okx/chart':
                 self.respond(200, json.loads(json.dumps(okx.chart(query.get('instId', ''), min(1440, max(30, int(query.get('minutes', '360'))))), default=str)))
             else:
@@ -282,6 +286,8 @@ class IntegratedHandler(Handler):
                 result = dict(check=okx.run_check())
             elif path == '/api/okx/control':
                 result = dict(state=okx.control_action(body.get('action'), body.get('confirm') is True))
+            elif path == '/api/okx/universe':
+                result = dict(state=okx.save_universe(body.get('universe')))
             else:
                 result = dict(state=okx.save_profile(body.get('profile')))
             self.respond(200, json.loads(json.dumps(dict(ok=True, environment='okx-demo', **result), default=str)))
@@ -293,7 +299,7 @@ class IntegratedHandler(Handler):
             self.respond(500, dict(ok=False, environment='okx-demo', error='Fallo interno OKX DEMO; MEXC y Alpaca no se ven afectadas'))
 
 
-OKX_POST = {'/api/okx/credentials', '/api/okx/check', '/api/okx/control', '/api/okx/profile'}
+OKX_POST = {'/api/okx/credentials', '/api/okx/check', '/api/okx/control', '/api/okx/profile', '/api/okx/universe'}
 
 
 MEXC_POST = {'/api/mexc/control', '/api/mexc/order', '/api/mexc/cancel', '/api/mexc/protection', '/api/mexc/config',

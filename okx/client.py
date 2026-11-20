@@ -34,7 +34,7 @@ USER_AGENT = 'paper-candidate-okx-demo/1'
 PUBLIC = {('GET', '/api/v5/public/time'), ('GET', '/api/v5/public/instruments'), ('GET', '/api/v5/public/funding-rate-history'),
           ('GET', '/api/v5/market/tickers'), ('GET', '/api/v5/market/ticker'), ('GET', '/api/v5/market/candles'),
           ('GET', '/api/v5/market/history-candles'), ('GET', '/api/v5/system/status')}
-PRIVATE = {('GET', '/api/v5/account/config'), ('GET', '/api/v5/account/balance'), ('GET', '/api/v5/account/positions'),
+PRIVATE = {('GET', '/api/v5/account/config'), ('GET', '/api/v5/account/instruments'), ('GET', '/api/v5/account/balance'), ('GET', '/api/v5/account/positions'),
            ('GET', '/api/v5/account/trade-fee'), ('GET', '/api/v5/trade/order'), ('GET', '/api/v5/trade/orders-pending'),
            ('GET', '/api/v5/trade/orders-history'), ('GET', '/api/v5/trade/fills'), ('GET', '/api/v5/trade/orders-algo-pending'),
            ('POST', '/api/v5/account/set-leverage'), ('POST', '/api/v5/trade/order'), ('POST', '/api/v5/trade/cancel-order'),

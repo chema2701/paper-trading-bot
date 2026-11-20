@@ -37,6 +37,8 @@ class Trader:
         self.fees = {}                 # 'SPOT'|'SWAP' -> (taker rate Decimal, source)
         self.account = None            # /account/config row
         self.leverage_set = {}         # inst_id -> lever
+        self.account_instruments = None   # {'SPOT': [...]|None, 'SWAP': [...]|None}
+        self.account_instruments_error = None
         self.last_fill_sync = {}
         self.errors = []
 
@@ -64,6 +66,19 @@ class Trader:
         if found:
             self.instruments = found
         return self.instruments
+
+    def load_account_instruments(self):
+        """Instruments this account may trade (GET /account/instruments, read permission). None per type when OKX did not answer:
+        the universe then relies on the public catalogue and says that availability for the account was not verified."""
+        out = {}
+        for kind in ('SPOT', 'SWAP'):
+            try:
+                out[kind] = [r['instId'] for r in self.client.get('/api/v5/account/instruments', dict(instType=kind)) if r.get('instId')]
+            except (OkxError, NetworkError) as error:
+                out[kind] = None
+                self.account_instruments_error = f'{kind}: {error}'
+        self.account_instruments = out
+        return out
 
     def load_fees(self):
         for kind in ('SPOT', 'SWAP'):
