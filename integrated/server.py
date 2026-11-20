@@ -65,6 +65,7 @@ class IntegratedHandler(Handler):
             assets = {'/': ('index.html','text/html; charset=utf-8'),
                 '/app.js': ('app.js','application/javascript; charset=utf-8'),
                 '/mexc.js': ('mexc.js','application/javascript; charset=utf-8'),
+                '/terminal.js': ('terminal.js','application/javascript; charset=utf-8'),
                 '/app.css': ('app.css','text/css; charset=utf-8')}
             if path in assets:
                 name, mime = assets[path]
@@ -100,6 +101,8 @@ class IntegratedHandler(Handler):
                     self.respond(404, dict(error='Módulo MEXC no configurado en este servidor'))
                 else:
                     self.respond(200, self.server.mexc.state())
+            elif path in ('/api/mexc/chart', '/api/mexc/equity', '/api/mexc/inspect'):
+                self.mexc_get(path)
             elif path == '/api/activity':
                 try:
                     before=parse_qs(urlsplit(self.path).query).get('before',[None])[0]
@@ -125,6 +128,24 @@ class IntegratedHandler(Handler):
             pass
         except Exception:
             self.respond(500, dict(error='Estado no disponible; operaciones de entrada apagadas ante fallo'))
+
+    def mexc_get(self, path):
+        """Read-only MEXC views (chart, valuation history, network inspection). They never change a book or start anything."""
+        from mexc.rules import RuleError
+        mexc = self.server.mexc
+        if mexc is None:
+            self.respond(404, dict(error='Módulo MEXC no configurado en este servidor'))
+            return
+        query = {k: v[0] for k, v in parse_qs(urlsplit(self.path).query).items()}
+        try:
+            if path == '/api/mexc/chart':
+                self.respond(200, mexc.chart(query.get('market'), query.get('symbol'), query.get('range', '6h')))
+            elif path == '/api/mexc/equity':
+                self.respond(200, mexc.equity_series(min(720, max(1, int(query.get('hours', '24'))))))
+            else:
+                self.respond(200, mexc.inspect(query.get('market'), query.get('symbol')))
+        except (RuleError, ValueError, KeyError) as error:
+            self.respond(409, dict(ok=False, error=str(error)))
 
     def do_POST(self):
         if not self.valid_host():
@@ -201,7 +222,14 @@ class IntegratedHandler(Handler):
             elif path == '/api/mexc/config':
                 result = mexc.save_config(body.get('config'))
             elif path == '/api/mexc/policy':
-                result = mexc.select_policy(market, body.get('policy'), body.get('version'), body.get('confirm_experimental'))
+                result = mexc.select_policy(market, body.get('policy'), body.get('version'), body.get('confirm_experimental'),
+                                            body.get('follow_latest') is True)
+            elif path == '/api/mexc/settings':
+                result = mexc.save_settings(body.get('settings'))
+            elif path == '/api/mexc/learning':
+                result = mexc.learning_action(body.get('action'))
+            elif path == '/api/mexc/prepare-shutdown':
+                result = dict(receipt=mexc.prepare_shutdown())
             else:
                 result = mexc.protection(market, body.get('symbol'), body.get('side'), body.get('stop'), body.get('take'))
             self.respond(200, dict(ok=True, simulated=True, **({'state': result} if 'markets' in result else result)))
@@ -212,7 +240,7 @@ class IntegratedHandler(Handler):
 
 
 MEXC_POST = {'/api/mexc/control', '/api/mexc/order', '/api/mexc/cancel', '/api/mexc/protection', '/api/mexc/config',
-             '/api/mexc/policy'}
+             '/api/mexc/policy', '/api/mexc/settings', '/api/mexc/learning', '/api/mexc/prepare-shutdown'}
 
 
 class IntegratedServer(DashboardServer):

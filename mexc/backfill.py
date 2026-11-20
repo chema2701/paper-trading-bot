@@ -113,3 +113,39 @@ def main(argv=None):
 
 if __name__ == '__main__':
     main()
+
+
+def incremental(client, data_dir, symbol, now=None, days=30, max_requests=20, pause=0.2):
+    """Resumable, budgeted download of the public Min1 history: only what is missing since the last stored bar
+    (or the last `days` days for a new symbol), at most max_requests requests per call. Existing bars are never rewritten."""
+    now = now or datetime.now(timezone.utc)
+    folder = Path(data_dir) / 'futures' / 'backfill' / symbol
+    folder.mkdir(parents=True, exist_ok=True)
+    end_s = int(now.timestamp()) // 60 * 60 - 60
+    files = sorted(folder.glob('*.jsonl'))
+    last_s = None
+    for path in reversed(files):
+        lines = [x for x in path.read_text(encoding='utf-8').splitlines() if x]
+        if lines:
+            last_s = json.loads(lines[-1])['open_time'] // 1000
+            break
+    start_s = end_s - days * 86400 if last_s is None else max(last_s + 60, end_s - days * 86400)
+    added = requests = 0
+    cursor = start_s
+    while cursor <= end_s and requests < max_requests:
+        stop = min(cursor + (WINDOW - 1) * 60, end_s)
+        data = client.contract_kline(symbol, 'Min1', start_s=cursor, end_s=stop)
+        requests += 1
+        rows = [dict(open_time=int(t) * 1000, open=o, high=h, low=lo, close=c, volume=v, source='backfill', received_at=now.isoformat())
+                for t, o, h, lo, c, v in zip(data['time'], data['open'], data['high'], data['low'], data['close'], data['vol'])
+                if int(t) * 1000 > (last_s or 0) * 1000 and int(t) + 60 <= now.timestamp()]
+        by_day = {}
+        for row in sorted(rows, key=lambda r: r['open_time']):
+            by_day.setdefault(_day(row['open_time']), []).append(row)
+            last_s = max(last_s or 0, row['open_time'] // 1000)
+        for day, items in by_day.items():
+            _append(folder / f'{day}.jsonl', items)
+        added += len(rows)
+        cursor = stop + 60
+        time.sleep(pause)
+    return dict(symbol=symbol, added=added, requests=requests, complete=cursor > end_s, last=last_s)

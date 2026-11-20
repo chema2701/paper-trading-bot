@@ -9,7 +9,7 @@ import urllib.request
 BASE = 'https://api.mexc.com'
 USER_AGENT = 'trading-bot-research/1.0'
 # Documented public endpoints only (spot v3 market data and futures market endpoints).
-SPOT_PATHS = {'/api/v3/time', '/api/v3/exchangeInfo', '/api/v3/klines', '/api/v3/ticker/bookTicker'}
+SPOT_PATHS = {'/api/v3/time', '/api/v3/exchangeInfo', '/api/v3/klines', '/api/v3/ticker/bookTicker', '/api/v3/ticker/24hr'}
 FUTURES_PATHS = ('/api/v1/contract/detail', '/api/v1/contract/ticker', '/api/v1/contract/kline/',
                  '/api/v1/contract/funding_rate/', '/api/v1/contract/funding_rate/history')
 
@@ -80,9 +80,25 @@ class PublicClient:
     def spot_klines(self, symbol, interval='1m', start_ms=None, limit=500):
         return self.get('/api/v3/klines', dict(symbol=symbol, interval=interval, startTime=start_ms, limit=min(limit, 500)))
 
+    # Spot, whole market (public lists used for universe discovery and bulk quotes)
+    def spot_exchange_info_all(self):
+        return self.get('/api/v3/exchangeInfo')['symbols']
+
+    def spot_book_all(self):
+        return self.get('/api/v3/ticker/bookTicker')
+
+    def spot_ticker24_all(self):
+        return self.get('/api/v3/ticker/24hr')
+
     # Futures
     def contract_detail(self, symbol):
         return self.get('/api/v1/contract/detail', dict(symbol=symbol))
+
+    def contract_detail_all(self):
+        return self.get('/api/v1/contract/detail')
+
+    def contract_ticker_all(self):
+        return self.get('/api/v1/contract/ticker')
 
     def contract_ticker(self, symbol):
         return self.get('/api/v1/contract/ticker', dict(symbol=symbol))

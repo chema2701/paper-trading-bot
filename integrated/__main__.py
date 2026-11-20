@@ -131,7 +131,7 @@ def main(argv=None):
                     config_path=ROOT/'config/mexc-sim.demo.local.json')
                 mexc.source='Respuestas reales guardadas (fixture), sin red'
             else:
-                mexc=MexcService(ROOT,PublicClient());mexc.source='api.mexc.com (público, solo GET)'
+                mexc=MexcService(ROOT,PublicClient(),discover=True,learning_client=PublicClient(min_interval=0.5,timeout=30));mexc.source='api.mexc.com (público, solo GET)'
             server.mexc=mexc
             if args.port==8792 and not args.demo:
                 from .mobile import inspect,status

@@ -68,6 +68,33 @@ class NeuralDecider:
                     symbols=sorted(self.symbols), contract=self.spec['version'], base_version=m['base_version'],
                     artifacts=m['artifacts'], loaded_at=self.loaded_at, summary=m['summary'], limitations=m['limitations'])
 
+    def inspect(self, forecast):
+        """Real forward pass of the stored forecast inputs through the loaded networks (no training, no randomness).
+
+        Returns, per target, the standardized inputs, the activations of every layer, the raw and calibrated
+        probability, the frozen threshold and the connection weights, so the dashboard can draw the REAL network."""
+        import numpy as np
+        names = self.spec['features']
+        x = np.array([[forecast['inputs']['features'][f] for f in names]], dtype=float)
+        out = {}
+        for target, pipe in self.models.items():
+            steps = getattr(pipe, 'steps', None)
+            if not steps:
+                continue
+            scaler, mlp = steps[0][1], steps[-1][1]
+            z = scaler.transform(x)[0]
+            layers, a = [], z
+            for i, (w, b) in enumerate(zip(mlp.coefs_, mlp.intercepts_)):
+                a = a @ w + b
+                a = np.maximum(a, 0) if i < len(mlp.coefs_) - 1 else 1 / (1 + np.exp(-a))
+                layers.append([round(float(v), 6) for v in a])
+            out[target] = dict(inputs=[dict(name=n, value=float(x[0][k]), standardized=round(float(z[k]), 6)) for k, n in enumerate(names)],
+                               hidden=layers[:-1], raw_probability=layers[-1][0], calibrated_probability=forecast['probabilities'][target],
+                               threshold=self.thresholds.get(target),
+                               weights=[[[round(float(v), 4) for v in row] for row in w] for w in mlp.coefs_],
+                               architecture=[len(names)] + [len(layer) for layer in layers[:-1]] + [1])
+        return out
+
     def predict(self, symbol, bars, funding, now):
         """Returns (forecast dict, None) or (None, reason). Uses only closed bars at or before the last one."""
         if symbol not in self.symbols:

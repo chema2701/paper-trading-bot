@@ -11,12 +11,16 @@ from datetime import datetime, timedelta, timezone
 from decimal import ROUND_DOWN
 from pathlib import Path
 
-from . import candidate, capabilities, forecast, neural, policy, risk as risk_config
+from . import candidate, capabilities, chart as chart_mod, forecast, learning as learning_mod, neural, policy, portfolio, risk as risk_config
+from . import universe as universe_mod
 from .engine import FuturesEngine, SpotEngine, copy_db
 from .observation import Collector
+from .risk import MarketRisk
 from .rules import D, RuleError
 
 POLL_SECONDS = 10
+RELEASE_TAG = 'paper-20261120-terminal-v1'
+QUOTE_STALE_SECONDS = 90
 MARKETS = ('spot', 'futures')
 RULES = 'rules'
 NEURAL = 'neural'
@@ -31,7 +35,8 @@ def _utc():
 
 
 class MexcService:
-    def __init__(self, root, client, clock=_utc, data_dir=None, runtime_dir=None, config_path=None, autostart_thread=True):
+    def __init__(self, root, client, clock=_utc, data_dir=None, runtime_dir=None, config_path=None, autostart_thread=True,
+                 discover=False, learning_client=None, learning_spawn=True):
         root = Path(root)
         self.clock, self.lock = clock, threading.RLock()
         self.config_path = Path(config_path or root / 'config/mexc-sim.local.json')
@@ -57,6 +62,19 @@ class MexcService:
         self.forecast_logs = {m: forecast.ForecastLog(self.runtime / 'forecasts', m) for m in MARKETS}
         self.forecasts = dict(spot={}, futures={})
         self._funding_cache = {}
+        self.client, self.discover = client, discover
+        self.settings_path = self.runtime / 'app-settings.json'
+        self.settings = self._load_settings()
+        self.universe = universe_mod.Universe(client, self.runtime / 'universe.json', clock) if discover else None
+        self.equity = portfolio.EquityLog(self.runtime / 'equity')
+        self.learning = learning_mod.LearningManager(self.runtime / 'learning', self.collector.directory, self.models_dir, clock,
+                                                     settings=self.settings['learning'], spawn=learning_spawn, client=learning_client)
+        self.learning.on_published = self._published
+        self.learning.incumbent_getter = self._incumbent
+        self._pending_follow = {}
+        self.shadow, self.shadow_errors = {}, {}
+        self._inventory_cache = (None, None)
+        self.bulk_active = False
         self.config = risk_config.load(self.config_path)
         if self.config['auto_start']:
             self.observing = True        # "connect": observation starts with the server when the owner enabled it
@@ -88,7 +106,7 @@ class MexcService:
             out[m] = dict(item) if item.get('policy') in (RULES, NEURAL) else dict(policy=RULES)
         return out
 
-    def select_policy(self, market, choice, version=None, confirm_experimental=False):
+    def select_policy(self, market, choice, version=None, confirm_experimental=False, follow_latest=False):
         with self.lock:
             if market not in MARKETS:
                 raise RuleError('Mercado MEXC desconocido')
@@ -111,7 +129,7 @@ class MexcService:
                 except forecast.ModelLoadError as error:
                     raise RuleError(str(error)) from None
                 self.deciders[market], self.decider_errors[market] = decider, None
-                item = dict(policy=NEURAL, version=version, experimental=True, validated=False)
+                item = dict(policy=NEURAL, version=version, experimental=True, validated=False, follow_latest=bool(follow_latest))
             else:
                 raise RuleError('Política desconocida')
             item.update(selected_at=self.clock().isoformat(), by='propietario')
@@ -164,10 +182,15 @@ class MexcService:
         """One journaled forecast per symbol and closed bar, written BEFORE any decision can use it."""
         log = self.forecast_logs[market]
         log.resolve(lambda s: self.collector.bars(market, s), now)
-        decider = self._decider(market)
+        decider = self._inspect_decider(market)
         if decider is None:
             return
+        selected = self.selection[market]['policy'] == NEURAL
         for symbol in quotes:
+            if symbol not in decider.symbols:
+                if selected:
+                    self.forecasts[market][symbol] = dict(reason='Sin cobertura neuronal', at=now.isoformat(), model=decider.version)
+                continue
             funding = self._funding(symbol) if market == 'futures' else []
             made, reason = decider.predict(symbol, self.collector.bars(market, symbol), funding, now)
             if made is None:
@@ -183,16 +206,155 @@ class MexcService:
             "ORDER BY e.seq DESC LIMIT 1", (symbol,)).fetchone()
         return json.loads(row[0]) if row else dict(policy=policy.VERSION)
 
+    # ---- owner settings: universe and learning budget ------------------------------------
+    def _load_settings(self):
+        try:
+            raw = json.loads(self.settings_path.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            raw = {}
+        try:
+            return dict(universe=universe_mod.merge_settings(raw.get('universe')), learning=learning_mod.merge_settings(raw.get('learning')))
+        except ValueError:
+            return dict(universe=universe_mod.merge_settings(None), learning=learning_mod.merge_settings(None))
+
+    def save_settings(self, raw):
+        with self.lock:
+            if not isinstance(raw, dict):
+                raise RuleError('Ajustes inválidos')
+            try:
+                new = dict(universe=universe_mod.merge_settings(raw.get('universe', self.settings['universe'])),
+                           learning=learning_mod.merge_settings(raw.get('learning', self.settings['learning'])))
+            except ValueError as error:
+                raise RuleError(str(error)) from None
+            self.settings_path.parent.mkdir(parents=True, exist_ok=True)
+            history = self.settings_path.parent / 'settings-history.jsonl'
+            forecast._append(history, dict(at=self.clock().isoformat(), settings=new))
+            tmp = self.settings_path.with_suffix('.tmp')
+            tmp.write_text(json.dumps(new, indent=1), encoding='utf-8')
+            os.replace(tmp, self.settings_path)
+            self.settings = new
+            self.learning.settings = new['learning']
+            if self.universe is not None:
+                self.universe.refreshed_at = None      # the next cycle rediscovers with the new filters
+            return self.state()
+
+    def _held(self, market):
+        engine = self.engines.get(market)
+        if engine is None:
+            return set()
+        return {p['symbol'] for p in engine.open_positions()} | engine.pending_symbols()
+
+    def _auto(self):
+        return self.discover and self.universe is not None and self.settings['universe']['mode'] == 'auto'
+
+    def observed_symbols(self, market):
+        """Symbols observed this cycle: the discovered subset (auto) plus the owner's configured ones and every held symbol."""
+        risk = self.config.get(market)
+        base = list(risk.symbols) if risk else []
+        if not risk:
+            return []
+        if self._auto():
+            found = [s for s in self.universe.observed(market) if s not in set(self.settings['universe']['exclude'][market])]
+            base = found + [s for s in base if s not in found]
+        for s in sorted(self._held(market)):
+            if s not in base:
+                base.append(s)
+        return base
+
+    def _coverage(self, market):
+        decider = self._inspect_decider(market)
+        return set(decider.symbols) if decider else set()
+
+    def _refresh_universe(self):
+        if not self._auto() or not self.config.get('valid'):
+            return
+        settings = self.settings['universe']
+        if not self.universe.due(settings):
+            return
+        valid = self.config['valid']
+        pinned = {m: set((self.config.get(m).symbols if self.config.get(m) else [])) | self._held(m) for m in MARKETS}
+        # the configured symbols come from the file, not from the previously extended risk
+        raw = self.config.get('raw') or {}
+        for m in MARKETS:
+            pinned[m] |= set((raw.get(m) or {}).get('symbols') or [])
+        covered = {m: self._coverage(m) for m in MARKETS}
+        markets = tuple(m for m in MARKETS if valid[m]['enabled'])
+        if not markets:
+            return
+        ok = self.universe.refresh(settings, valid['per_entry_usd'], valid['futures']['leverage'], pinned, covered, markets)
+        for m in markets:
+            if self.universe.rules[m]:
+                self.collector.set_rules(m, self.universe.rules[m], keep=self._held(m))
+        if not ok:
+            self.poll_errors = [self.universe.error]
+
+    def _inspect_decider(self, market):
+        """Model whose forecasts are produced: the selected one, or the published/latest evaluated one as a shadow (never orders)."""
+        if self.selection[market]['policy'] == NEURAL:
+            return self._decider(market)
+        if market == 'spot':
+            return None
+        packages = candidate.candidates(self.models_dir, market)
+        if not packages:
+            return None
+        published = self.learning.published(market)
+        pick = next((c for c in packages if c['version'] == published), packages[-1])
+        current = self.shadow.get(market)
+        if current is not None and current.version == pick['version']:
+            return current
+        try:
+            self.shadow[market] = forecast.NeuralDecider(self.models_dir, market, pick['version'])
+            self.shadow_errors[market] = None
+        except forecast.ModelLoadError as error:
+            self.shadow[market], self.shadow_errors[market] = None, str(error)
+        return self.shadow[market]
+
+    def _incumbent(self, market):
+        """Model the learning loop must beat: the one selected for decisions, else the published one, else none."""
+        item = self.selection[market]
+        if item['policy'] == NEURAL and item.get('version'):
+            return item['version']
+        return self.learning.published(market)
+
+    def _published(self, market, version):
+        self._pending_follow[market] = version        # applied by the trading cycle; no lock inversion with the learning thread
+
+    def _apply_follow(self):
+        for market, version in list(self._pending_follow.items()):
+            item = self.selection[market]
+            self._pending_follow.pop(market, None)
+            if item['policy'] != NEURAL or not item.get('follow_latest') or item.get('version') == version:
+                continue
+            try:
+                decider = forecast.NeuralDecider(self.models_dir, market, version)
+            except forecast.ModelLoadError as error:
+                self.decider_errors[market] = f'Versión publicada {version} no cargó: {error}. Se conserva {item.get("version")}.'
+                continue
+            new = dict(policy=NEURAL, version=version, experimental=True, validated=False, follow_latest=True, previous_version=item.get('version'),
+                       selected_at=self.clock().isoformat(), by='aprendizaje automático (versión publicada; solo nuevas entradas)')
+            self.deciders[market], self.decider_errors[market] = decider, None
+            self.selection[market] = new
+            tmp = self.selection_path.with_suffix('.tmp')
+            tmp.write_text(json.dumps(self.selection, indent=1), encoding='utf-8')
+            os.replace(tmp, self.selection_path)
+            forecast._append(self.runtime / 'policy-selection-history.jsonl', dict(market=market, **new))
+            engine = self.engines.get(market)
+            if engine is not None:
+                with engine.book.tx():
+                    engine.book.event('policy_selected', self.clock(), market=market, **new)
+
     # ---- lifecycle --------------------------------------------------------
     def start_worker(self):
         if self.autostart_thread and self.thread is None:
             self.thread = threading.Thread(target=self._loop, name='mexc-simulation', daemon=True)
             self.thread.start()
+            self.learning.start(lambda: {m: self.observed_symbols(m) for m in MARKETS})
 
     def close(self):
         self.stop_event.set()
         if self.thread:
             self.thread.join(15)
+        self.learning.close()
         with self.lock:
             for engine in self.engines.values():
                 if engine:
@@ -259,13 +421,31 @@ class MexcService:
     def tick(self):
         with self.lock:
             self.config = risk_config.load(self.config_path)
+            self._apply_follow()
+            try:
+                self._refresh_universe()
+            except Exception as error:      # noqa: BLE001 - the previous universe / configured symbols keep running
+                self.poll_errors = [f'Universo: {type(error).__name__}: {error}']
+            for market in MARKETS:           # discovered symbols extend the configured ones; every limit of the config is unchanged
+                risk = self.config.get(market)
+                if risk is not None:
+                    self.config[market] = MarketRisk(market, dict(risk.values, symbols=self.observed_symbols(market)))
             spot_symbols, futures_symbols = self.symbols('spot'), self.symbols('futures')
             if not spot_symbols and not futures_symbols:
                 self.poll_errors = ['Sin mercados habilitados en la configuración']
                 return
-            spot, futures, at = self.collector.poll(spot_symbols, futures_symbols)
-            self.poll_errors = list(self.collector.errors)
+            self.bulk_active = bool(self._auto() and self.universe.refreshed_at is not None and not self.universe.cached
+                                    and (self.universe.rules['spot'] or self.universe.rules['futures']))
+            if self.bulk_active:
+                spot, futures, at = self.collector.poll_bulk(spot_symbols, futures_symbols, funding_live=sorted(self._held('futures')))
+            else:
+                spot, futures, at = self.collector.poll(spot_symbols, futures_symbols)
+            self.poll_errors = list(self.collector.errors) + ([self.universe.error] if self._auto() and self.universe.error else [])
             self.last_poll = at
+            for market in MARKETS:           # decisions of symbols that are no longer observed disappear (held ones stay observed)
+                keep = set(self.symbols(market)) | {'_session'}
+                for symbol in [s for s in self.decisions[market] if s not in keep]:
+                    del self.decisions[market][symbol]
             for market, quotes in (('spot', spot), ('futures', futures)):
                 engine = self._engine(market)
                 if engine is None or not quotes:
@@ -282,6 +462,18 @@ class MexcService:
                     self._exits(market, engine, at)
                 if engine.entries:
                     self._entries(market, engine, quotes, at)
+            self._sample_equity(at)
+
+    def _bars_of(self, market, symbol):
+        return self.collector.bars(market, symbol)
+
+    def _sample_equity(self, now):
+        try:
+            summ, _ = portfolio.summary(self.engines, now, QUOTE_STALE_SECONDS, self._bars_of)
+            if summ['positions_count'] or self.engines['spot'] or self.engines['futures']:
+                self.equity.sample(summ, now)
+        except Exception as error:      # noqa: BLE001 - valuation history must never stop trading
+            self.poll_errors = self.poll_errors + [f'Valoración: {type(error).__name__}: {error}']
 
     def _autostart(self, market, engine):
         if not self.config['auto_start'] or self.holds[market].get('hold') or engine.entries:
@@ -315,7 +507,8 @@ class MexcService:
             else:
                 bars = self.collector.bars(market, symbol)
                 direction, reasons, bar = policy.entry(bars, quote, now, allow_short, engine.last_exit(symbol))
-            record = dict(decision=direction or 'esperar', reasons=list(reasons), at=now.isoformat(), policy=pid)
+            record = dict(decision=direction or ('sin cobertura neuronal' if reasons and reasons[0].startswith('Sin cobertura neuronal')
+                                                  else 'esperar'), reasons=list(reasons), at=now.isoformat(), policy=pid)
             if made:
                 record.update(forecast_id=made['id'], probabilities=made['probabilities'], thresholds=made['thresholds'],
                               horizon_minutes=made['horizon_minutes'], expires_at=made['expires_at'])
@@ -339,6 +532,9 @@ class MexcService:
         decider = self._decider(market)
         if decider is None:
             return None, [f'Modelo seleccionado no cargado: {self.decider_errors.get(market)}. No se usan reglas en su lugar.'], None, None
+        if symbol not in decider.symbols:
+            return None, [f'Sin cobertura neuronal: {decider.version} no se entrenó con {symbol}. Descubrir un activo no autoriza a aplicar '
+                          'un modelo entrenado para otros; este activo no se opera con el modelo.'], None, None
         made = self.forecasts[market].get(symbol)
         if not made or 'probabilities' not in made:
             return None, [(made or {}).get('reason') or 'Sin pronóstico registrado para la última barra'], None, None
@@ -448,8 +644,75 @@ class MexcService:
                                                       policy=origin.get('policy'))
 
     # ---- controls ---------------------------------------------------------
+    def _all(self, action):
+        """start_all / pause_all / stop_all over every enabled market. Partial results are reported, never hidden."""
+        report = {}
+        if action == 'start_all':
+            self.config = risk_config.load(self.config_path)
+            self.observing = True
+            if any(self._engine(m) is None or not self.engines[m].quotes for m in MARKETS if self.config.get(m)) or not self.last_poll:
+                self.tick()
+        for market in MARKETS:
+            engine = self._engine(market)
+            if engine is None:
+                report[market] = self._missing(market)
+                continue
+            try:
+                if action == 'start_all':
+                    engine.start()
+                    self._set_hold(market, False, None)
+                    report[market] = 'sesión simulada iniciada'
+                elif action == 'pause_all':
+                    engine.pause()
+                    self._set_hold(market, True, 'Entradas pausadas por el propietario (salidas gestionadas)')
+                    report[market] = 'nuevas entradas pausadas; las salidas siguen gestionadas' if engine.session else 'sesión no activa'
+                else:
+                    engine.stop()
+                    self._set_hold(market, True, 'Simulación detenida por el propietario')
+                    report[market] = 'sesión detenida'
+            except RuleError as error:
+                report[market] = f'no se pudo: {error}'
+        self.last_action = dict(action=action, at=self.clock().isoformat(), report=report)
+        state = self.state()
+        state['action_report'] = report
+        return state
+
+    def learning_action(self, action):
+        with self.lock:
+            if action == 'check_now':
+                self.learning.state['next_attempt_at'] = {}
+                self.learning.state['check_requested_at'] = self.clock().isoformat()
+                self.learning._save()
+            else:
+                raise RuleError('Acción de aprendizaje no disponible')
+            return self.state()
+
+    def prepare_shutdown(self):
+        """Safe closing: pause new entries (keeping the exit logic until the process ends), copy both books, write a receipt."""
+        with self.lock:
+            stamp = self.clock().strftime('%Y%m%dT%H%M%SZ')
+            destination = self.runtime / 'shutdown-backups' / stamp
+            for market, engine in self.engines.items():
+                if engine and engine.entries:
+                    engine.pause()
+                    self._set_hold(market, True, 'Cierre seguro preparado por el propietario')
+            copied = self.backup(destination)
+            positions = {m: [dict(symbol=p['symbol'], direction=p['direction'], stop=p['stop'], take=p['take']) for p in e.open_positions()]
+                         for m, e in self.engines.items() if e}
+            summ, _ = portfolio.summary(self.engines, self.clock(), QUOTE_STALE_SECONDS, self._bars_of)
+            self.equity.sample(summ, self.clock())
+            receipt = dict(at=self.clock().isoformat(), backup=str(destination), books=copied, open_positions=positions,
+                           equity=summ['total']['equity'], ready=True,
+                           warning='Mientras el servidor esté cerrado no se ejecutan stop, take-profit ni salidas por tiempo; al volver a abrirlo se '
+                                   'reconstruyen con las barras reales del hueco y la sesión NO se reanuda sola: pulsa «Iniciar operaciones simuladas».',
+                           how='Cierra solo la consola de Abrir-Paper.cmd con Ctrl+C y vuelve a ejecutar Abrir-Paper.cmd.')
+            (self.runtime / 'shutdown-receipt.json').write_text(json.dumps(receipt, indent=1), encoding='utf-8')
+            return receipt
+
     def control(self, market, action):
         with self.lock:
+            if action in ('start_all', 'pause_all', 'stop_all'):
+                return self._all(action)
             if action == 'observe':
                 self.config = risk_config.load(self.config_path)
                 self.observing = True
@@ -583,16 +846,114 @@ class MexcService:
                                 orders=[], fills=[], events=[])
                 markets[market] = info
             raw = self.config.get('raw')
-            return dict(source=self.source, observing=self.observing, last_poll=self.last_poll and self.last_poll.isoformat(),
+            summ, positions = portfolio.summary(self.engines, self.clock(), QUOTE_STALE_SECONDS, self._bars_of)
+            return dict(portfolio=dict(summary=summ, positions=positions, last_sample=self.equity.latest),
+                        assets=self.assets(), universe=self.universe_state(), learning=self.learning.view(), settings=self.settings,
+                        last_action=getattr(self, 'last_action', None), now=self.clock().isoformat(), release=RELEASE_TAG,
+                        source=self.source, observing=self.observing, last_poll=self.last_poll and self.last_poll.isoformat(),
                         errors=self.poll_errors, config_path=str(self.config_path), config_error=self.config.get('error'),
                         config=raw if isinstance(raw, dict) else risk_config.template(), config_missing=self.config['missing'],
                         auto_start=self.config['auto_start'], policy=policy.DESCRIPTION, model=self.model_status(),
                         candidates=self.candidates_state(),
                         brain=dict(model='MLP congelado de acciones (observador Alpaca, modo consulta)', decides_in_mexc=False,
-                                   mexc_deciders={m: self.policy_id(m) for m in MARKETS}),
-                        inventory=self.collector.inventory(), markets=markets,
+                                   mexc_deciders={m: self.policy_id(m) for m in MARKETS},
+                                   crypto={m: self._brain_ref(m) for m in MARKETS}),
+                        inventory=self.inventory(), markets=markets,
                         capabilities=capabilities.table(), docs_checked=capabilities.DOCS_CHECKED,
                         separation='Capital virtual único repartido entre spot y futuros; libros, diarios y resultados separados de Alpaca.')
+
+    def _brain_ref(self, market):
+        decider = self._inspect_decider(market)
+        selected = self.selection[market]['policy'] == NEURAL
+        return dict(version=decider.version if decider else None, symbols=sorted(decider.symbols) if decider else [],
+                    role='decide' if selected else ('sombra (solo pronostica; decide ' + policy.VERSION + ')' if decider else None),
+                    available=decider is not None, error=self.decider_errors.get(market) if selected else self.shadow_errors.get(market))
+
+    def inventory(self):
+        at, cached = self._inventory_cache
+        now = self.clock()
+        if cached is None or (now - at).total_seconds() >= 60:
+            cached = self.collector.inventory()
+            self._inventory_cache = (now, cached)
+        return cached
+
+    def universe_state(self):
+        if self.universe is None:
+            return dict(active=False, mode='manual', note='Descubrimiento no activo en este servidor: se usan los símbolos configurados.')
+        cov = {m: self._coverage(m) for m in MARKETS}
+        return dict(active=self._auto(), mode=self.settings['universe']['mode'], settings=self.settings['universe'], bulk=self.bulk_active,
+                    refreshed_at=self.universe.refreshed_at and self.universe.refreshed_at.isoformat(), cached=self.universe.cached,
+                    error=self.universe.error, counts=self.universe.counts, source='GET públicos masivos de MEXC (exchangeInfo, ticker 24 h, contract detail/ticker)',
+                    rows={m: self.universe.view(m, cov[m]) for m in MARKETS}, observed={m: self.symbols(m) for m in MARKETS},
+                    coverage={m: sorted(cov[m]) for m in MARKETS})
+
+    def assets(self):
+        """One row per observed symbol: state, reasons, decision, forecast, quote. 'Observed' != 'operable' != 'neural coverage'."""
+        out = []
+        for market in MARKETS:
+            engine = self.engines[market]
+            cov = self._coverage(market)
+            decider = self._inspect_decider(market)
+            entries = self.universe.entries[market] if self.universe else {}
+            held = self._held(market)
+            for symbol in self.symbols(market):
+                row = entries.get(symbol, {})
+                decision = self.decisions[market].get(symbol, {})
+                quote = engine.quotes.get(symbol) if engine else None
+                capacity = None
+                if engine and quote and symbol in engine.rules and self.config.get(market):
+                    try:
+                        capacity = self.entry_capacity(market, engine, symbol, quote)
+                    except Exception:      # noqa: BLE001
+                        capacity = None
+                made = self.forecasts[market].get(symbol) or {}
+                operable = bool(row.get('eligible', True)) and capacity is None and quote is not None
+                out.append(dict(
+                    symbol=symbol, market=market, observed=True, held=symbol in held, operable=operable,
+                    status='posición abierta' if symbol in held else 'operable' if operable else 'observado, no operable',
+                    reasons=list(row.get('reasons') or []) + ([capacity] if capacity else []),
+                    volume24=row.get('volume24'), spread_bps=row.get('spread_bps'),
+                    neural_covered=symbol in cov, neural_model=decider.version if decider else None,
+                    neural_note=None if symbol in cov else 'Sin cobertura: el modelo no se entrenó con este activo',
+                    rules_ok=row.get('rules_ok'), rules_reason=row.get('rules_reason'),
+                    decision=decision.get('decision'), decision_reasons=decision.get('reasons'), decision_policy=decision.get('policy'),
+                    decision_at=decision.get('at'), probabilities=made.get('probabilities'), thresholds=made.get('thresholds'),
+                    expires_at=made.get('expires_at'), quote_at=quote and quote.get('received_at'),
+                    bid=str(quote['bid']) if quote else None, ask=str(quote['ask']) if quote else None, pinned=row.get('pinned')))
+        return out
+
+    # ---- chart, valuation history and network inspection (read-only) ---------------------------------------------
+    def chart(self, market, symbol, rng):
+        with self.lock:
+            if market not in MARKETS or symbol not in set(self.symbols(market)) | self._held(market):
+                raise RuleError('Activo no observado en este mercado')
+            engine = self.engines[market]
+            quote = engine.quotes.get(symbol) if engine else None
+            result = chart_mod.build(self.collector.directory, market, symbol, rng, engine, quote, self.clock())
+            result['forecasts'] = [dict(t=f['bar_open_time'] + 60_000, p=f['probabilities']) for f in self.forecast_logs[market].items.values()
+                                   if f['symbol'] == symbol and f['bar_open_time'] >= result['candles'][0][0]] if result['candles'] else []
+            return result
+
+    def equity_series(self, hours):
+        with self.lock:
+            return dict(points=self.equity.series(hours, now=self.clock()), hours=hours, latest=self.equity.latest,
+                        basis='Patrimonio = billetera/efectivo del libro + valoración de salida neta de comisión de cierre; muestras solo con cotizaciones vigentes')
+
+    def inspect(self, market, symbol):
+        with self.lock:
+            decider = self._inspect_decider(market) if market in MARKETS else None
+            if decider is None:
+                raise RuleError('No hay modelo cripto cargado para este mercado (spot no tiene candidato)')
+            made = self.forecasts[market].get(symbol)
+            if not made or 'inputs' not in made:
+                known = [f for f in self.forecast_logs[market].items.values() if f['symbol'] == symbol and f['model'] == decider.version]
+                made = max(known, key=lambda f: f['bar_open_time']) if known else None
+            if made is None:
+                raise RuleError((self.forecasts[market].get(symbol) or {}).get('reason') or f'Sin pronóstico registrado para {symbol}')
+            selected = self.selection[market]['policy'] == NEURAL
+            return dict(market=market, symbol=symbol, model=decider.describe(), role='decide' if selected else 'sombra', forecast=made,
+                        network=decider.inspect(made), inference_only=True,
+                        note='Valores reales de la inferencia registrada; no hay entrenamiento ni animación inventada en esta vista.')
 
     def decider_state(self, market):
         item = dict(self.selection[market])
