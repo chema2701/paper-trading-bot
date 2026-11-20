@@ -33,3 +33,26 @@ header{background:var(--sidebar)}.card{border-radius:13px;box-shadow:0 8px 28px 
 .brain-scope{font-size:12px;color:var(--amber);margin-top:8px;max-width:760px}.budget-preview{grid-column:1/-1;color:var(--violet);font-size:12px;line-height:1.7;margin:0}#mexc-model td{white-space:normal;min-width:120px;line-height:1.5}
 
 .mexc-deciders{display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:6px 14px;margin:0 0 12px}.mexc-deciders dt{color:var(--muted,#8aa)}.mexc-deciders dd{margin:0;overflow-wrap:anywhere}.mexc-policy-form label{display:flex;gap:8px;align-items:flex-start}.mexc-policy-form .warn{color:var(--amber)}
+
+/* ---- MEXC operations terminal (Mercado) ---- */
+:root{--violet:#a78bfa}
+#mx-terminal{display:grid;gap:16px}
+.mx-buttons{flex-wrap:wrap}
+.mx-status{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:6px 16px;margin:12px 0;font-size:12px}.mx-status dt{color:var(--subtle)}.mx-status dd{margin:0;color:var(--text);overflow-wrap:anywhere}
+.mx-fold>summary,#mx-universe-card>summary,#mx-tech>summary,.alpaca-legacy>summary,.legacy-brain>summary,#mx-terminal details.card>summary{cursor:pointer;font-weight:650;padding:2px 0 10px}
+.mx-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.mx-tile{background:var(--raised);border:1px solid var(--line);border-radius:9px;padding:12px;display:grid;gap:4px;min-width:0}
+.mx-tile span{font-size:10px;letter-spacing:1.2px;color:var(--subtle);text-transform:uppercase}.mx-tile strong{font-size:20px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.mx-tile small{font-size:10px;color:var(--muted);line-height:1.4}
+.mx-tile.flash{animation:mxflash 1.2s ease-out}@keyframes mxflash{from{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 16%,var(--raised))}to{border-color:var(--line);background:var(--raised)}}
+@media (prefers-reduced-motion:reduce){.mx-tile.flash{animation:none}}
+.pos{color:var(--green)}.neg{color:var(--danger)}.neutral{color:var(--muted)}.warn{color:var(--amber)}
+.mx-equity{margin-top:14px;background:var(--raised);border:1px solid var(--line);border-radius:9px;padding:10px}.mx-equity-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#mx-equity-svg,#mx-chart,#mx-brain-svg{width:100%;height:auto;display:block;color:var(--muted)}
+.mx-chartcard,.mx-positions{margin-top:18px}.mx-chart-head{display:flex;gap:12px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}.mx-chart-head h3{margin:0}
+.mx-prices{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:12px 0}.mx-price{background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:grid;gap:2px}.mx-price span{font-size:10px;letter-spacing:1px;color:var(--subtle);text-transform:uppercase}.mx-price strong{font-variant-numeric:tabular-nums}.mx-price small{font-size:10px;color:var(--muted);line-height:1.35}
+.mx-table{width:100%;border-collapse:collapse;font-size:12px}.mx-table th,.mx-table td{padding:7px 9px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}.mx-table th{font-size:10px;letter-spacing:.8px;color:var(--subtle);text-transform:uppercase;white-space:nowrap}.mx-table td{font-variant-numeric:tabular-nums}
+.mx-row{cursor:pointer}.mx-row:hover,.mx-row:focus-visible{background:var(--raised)}.mx-row.selected{background:color-mix(in srgb,var(--blue) 14%,transparent);outline:1px solid var(--blue)}
+.mx-legend{display:grid;gap:4px;margin:10px 0;font-size:11px;color:var(--muted)}.mx-legend b{color:var(--text)}
+#mx-stop-dialog{max-width:560px;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:12px}#mx-stop-dialog::backdrop{background:#000a}
+.alpaca-legacy,.legacy-brain{opacity:.92}
+@media (max-width:720px){.mx-tiles{grid-template-columns:repeat(2,1fr)}.mx-tile strong{font-size:17px}.mx-status{grid-template-columns:1fr}.mx-status dt{margin-top:6px}.mx-buttons button{flex:1 1 100%}.mx-chart-head{align-items:stretch}.mx-chart-head select{width:100%}.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}}

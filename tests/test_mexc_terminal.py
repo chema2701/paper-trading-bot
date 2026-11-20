@@ -588,3 +588,57 @@ class ServiceLearningStateTests(TerminalBase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+def make_real_package(models_dir, thresholds, version='mexc-mlpcal-futures-20991231T030303Z', symbols=('BTC_USDT', 'AAA_USDT')):
+    """Package with REAL fitted sklearn pipelines (StandardScaler + MLP 16-8) on random data: only to exercise the real forward pass."""
+    import joblib
+    import numpy as np
+    from sklearn.neural_network import MLPClassifier
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+    from test_mexc_neural_live import sha
+    rng = np.random.default_rng(5)
+    X = rng.normal(size=(600, len(neural.FUTURES_FEATURES)))
+    folder = Path(models_dir) / 'futures' / version
+    folder.mkdir(parents=True)
+    for target in ('long_net', 'short_net'):
+        y = (X[:, 0] + rng.normal(size=600) > 0.4).astype(int)
+        joblib.dump(make_pipeline(StandardScaler(), MLPClassifier(hidden_layer_sizes=(16, 8), max_iter=80, random_state=3)).fit(X, y), folder / f'{target}.joblib')
+    (folder / 'selection.json').write_text(json.dumps(dict(fixture=True)), encoding='utf-8')
+    (folder / 'sealed-test.json').write_text(json.dumps(dict(fixture=True)), encoding='utf-8')
+    manifest = dict(version=version, kind=candidate.KIND, market='futures', symbols=list(symbols), base_version='fixture', created_at='2026-11-19T00:00:00+00:00',
+                    contract=neural.contract('futures'), status='evaluado_prueba_sellada', validated=False, experimental=True, thresholds=thresholds,
+                    calibration=dict(long_net=dict(method='platt', a=0.5, b=-0.7), short_net=dict(method='platt', a=0.6, b=-0.3)),
+                    horizon_minutes=neural.H, cost=neural.COST, summary={}, limitations=['FIXTURE'], origin='fixture',
+                    artifacts=dict(long_net=sha(folder / 'long_net.joblib'), short_net=sha(folder / 'short_net.joblib')),
+                    selection_sha256=sha(folder / 'selection.json'), sealed_test_sha256=sha(folder / 'sealed-test.json'))
+    (folder / 'manifest.json').write_text(json.dumps(manifest), encoding='utf-8')
+    return version
+
+
+class RealNetworkInspectionTests(TerminalBase):
+    config = dict(TerminalBase.config, futures=dict(enabled=True, symbols=['BTC_USDT', 'AAA_USDT'], leverage=3, allow_short=True))
+
+    def test_inspection_is_the_real_forward_pass_of_the_loaded_network(self):
+        import joblib
+        import numpy as np
+        version = make_real_package(self.root / 'runtime' / 'mexc' / 'models', dict(long_net=0.6, short_net=None))
+        s = self.service()
+        self.tick(s)
+        self.tick(s, 60)
+        data = s.inspect('futures', 'BTC_USDT')
+        self.assertEqual((data['role'], data['model']['version']), ('sombra', version))
+        pipe = joblib.load(self.root / 'runtime' / 'mexc' / 'models' / 'futures' / version / 'long_net.joblib')
+        feats = data['forecast']['inputs']['features']
+        x = np.array([[feats[f] for f in neural.FUTURES_FEATURES]])
+        net = data['network']['long_net']
+        self.assertAlmostEqual(net['raw_probability'], float(pipe.predict_proba(x)[0, 1]), places=5)
+        self.assertEqual(net['architecture'], [12, 16, 8, 1])
+        self.assertEqual([len(layer) for layer in net['hidden']], [16, 8])
+        self.assertAlmostEqual(net['calibrated_probability'], data['forecast']['probabilities']['long_net'], places=9)
+        self.assertEqual(net['threshold'], 0.6)
+        self.assertIsNone(data['network']['short_net']['threshold'])
+        # rules still decide while the model forecasts in shadow; the journaled forecast carries the inputs
+        self.assertEqual(s.state()['markets']['futures']['decisions']['BTC_USDT']['policy'], 'mexc-rules-v1')
+        self.assertIn('bars_sha256', data['forecast']['inputs'])

@@ -32,11 +32,11 @@ const run=code=>vm.runInContext(code,context);
 async function main(){
  await new Promise(resolve=>setImmediate(resolve));
  assert.strictEqual(ids.get('app').hidden,false);
- assert.strictEqual(nav.length,8);assert.strictEqual(controls.length,7);assert(controls.some(n=>n.dataset.action==='pause_observation'));
+ assert.strictEqual(nav.length,7);assert.strictEqual(controls.length,7);assert(controls.some(n=>n.dataset.action==='pause_observation'));
  run('render('+JSON.stringify(state)+')');
  assert(ids.get('page-note').textContent.includes('SIMULACIÓN OFFLINE'));
  assert(ids.get('operation-badge').textContent.includes('APAGADAS'));
- for(const button of nav){button.events.click();assert.strictEqual(views.filter(v=>!v.hidden).length,1);assert.strictEqual(views.find(v=>!v.hidden).id,'view-'+button.dataset.view);assert.strictEqual(alpacaControls.hidden,button.dataset.view==='mexc','Alpaca controls hidden only inside the MEXC section');assert.strictEqual(ids.get('operation-badge').hidden,button.dataset.view==='mexc');}
+ for(const button of nav){button.events.click();assert.strictEqual(views.filter(v=>!v.hidden).length,1);assert.strictEqual(views.find(v=>!v.hidden).id,'view-'+button.dataset.view);assert.strictEqual(alpacaControls.hidden,true,'Alpaca controls never shown: MEXC is the main platform');assert.strictEqual(ids.get('operation-badge').hidden,true);}
  const start=controls.find(n=>n.dataset.action==='start');calls.length=0;
  start.events.click();assert.strictEqual(ids.get('start-dialog').open,true);
  assert.strictEqual(calls.filter(c=>c.path==='/api/control').length,0);
@@ -81,6 +81,6 @@ async function main(){
  context.confirm=()=>true;await ids.get('train-analysis').events.click();const jobs=calls.filter(c=>c.path==='/api/learning');assert.equal(jobs.length,1);assert.equal(JSON.parse(jobs[0].options.body).selection,'eligible');assert.equal(jobs[0].options.headers['X-CSRF-Token'],'synthetic-csrf');
  unified.operations.running=true;run('render('+JSON.stringify(unified)+')');assert(ids.get('train-analysis').disabled);assert(ids.get('promote-analysis').disabled);
  run('showLogin()');assert.equal(ids.get('order-rows').children.length,0);assert.equal(ids.get('protocol-rows').children.length,0);assert.equal(ids.get('activity-history').children.length,0);
- console.log('Integrated DOM PASS: 8 sections (MEXC hides Alpaca controls), 7 Alpaca controls, auth/CSRF, confirmation, brain, orders/FILL, decisions, protocol reports, guarded manual learning, filters and logout. No visual approval.');
+ console.log('Integrated DOM PASS: 7 sections (MEXC is the main platform; Alpaca controls hidden), 7 Alpaca controls, auth/CSRF, confirmation, brain, orders/FILL, decisions, protocol reports, guarded manual learning, filters and logout. No visual approval.');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

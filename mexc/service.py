@@ -493,7 +493,8 @@ class MexcService:
         pending = engine.pending_symbols()
         for symbol, quote in quotes.items():
             if symbol in held or symbol in pending:
-                self.decisions[market][symbol] = dict(decision='mantener', reasons=['Posición u orden simulada existente'], at=now.isoformat())
+                self.decisions[market][symbol] = dict(decision='mantener', reasons=['Posición u orden simulada existente; se gestiona con la política que la abrió'],
+                                                      at=now.isoformat(), policy=self._position_policy(engine, symbol).get('policy', policy.VERSION))
                 continue
             pid = self.policy_id(market)
             capacity = self.entry_capacity(market, engine, symbol, quote)
@@ -971,7 +972,8 @@ class MexcService:
             for c in candidate.candidates(self.models_dir, market):
                 rows.append({k: c.get(k) for k in ('version', 'status', 'base_version', 'created_at', 'thresholds', 'horizon_minutes',
                                                    'symbols', 'summary', 'limitations', 'validated', 'experimental', 'artifacts',
-                                                   'selection_sha256', 'sealed_test_sha256', 'versions', 'code_sha256')}
+                                                   'selection_sha256', 'sealed_test_sha256', 'versions', 'code_sha256', 'origin', 'decision', 'comparison',
+                                                   'thresholds_frozen', 'test_sealed')}
                             | dict(selected=self.selection[market].get('version') == c['version']
                                    and self.selection[market]['policy'] == NEURAL))
             out[market] = rows

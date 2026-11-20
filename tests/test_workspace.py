@@ -86,7 +86,7 @@ class WorkspaceTests(unittest.TestCase):
             def handle_endtag(self,tag):assert self.stack.pop()==tag
             def handle_startendtag(self,tag,attrs):pass
         check=Markup();check.feed((Path(__file__).resolve().parents[1]/'integrated/static/index.html').read_text(encoding='utf-8'))
-        self.assertFalse(check.stack);self.assertEqual(len(check.views),8);self.assertIn('view-mexc',check.views)
+        self.assertFalse(check.stack);self.assertEqual(len(check.views),7);self.assertNotIn('view-mexc',check.views)
 
 
 class FakeRegistry:

@@ -77,9 +77,10 @@ function renderDeciders(){
  const key=JSON.stringify([market,cur.policy,cur.version,cands.map(c=>c.version),!!m.entries]);if(form.dataset.key===key)return;form.dataset.key=key;
  const opts=[el('label',{class:'check'},el('input',{type:'radio',name:'policy',value:'rules',checked:cur.policy!=='neural'}),' Reglas experimentales mexc-rules-v1 (sin probabilidades)')];
  for(const c of cands)opts.push(el('label',{class:'check'},el('input',{type:'radio',name:'policy',value:'neural|'+c.version,checked:cur.policy==='neural'&&cur.version===c.version}),
-  ` Candidato neuronal cripto ${c.version} · ${c.status}${c.validated?'':' · NO validado'}`));
+  ` Candidato neuronal cripto ${c.version} · ${c.status}${c.origin==='aprendizaje_automatico'?' · automático: '+(c.decision&&c.decision.status||'—'):' · manual'}${c.validated?'':' · NO validado'}`));
  if(!cands.length)opts.push(el('p',{class:'fine warn',text:market==='spot'?'Spot: sin candidato neuronal. La API pública solo da 500 barras de 1 min y la observación en vivo aún no acumula historia suficiente; no se usa el modelo de futuros para spot. Spot sigue con reglas.':'Sin candidato calibrado y evaluado en la prueba sellada para este mercado.'}));
  opts.push(el('label',{class:'check'},el('input',{type:'checkbox',name:'confirm'}),' Entiendo que el candidato neuronal es un experimento con dinero simulado, no validado ni rentable demostrado'));
+ opts.push(el('label',{class:'check'},el('input',{type:'checkbox',name:'follow',checked:!!cur.follow_latest}),' Adoptar automáticamente las versiones que el aprendizaje publique (solo para nuevas entradas; las posiciones abiertas conservan la política con que se abrieron)'));
  opts.push(el('button',{type:'submit',class:'primary',disabled:!!m.entries,text:m.entries?'Pausa o detén este mercado para cambiar':'Guardar política de '+(market==='spot'?'spot':'futuros')}));
  form.replaceChildren(...opts);
 }
@@ -157,6 +158,7 @@ function render(){
  $('mexc-docs').textContent=`Documentación oficial revisada el ${state.docs_checked}. Simulado significa probado contra el venue local; no contra MEXC.`;
  rows('mexc-capabilities',state.capabilities,c=>[c.area,c.function,c.api,STATUS[c.status]||c.status,c.verification||'—'],'',5);
  buildForm(m);renderConfig();renderDecisions(m);
+ globalThis.PaperTerminal?.render(state);
 }
 function renderPositions(m){
  const p=m.account?.positions||[];
@@ -204,7 +206,7 @@ $('mexc-tpsl-form').addEventListener('submit',async ev=>{
 });
 $('mexc-policy-form').addEventListener('submit',async ev=>{ev.preventDefault();const f=new FormData(ev.target),v=String(f.get('policy')||'');
  const neural=v.startsWith('neural|');if(neural&&!f.get('confirm')){$('mexc-policy-result').textContent='Marca la confirmación de experimento simulado para seleccionar el candidato neuronal.';return;}
- const r=await send('/api/mexc/policy',{policy:neural?'neural':'rules',version:neural?v.slice(7):null,confirm_experimental:neural},'mexc-policy-result');
+ const r=await send('/api/mexc/policy',{policy:neural?'neural':'rules',version:neural?v.slice(7):null,confirm_experimental:neural,follow_latest:neural&&f.get('follow')==='on'},'mexc-policy-result');
  if(r&&r.ok){$('mexc-policy-result').textContent='Política guardada. No se inició ninguna sesión: pulsa «Iniciar sesión simulada» cuando quieras.';$('mexc-policy-form').dataset.key='';}});
 $('mexc-config-form').addEventListener('submit',async ev=>{ev.preventDefault();
  try{const r=await api('/api/mexc/config','POST',{config:readConfig(new FormData(ev.target))});$('mexc-config-result').textContent='Configuración guardada.';$('mexc-config-form').dataset.key='';state=r.state;render();}
@@ -212,8 +214,8 @@ $('mexc-config-form').addEventListener('submit',async ev=>{ev.preventDefault();
 for(const b of document.querySelectorAll('[data-mexc-market]'))b.addEventListener('click',()=>{market=b.dataset.mexcMarket;$('mexc-order-form').dataset.key='';$('mexc-tpsl-form').dataset.built='';pendingKey=pendingId=null;render();});
 for(const b of document.querySelectorAll('[data-mexc-action]'))b.addEventListener('click',()=>send('/api/mexc/control',{action:b.dataset.mexcAction},'mexc-action-result'));
 globalThis.PaperMexc={
- setView(name){visible=name==='mexc';clearTimeout(timer);if(visible)refresh();else if(name==='neural')api('/api/mexc/state').then(x=>{state=x;renderBrainNote();}).catch(()=>{});},
- clear(){visible=false;clearTimeout(timer);state=null;pendingId=pendingKey=null;
+ setView(name){visible=['market','model','neural'].includes(name);clearTimeout(timer);globalThis.PaperTerminal?.brainVisible(name==='neural');if(visible)refresh();},
+ clear(){visible=false;clearTimeout(timer);state=null;pendingId=pendingKey=null;globalThis.PaperTerminal?.clear();
   for(const id of ['mexc-quotes','mexc-positions','mexc-orders','mexc-fills','mexc-rules','mexc-inventory','mexc-events','mexc-capabilities','mexc-account','mexc-blockers','mexc-order-form','mexc-tpsl-form','mexc-config-form','mexc-decisions','mexc-model','mexc-deciders','mexc-policy-form','mexc-candidate-metrics','mexc-candidate-limits','mexc-forecasts'])$(id).replaceChildren();$('mexc-policy-form').dataset.key='';$('mexc-config-form').dataset.key='';
   for(const id of ['mexc-action-result','mexc-order-result','mexc-template','mexc-config-note','mexc-observation','mexc-config-result','mexc-policy','mexc-model-summary','mexc-model-commands','mexc-policy-result','mexc-candidate-refs','mexc-forecast-summary'])$(id).textContent='';
   $('mexc-order-form').dataset.key='';}

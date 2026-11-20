@@ -25,7 +25,7 @@ vm.runInContext(fs.readFileSync('integrated/static/mexc.js','utf8'),context);
 const P=context.PaperMexc;
 const find=(node,pred)=>{if(pred(node))return node;for(const c of node.children||[]){if(typeof c==='object'){const f=find(c,pred);if(f)return f;}}return null;};
 (async()=>{
- P.setView('mexc');await new Promise(r=>setImmediate(r));
+ P.setView('market');await new Promise(r=>setImmediate(r));
  const deciders=ids.get('mexc-deciders').text;
  assert(deciders.includes('Spot')&&deciders.includes('Reglas experimentales mexc-rules-v1'),deciders);
  assert(deciders.includes('Candidato neuronal cripto')&&deciders.includes('experimental, no validado'),deciders);
