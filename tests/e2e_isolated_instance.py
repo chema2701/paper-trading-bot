@@ -194,7 +194,7 @@ def ledger_snapshot():
 # ============================== run ================================================================================================
 p, build = start()
 disk_fp = code_fp(root)
-step('1 server and disk code are the same version', build['release'] == 'paper-20261120-okx-permissions-v1' and build['code'] == disk_fp,
+step('1 server and disk code are the same version', build['release'] == 'paper-20261126-phone-alerts-v1' and build['code'] == disk_fp,
      release=build['release'], loaded=build['code'][:16], disk=disk_fp[:16])
 c = Client()
 c.login()

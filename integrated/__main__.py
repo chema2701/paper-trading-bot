@@ -133,6 +133,10 @@ def main(argv=None):
             else:
                 mexc=MexcService(ROOT,PublicClient(),discover=True,learning_client=PublicClient(min_interval=0.5,timeout=30));mexc.source='api.mexc.com (público, solo GET)'
             server.mexc=mexc
+            # Phone alerts of the MEXC simulation (own thread; failures never stop observation or management).
+            from alerts.service import AlertService
+            alerts=AlertService((directory/'alerts') if args.demo else ROOT/'runtime/alerts')
+            mexc.alerts=alerts;server.alerts=alerts
             okx=None
             if not args.demo:
                 # External OKX DEMO account (OKX virtual funds). Pinned to demo; nothing trades until the owner clicks.
@@ -161,7 +165,9 @@ def main(argv=None):
                     if okx is not None:okx.close()
                 finally:
                     try:mexc.close()
-                    finally:service.close();service=None
+                    finally:
+                        try:alerts.close()
+                        finally:service.close();service=None
     except KeyboardInterrupt:
         print('Cierre solicitado; conservar datos y reconciliar en el próximo inicio manual.')
     except OSError as error:

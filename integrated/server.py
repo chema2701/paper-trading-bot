@@ -67,6 +67,7 @@ class IntegratedHandler(Handler):
                 '/mexc.js': ('mexc.js','application/javascript; charset=utf-8'),
                 '/terminal.js': ('terminal.js','application/javascript; charset=utf-8'),
                 '/okx.js': ('okx.js','application/javascript; charset=utf-8'),
+                '/alerts.js': ('alerts.js','application/javascript; charset=utf-8'),
                 '/app.css': ('app.css','text/css; charset=utf-8')}
             if path in assets:
                 name, mime = assets[path]
@@ -104,6 +105,13 @@ class IntegratedHandler(Handler):
                     self.respond(200, self.server.mexc.state())
             elif path in ('/api/mexc/chart', '/api/mexc/equity', '/api/mexc/inspect'):
                 self.mexc_get(path)
+            elif path == '/api/alerts/state':
+                if self.server.alerts is None:
+                    self.respond(404, dict(error='Alertas al teléfono no configuradas en este servidor'))
+                else:
+                    state = self.server.alerts.state()
+                    state['cycle_errors'] = list(getattr(self.server.mexc, 'alert_errors', []) or [])
+                    self.respond(200, state)
             elif path in ('/api/okx/state', '/api/okx/chart', '/api/okx/equity', '/api/okx/live', '/api/okx/portfolio', '/api/okx/reconcile'):
                 self.okx_get(path)
             elif path == '/api/activity':
@@ -182,7 +190,9 @@ class IntegratedHandler(Handler):
         if not self.valid_host():
             return
         path = unquote(urlsplit(self.path).path).replace('/neural/api/', '/api/', 1)
-        allowed = {'/api/session/login','/api/session/logout','/api/control','/api/legacy-spy','/api/learning'} | MEXC_POST | OKX_POST
+        if path in PHONE_POST:
+            return self.phone_post(path)
+        allowed = {'/api/session/login','/api/session/logout','/api/control','/api/legacy-spy','/api/learning','/api/alerts/control'} | MEXC_POST | OKX_POST
         if path not in allowed:
             self.respond(404, dict(error='Acción no disponible'))
             return
@@ -212,6 +222,8 @@ class IntegratedHandler(Handler):
         if not hmac.compare_digest(self.headers.get('X-CSRF-Token',''), session['csrf']):
             self.respond(403, dict(error='CSRF de sesión inválido'))
             return
+        if path == '/api/alerts/control':
+            return self.alerts_post(body)
         if path in MEXC_POST:
             return self.mexc_post(path, body)
         if path in OKX_POST:
@@ -306,6 +318,89 @@ class IntegratedHandler(Handler):
             self.respond(500, dict(ok=False, environment='okx-demo', error='Fallo interno OKX DEMO; MEXC y Alpaca no se ven afectadas'))
 
 
+    def phone_post(self, path):
+        """Routes used ONLY by the Android app through the USB tunnel (adb reverse to 127.0.0.1).
+        No dashboard session: pairing needs the one-time code shown in the authenticated dashboard; receipts
+        need an HMAC with the device key. Requests carrying an Origin header (browsers) are refused, so a web
+        page cannot drive them; the Host check of valid_host() already ran."""
+        from alerts.service import AlertError
+        alerts = self.server.alerts
+        if alerts is None:
+            self.respond(404, dict(error='Alertas no configuradas'))
+            return
+        if self.headers.get('Origin') is not None or not str(self.client_address[0]).startswith('127.'):
+            self.respond(403, dict(error='Solo la app del teléfono por el túnel USB'))
+            return
+        try:
+            body = self.body()
+        except Exception:
+            self.respond(400, dict(error='JSON inválido'))
+            return
+        try:
+            if path == '/api/mobile/pair/start':
+                result = alerts.pair_start(body)
+            elif path == '/api/mobile/pair/finish':
+                result = alerts.pair_finish(body)
+            elif path == '/api/mobile/token':
+                result = alerts.renew_token(body)
+            else:
+                result = alerts.ack(body)
+            self.respond(200, dict(ok=True, **result))
+        except AlertError as error:
+            self.respond(409, dict(ok=False, error=str(error)))
+        except Exception:
+            self.respond(500, dict(ok=False, error='Fallo interno de alertas; la simulación no se ve afectada'))
+        finally:
+            body.clear()
+
+    def alerts_post(self, body):
+        """Dashboard controls of phone alerts (session + CSRF + exact origin already checked)."""
+        from alerts.service import AlertError
+        alerts = self.server.alerts
+        if alerts is None:
+            self.respond(404, dict(error='Alertas no configuradas'))
+            return
+        action = body.get('action')
+        try:
+            if action == 'settings':
+                result = dict(state=alerts.update_settings(body.get('settings')))
+            elif action == 'firebase_client':
+                result = dict(state=alerts.save_firebase_client(body.get('json')))
+            elif action == 'server_credential':
+                result = dict(state=alerts.save_account(body.get('json')))
+            elif action == 'delete_server_credential':
+                result = dict(state=alerts.delete_account())
+            elif action == 'pair_open':
+                usb = None
+                try:
+                    from alerts import usb as usb_mod
+                    usb = usb_mod.reverse()
+                except (ValueError, OSError, __import__('subprocess').SubprocessError) as error:
+                    usb = dict(error=str(error))
+                result = dict(pairing=alerts.open_pairing(), usb=usb, state=alerts.state())
+            elif action == 'usb':
+                from alerts import usb as usb_mod
+                result = dict(usb=usb_mod.reverse(), state=alerts.state())
+            elif action == 'pair_cancel':
+                result = dict(state=alerts.cancel_pairing())
+            elif action == 'revoke':
+                result = dict(state=alerts.revoke(body.get('device_id')))
+            elif action == 'test':
+                result = dict(state=alerts.send_test())
+            else:
+                raise AlertError('Acción de alertas no disponible')
+            self.respond(200, dict(ok=True, **result))
+        except (AlertError, ValueError, OSError) as error:
+            self.respond(409, dict(ok=False, error=str(error)))
+        except Exception:
+            self.respond(500, dict(ok=False, error='Fallo interno de alertas; la simulación no se ve afectada'))
+        finally:
+            body.clear()
+
+
+PHONE_POST = {'/api/mobile/pair/start', '/api/mobile/pair/finish', '/api/mobile/ack', '/api/mobile/token'}
+
+
 OKX_POST = {'/api/okx/credentials', '/api/okx/check', '/api/okx/control', '/api/okx/profile', '/api/okx/universe'}
 
 
@@ -318,6 +413,7 @@ class IntegratedServer(DashboardServer):
         super().__init__(port, service, auth, origin)
         self.mexc=None
         self.okx=None
+        self.alerts=None
         self.mobile_origin=None
         self.RequestHandlerClass = IntegratedHandler
         service.auth_valid = auth.valid

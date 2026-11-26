@@ -1,0 +1,44 @@
+plugins { id 'com.android.application' }
+
+// Release signing key lives OUTSIDE Git: keystore.local.properties (gitignored) points to a .jks outside the repo.
+def signing = new Properties()
+def signingFile = rootProject.file('keystore.local.properties')
+if (signingFile.exists()) { signingFile.withInputStream { signing.load(it) } }
+
+android {
+    namespace 'mx.paper.alertas'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'mx.paper.alertas'
+        minSdk 30
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        release {
+            if (signingFile.exists()) {
+                storeFile file(signing['storeFile'])
+                storePassword signing['storePassword']
+                keyAlias signing['keyAlias']
+                keyPassword signing['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingFile.exists() ? signingConfigs.release : null
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { abortOnError false; checkReleaseBuilds false }
+}
+
+dependencies {
+    implementation platform('com.google.firebase:firebase-bom:33.7.0')
+    implementation 'com.google.firebase:firebase-messaging'
+}

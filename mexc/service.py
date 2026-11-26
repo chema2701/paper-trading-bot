@@ -76,6 +76,7 @@ class MexcService:
         self.shadow, self.shadow_errors = {}, {}
         self._inventory_cache = (None, None)
         self.bulk_active = False
+        self.alerts, self.alert_errors = None, []     # phone alerts (alerts.service.AlertService), optional
         self.config = risk_config.load(self.config_path)
         if self.config['auto_start']:
             self.observing = True        # "connect": observation starts with the server when the owner enabled it
@@ -470,6 +471,7 @@ class MexcService:
                 keep = set(self.symbols(market)) | {'_session'}
                 for symbol in [s for s in self.decisions[market] if s not in keep]:
                     del self.decisions[market][symbol]
+            dry = {}
             for market, quotes in (('spot', spot), ('futures', futures)):
                 engine = self._engine(market)
                 if engine is None or not quotes:
@@ -486,7 +488,19 @@ class MexcService:
                     self._exits(market, engine, at)
                 if engine.entries:
                     self._entries(market, engine, quotes, at)
+                elif self.alerts is not None:
+                    try:
+                        if self.alerts.wants_opportunities():
+                            dry[market] = self._dry_signals(market, engine, quotes, at)
+                    except Exception as error:      # noqa: BLE001 - alerts never stop observation or management
+                        self.alert_errors = [f'Señales: {type(error).__name__}: {error}']
             self._sample_equity(at)
+            if self.alerts is not None:
+                try:
+                    self.alerts.observe(self, at, dry)
+                    self.alert_errors = []
+                except Exception as error:          # noqa: BLE001 - a notification failure never stops the simulation
+                    self.alert_errors = [f'Alertas: {type(error).__name__}: {error}']
 
     def _bars_of(self, market, symbol):
         return self.collector.bars(market, symbol)
@@ -511,32 +525,66 @@ class MexcService:
             engine.book.event('auto_start', self.clock(), reason='Iniciar simulación automáticamente al conectar', policy=self.policy_id(market))
         self.decisions[market].pop('_session', None)
 
-    def _entries(self, market, engine, quotes, now):
+    def _evaluate_entry(self, market, engine, symbol, quote, now, held, pending):
+        """The single entry decision path, shared by execution (_entries) and by dry signals (_dry_signals).
+        Returns (record, direction|None, bar, forecast|None, reasons)."""
         risk = self.config[market]
+        if symbol in held or symbol in pending:
+            return dict(decision='mantener', reasons=['Posición u orden simulada existente; se gestiona con la política que la abrió'],
+                        at=now.isoformat(), policy=self._position_policy(engine, symbol).get('policy', policy.VERSION)), None, None, None, []
+        pid = self.policy_id(market)
+        capacity = self.entry_capacity(market, engine, symbol, quote)
+        if capacity:
+            return dict(decision='no operable', reasons=[capacity], at=now.isoformat(), policy=pid), None, None, None, []
+        allow_short = market == 'futures' and risk.allow_short
+        made = None
+        if self.selection[market]['policy'] == NEURAL:
+            direction, reasons, bar, made = self._neural_entry(market, engine, symbol, quote, now, allow_short)
+        else:
+            bars = self.collector.bars(market, symbol)
+            direction, reasons, bar = policy.entry(bars, quote, now, allow_short, engine.last_exit(symbol))
+        record = dict(decision=direction or ('sin cobertura neuronal' if reasons and reasons[0].startswith('Sin cobertura neuronal')
+                                              else 'esperar'), reasons=list(reasons), at=now.isoformat(), policy=pid)
+        if made:
+            record.update(forecast_id=made['id'], probabilities=made['probabilities'], thresholds=made['thresholds'],
+                          horizon_minutes=made['horizon_minutes'], expires_at=made['expires_at'])
+        return record, direction, bar, made, reasons
+
+    def _dry_signals(self, market, engine, quotes, now):
+        """Signals WITHOUT orders, for phone alerts during observation (entries off).
+
+        Same decision path and the same quality/risk controls an automatic entry would face
+        (engine blockers: data freshness, uncertain orders, daily loss, review; rules/risk/balance of
+        engine._prepare; global limits of _guard). Read-only: nothing is written to the book, no
+        intent is prepared and self.decisions (what the dashboard shows) is not changed."""
+        out = []
+        held = {p['symbol'] for p in self._active(market, engine)}
+        pending = engine.pending_symbols()
+        blockers = engine.blockers()
+        for symbol, quote in quotes.items():
+            record, direction, bar, made, reasons = self._evaluate_entry(market, engine, symbol, quote, now, held, pending)
+            if not direction:
+                continue
+            item = dict(market=market, symbol=symbol, direction=direction, bar=bar, forecast=made, reasons=list(reasons),
+                        policy=record['policy'], quote=dict(quote), quote_at=engine.last_update, blocked=None)
+            if blockers:
+                item['blocked'] = '; '.join(blockers)
+            else:
+                try:
+                    order = self._entry_order(market, engine, symbol, direction, quote)
+                    item['order'] = engine._prepare(order)['record']
+                    self._guard(market, symbol)
+                except RuleError as error:
+                    item['blocked'] = str(error)
+            out.append(item)
+        return out
+
+    def _entries(self, market, engine, quotes, now):
         held = {p['symbol'] for p in self._active(market, engine)}
         pending = engine.pending_symbols()
         for symbol, quote in quotes.items():
-            if symbol in held or symbol in pending:
-                self.decisions[market][symbol] = dict(decision='mantener', reasons=['Posición u orden simulada existente; se gestiona con la política que la abrió'],
-                                                      at=now.isoformat(), policy=self._position_policy(engine, symbol).get('policy', policy.VERSION))
-                continue
-            pid = self.policy_id(market)
-            capacity = self.entry_capacity(market, engine, symbol, quote)
-            if capacity:
-                self.decisions[market][symbol] = dict(decision='no operable', reasons=[capacity], at=now.isoformat(), policy=pid)
-                continue
-            allow_short = market == 'futures' and risk.allow_short
-            made = None
-            if self.selection[market]['policy'] == NEURAL:
-                direction, reasons, bar, made = self._neural_entry(market, engine, symbol, quote, now, allow_short)
-            else:
-                bars = self.collector.bars(market, symbol)
-                direction, reasons, bar = policy.entry(bars, quote, now, allow_short, engine.last_exit(symbol))
-            record = dict(decision=direction or ('sin cobertura neuronal' if reasons and reasons[0].startswith('Sin cobertura neuronal')
-                                                  else 'esperar'), reasons=list(reasons), at=now.isoformat(), policy=pid)
-            if made:
-                record.update(forecast_id=made['id'], probabilities=made['probabilities'], thresholds=made['thresholds'],
-                              horizon_minutes=made['horizon_minutes'], expires_at=made['expires_at'])
+            record, direction, bar, made, reasons = self._evaluate_entry(market, engine, symbol, quote, now, held, pending)
+            pid = record['policy']
             if direction:
                 request_id = f'auto-{market}-{symbol}-{bar}'
                 try:
