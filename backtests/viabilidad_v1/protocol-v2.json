@@ -1,0 +1,36 @@
+{
+ "name": "viabilidad-v2",
+ "registered_at": "2026-11-29T03:30:00Z",
+ "registered_before": "Registrado después de examinar la prueba de viabilidad-v1 y ANTES de cualquier dato prospectivo. Nada de la historia 2022–2026 cuenta como evidencia a favor de estas hipótesis: solo los datos posteriores a la congelación.",
+ "why": "En viabilidad-v1 ningún candidato cumplió 1–4. Hallazgos que motivan v2: (a) en 1 min la ventaja bruta es ~0 frente a ~14 pb de costo (descartar alta frecuencia con órdenes taker); (b) la misma regla EMA en barras diarias redujo el drawdown frente a comprar y mantener en los tres mercados direccionales y en los tres segmentos, con estimaciones puntuales positivas en prueba (spot +1/+2 %, futuros +32 %), pero con IC que contienen el 0 y sin haber sido elegida en selección en futuros; (c) el momentum (F2/F3/F4) se deterioró en el periodo de prueba; (d) el carry de financiación es positivo y de bajo riesgo pero pequeño (+0,5 %/año en prueba).",
+ "hypotheses": {
+  "H6_tendencia_diaria": {
+   "rule": "F1_ema_lenta en velas diarias UTC (cierre > EMA20 > EMA50 y retorno 15 d > 0; salida si cierre < EMA20 y retorno 5 d < 0; cortos espejo solo en futuros), 1/N de 12 activos, ejecución en la apertura siguiente",
+   "markets": ["mexc_spot (solo largos)", "mexc_futures (largos y cortos, apalancamiento 1)"],
+   "economic_rationale": "Filtro de tendencia lento: pocas operaciones (~100/año para 12 activos), costo anual ~1–3 %, y salida de mercados bajistas prolongados, donde comprar y mantener pierde más.",
+   "evidence_rule": "solo prospectiva desde frozen_at (viability/frozen.json); parámetros congelados por SHA-256",
+   "falsification_90d": "se descarta si a 90 días el drawdown supera 25 % o el rendimiento neto es < −15 %",
+   "acceptance": "rendimiento neto anualizado > 0 con IC 95 % (bloques semanales) > 0 tras >= 365 días prospectivos y >= 60 operaciones; drawdown <= 30 % spot / 25 % futuros; y mejor Sharpe que comprar y mantener en el mismo periodo",
+   "power_note": "Con volatilidad anual ~25–30 % y un efecto de +20 %/año, detectar el efecto al 95 % requiere del orden de (1,96 x 0,3 / 0,2)^2 ~ 9 años de datos independientes; 365 días prospectivos solo pueden confirmar efectos muy grandes o refutar. Por eso H9 amplía la historia."
+  },
+  "H7_costos_reales": {
+   "rule": "medir en OKX DEMO el costo real por lado (spread + deslizamiento + comisión) de órdenes de ≤ 10 USDT en los 12 activos, a la hora de la decisión diaria (00:00–00:10 UTC), con IOC al toque y con post-only",
+   "why": "los costos de la investigación son supuestos (2 pb de deslizamiento); el criterio 4 y el 5 piden costos realizados",
+   "budget": "2 semanas, <= 50 órdenes demo, solo si el propietario inicia las operaciones demo con su clic",
+   "acceptance": "costo medio por lado <= 1,5 x el supuesto (0,12 % spot OKX; 0,07 % swap OKX)"
+  },
+  "H8_carry": {
+   "rule": "F5_carry umbral 10 % anual congelado; seguimiento prospectivo en MEXC (y OKX si su swap pasa la prueba)",
+   "why": "única familia con expectativa neta significativamente positiva en prueba, pero falló el criterio de muestra (20 < 30 operaciones) y rinde menos que el riesgo de contraparte y de liquidación del perpetuo corto que no se modela",
+   "acceptance": ">= 180 días prospectivos y >= 30 entradas; rendimiento neto > 0; drawdown <= 2 %; rendimiento anualizado superior a 3 % (por debajo no compensa el riesgo de contraparte)"
+  },
+  "H9_historia_larga": {
+   "rule": "repetir F1 diaria (y la referencia) con historia 2018–2021 de velas diarias públicas (otro ciclo alcista/bajista completo) como prueba adicional independiente de los parámetros ya congelados",
+   "budget": "1 día de trabajo, <= 5 000 peticiones públicas, sin dependencias nuevas",
+   "acceptance": "rendimiento neto > 0 y drawdown < comprar y mantener en 2018–2021 con los parámetros congelados (sin reajustar)"
+  }
+ },
+ "priority": ["H9 (barato, aumenta la muestra fuera de muestra)", "H7 (sin costos reales no hay criterio 4/5)", "H6 (corre solo cada día; revisión a 90 días)", "H8 (corre solo; revisión a 180 días)"],
+ "budget_total": "H9 1 día; H7 2 semanas de calendario y <= 50 órdenes demo; H6/H8 sin costo de cómputo (una consulta pública diaria por activo) durante 90–365 días",
+ "not_allowed": "añadir variantes o reajustar parámetros a la vista de los datos prospectivos; activar dinero real; tocar libros MEXC o la cuenta OKX salvo H7 con clic del propietario"
+}
