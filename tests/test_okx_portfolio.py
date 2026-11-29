@@ -435,6 +435,9 @@ def dump_fixture(out):
         case.open('C30-USDT-SWAP', 'short')
         svc.stamps.pop('reconcile', None)
         svc.tick()
+        # Candles are polled only from second 3 of each minute (the previous candle must be closed). Pin the data pass to a
+        # mid-minute instant so the fixture never depends on the wall-clock second it happens to run at.
+        svc.data_pass(datetime.now(timezone.utc).replace(second=30))
         case.quote('BTC-USDT', 90900, 90901)
         case.quote('C20-USDT-SWAP', 20.79, 20.8, age=45)          # one old quote
         case.quote('C30-USDT-SWAP', 30.68, 30.69)

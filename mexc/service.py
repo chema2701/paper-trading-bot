@@ -19,7 +19,7 @@ from .risk import MarketRisk
 from .rules import D, RuleError
 
 POLL_SECONDS = 10
-RELEASE_TAG = 'paper-20261120-terminal-v1'
+RELEASE_TAG = None   # injected by the integrated server (integrated.launcher.RELEASE); mexc never imports `integrated`
 QUOTE_STALE_SECONDS = 90
 MARKETS = ('spot', 'futures')
 RULES = 'rules'
@@ -949,7 +949,7 @@ class MexcService:
                 row['dust'] = self._is_dust(row['market'], self.engines.get(row['market']), row['symbol'])
             return dict(portfolio=dict(summary=summ, positions=positions, last_sample=self.equity.latest),
                         assets=self.assets(), universe=self.universe_state(), learning=self.learning.view(), settings=self.settings,
-                        last_action=getattr(self, 'last_action', None), now=self.clock().isoformat(), release=RELEASE_TAG,
+                        last_action=getattr(self, 'last_action', None), now=self.clock().isoformat(), release=getattr(self, 'release', RELEASE_TAG),
                         source=self.source, observing=self.observing, last_poll=self.last_poll and self.last_poll.isoformat(),
                         errors=self.poll_errors, config_path=str(self.config_path), config_error=self.config.get('error'),
                         config=raw if isinstance(raw, dict) else risk_config.template(), config_missing=self.config['missing'],

@@ -431,3 +431,8 @@ class IntegracionC5Tests(unittest.TestCase):
             with self.assertRaises(lock.ContextoContableError):
                 self.equity.registrar_equity("SYNTH",100,"SINTETICO","2026-10-19",value,"TEST",0)
         self.assertFalse((self.root/"equity_history.csv").exists())
+
+
+def load_tests(loader, tests, pattern):
+    """Fuera de run_isolated_tests.py, estas pruebas se ejecutan en su sandbox aislado (ver test_isolation)."""
+    return test_isolation.cargar_en_proceso_aislado(loader, tests, __name__)

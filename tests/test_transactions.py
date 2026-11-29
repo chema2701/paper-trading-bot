@@ -538,3 +538,8 @@ class TransaccionesTests(unittest.TestCase):
         self.call("asegurar_proyecciones")
         self.assertEqual((self.root/db.FILES[3]).read_bytes(), expected)
         self.assertEqual(self.call("inspeccionar")["counts"]["equity_versions"], 1)
+
+
+def load_tests(loader, tests, pattern):
+    """Fuera de run_isolated_tests.py, estas pruebas se ejecutan en su sandbox aislado (ver test_isolation)."""
+    return test_isolation.cargar_en_proceso_aislado(loader, tests, __name__)

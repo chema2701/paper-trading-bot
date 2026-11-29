@@ -1,4 +1,9 @@
-"""Runner C1/C4/C5/C2/C3: sin red, escrituras sintéticas y auxiliares autorizados."""
+"""Runner C1/C4/C5/C2/C3: sin red, escrituras sintéticas y auxiliares autorizados.
+
+usage: python tests/run_isolated_tests.py <worktree> <NEW sandbox dir> [módulos separados por comas]
+Sin módulos ejecuta toda la batería dentro del sandbox. Con módulos (p. ej. test_accounting_lock,test_transactions) ejecuta solo
+esos y escribe <sandbox>/report.json con el resultado de cada prueba (lo usan los proxies de la batería normal).
+"""
 import ast
 import json
 import sys
@@ -33,8 +38,30 @@ for relative in ("execution/__init__.py", "data/__init__.py", "monitoring/__init
                and not (isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant)) for n in tree.body):
             raise RuntimeError(f"Efectos superiores no revisados: {relative}")
 
-suite = unittest.defaultTestLoader.discover(str(worktree / "tests"), pattern="test_*.py")
-result = unittest.TextTestRunner(verbosity=2, stream=sys.stdout).run(suite)
+modules = [m for m in (sys.argv[3].split(",") if len(sys.argv) > 3 else []) if m]
+if modules:
+    suite = unittest.defaultTestLoader.loadTestsFromNames(modules)
+else:
+    suite = unittest.defaultTestLoader.discover(str(worktree / "tests"), pattern="test_*.py")
+
+
+class _Recorder(unittest.TextTestResult):
+    outcomes = {}
+
+    def addSuccess(self, test):
+        super().addSuccess(test); self.outcomes[test.id()] = dict(status="ok")
+
+    def addFailure(self, test, err):
+        super().addFailure(test, err); self.outcomes[test.id()] = dict(status="fail", detail=self._exc_info_to_string(err, test))
+
+    def addError(self, test, err):
+        super().addError(test, err); self.outcomes[test.id()] = dict(status="error", detail=self._exc_info_to_string(err, test))
+
+    def addSkip(self, test, reason):
+        super().addSkip(test, reason); self.outcomes[test.id()] = dict(status="skip", detail=reason)
+
+
+result = unittest.TextTestRunner(verbosity=2, stream=sys.stdout, resultclass=_Recorder).run(suite)
 assert not {"main", "yfinance", "pandas"}.intersection(sys.modules)
 if result.wasSuccessful():
     from execution.state_store import validar_estado
@@ -45,5 +72,8 @@ if result.wasSuccessful():
     assert loaded["cash"] == json.loads(before)["cash"]
     assert loaded["posiciones"] == json.loads(before)["posiciones"]
     print("Compatibilidad JSON C1/C4 y datos copiados: correcta, sin escrituras.")
+if modules:
+    (test_root / "report.json").write_text(json.dumps(dict(modules=modules, outcomes=_Recorder.outcomes,
+                                                            successful=result.wasSuccessful()), ensure_ascii=False), encoding="utf-8")
 print(f"RESULTADO: tests={result.testsRun}, fallos={len(result.failures)}, errores={len(result.errors)}, omitidos={len(result.skipped)}")
 sys.exit(0 if result.wasSuccessful() else 1)

@@ -133,6 +133,8 @@ def main(argv=None):
             else:
                 mexc=MexcService(ROOT,PublicClient(),discover=True,learning_client=PublicClient(min_interval=0.5,timeout=30));mexc.source='api.mexc.com (público, solo GET)'
             server.mexc=mexc
+            from .launcher import RELEASE
+            mexc.release=RELEASE   # one release id for the whole server
             # Phone alerts of the MEXC simulation (own thread; failures never stop observation or management).
             from alerts.service import AlertService
             alerts=AlertService((directory/'alerts') if args.demo else ROOT/'runtime/alerts')
