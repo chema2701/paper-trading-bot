@@ -72,6 +72,13 @@ class Deliverable(unittest.TestCase):
         self.assertIn('mexc.release=RELEASE', main)                    # injected by the server that owns the release id
         self.assertIn(RELEASE, (ROOT / 'README.md').read_text(encoding='utf-8'))
 
+    def test_api_table_lists_every_server_route(self):
+        server = (ROOT / 'integrated' / 'server.py').read_text(encoding='utf-8')
+        doc = (ROOT / 'docs' / 'integrated' / 'API.md').read_text(encoding='utf-8')
+        routes = set(re.findall(r"'(/(?:neural/)?api/[a-z/_-]*[a-z_-])'", server))
+        self.assertGreater(len(routes), 40)
+        self.assertEqual(sorted(r for r in routes if not re.search('`' + re.escape(r) + '[`?]', doc)), [])
+
     def test_frozen_viability_parameters_match_their_hashes(self):
         from viability.forward import load_frozen
         data = load_frozen()

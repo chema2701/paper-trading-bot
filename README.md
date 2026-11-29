@@ -36,23 +36,43 @@ flowchart LR
     AL[alerts/<br/>avisos FCM cifrados]
     VB[viability/<br/>8 seguimientos paper congelados]
   end
-  MX --> ME
-  OK --> OX
-  MX --> VB
-  OK --> VB
+  MX -->|"REST GET · sondeo por minuto"| ME
+  OK -->|"REST GET"| OX
+  MX -->|"REST GET"| VB
+  OK -->|"REST GET"| VB
   L --> S
   S --> ME & OX & AL & VB
-  S -->|HTML/JS| UI[Dashboard web]
-  AL -->|copia cifrada AES-GCM| APP[App Android<br/>solo lectura]
-  OX -->|órdenes demo| OKD[(Cuenta OKX DEMO<br/>fondos virtuales)]
+  UI[Dashboard web] <-->|"REST JSON · sondeo 10 s · cookie + CSRF"| S
+  AL -->|"copia cifrada AES-GCM"| APP[App Android<br/>solo lectura]
+  OX <-->|"WebSocket DEMO público y privado · reconexión + respaldo REST"| OKD[(Cuenta OKX DEMO<br/>fondos virtuales)]
+  OX -->|"REST · órdenes demo"| OKD
   ME --> LB[(runtime/mexc<br/>libros SQLite)]
   VB --> VL[(runtime/viability<br/>libros de seguimiento)]
 ```
 
-Flujo de una decisión MEXC (simulada): velas de 1 min cerradas → política `mexc-rules-v1` (EMA 20/50, rango, impulso) →
-filtros de spread, reglas del par y presupuesto (≤ 10 USDT nominal + comisión por entrada, 10 posiciones globales, stop/objetivo
-por operación, límite diario opcional) → orden al venue simulado con identificador idempotente → ejecución al toque con
-comisión → libro → salidas por stop, objetivo, tiempo o reversión.
+El navegador nunca llama a un broker: solo habla con el servidor local. Rutas, validación y errores:
+[`docs/integrated/API.md`](docs/integrated/API.md).
+
+### Flujo de una decisión (simulación MEXC)
+
+```mermaid
+flowchart TB
+  A[Vela de 1 min cerrada<br/>diario append-only] --> B[Política mexc-rules-v1<br/>EMA 20/50 · rango 30 min · retorno 15 min]
+  B -->|"sin tendencia, spread alto,<br/>rango alto o enfriamiento"| W[Decisión registrada:<br/>esperar + motivos]
+  B -->|"largo · o corto solo en futuros"| R{Riesgo determinista<br/>≤ 10 USDT por entrada · 10 posiciones<br/>límite diario · datos ≤ edad máx.<br/>entradas habilitadas}
+  R -->|veto| V[Rechazo con motivo<br/>sin intención registrada]
+  R -->|ok| N[Stop y objetivo calculados ANTES de entrar<br/>redondeados al tick hacia la entrada]
+  N --> I[Intención durable<br/>id idempotente]
+  I --> X[Venue simulado<br/>ejecución al toque + comisión taker]
+  X --> L[(Libro SQLite)]
+  L --> E{Salidas}
+  E -->|"stop u objetivo · con cada cotización"| C[Cierre]
+  E -->|"tiempo máximo · o reversión tras 5 min · al cierre de vela"| C
+  M[Modelo neuronal en sombra] -.->|"solo pronostica · no puede ordenar"| F[(Diario de pronósticos)]
+```
+
+La IA (modelo neuronal calibrado) **no decide órdenes**: pronostica en sombra y el riesgo determinista tiene veto
+vinculante. Una política neuronal solo podría seleccionarse si supera la prueba sellada y el propietario la elige.
 
 ```mermaid
 flowchart TB
@@ -76,7 +96,7 @@ flowchart TB
 | `alerts/`, `mobile/android-alertas/` | avisos al teléfono y app Android 2.0.3 (versionCode 5) de solo lectura |
 | `viability/` | seguimiento prospectivo paper de las estrategias congeladas (`python -m viability`) |
 | `backtests/viabilidad_v1/` | investigación de viabilidad: protocolo, descarga, motor, informe, H9 |
-| `docs/integrated/` | guías por módulo; `viabilidad/INFORME.md` y `RESULTADOS.md`; `ENTREGA.md` (demostración y rúbrica) |
+| `docs/integrated/` | guías por módulo; `API.md` (rutas); `viabilidad/INFORME.md` y `RESULTADOS.md`; `ENTREGA.md` (matriz de la rúbrica oficial y demostración de 10 min) |
 | `tests/` | batería completa (`tests/run_ci.py`), ensayos de servidor real aislado |
 | `config/*.example.json` | perfiles de ejemplo validados (los `*.local.json` reales no se versionan) |
 
