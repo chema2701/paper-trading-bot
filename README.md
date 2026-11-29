@@ -144,7 +144,8 @@ python -m viability --status
 | OKX DEMO con conciliación y bloqueo de permisos | Seguimientos paper: 90 días (F4, F5), 180 (carry), 365 (tendencia diaria H6) |
 | Dashboard, alertas y app Android 2.0.3 (instalada y verificada el 26/11) | Costos reales en OKX DEMO (H7, requiere el clic del propietario) |
 | Diagnóstico de costos, búsqueda preregistrada, prueba única, H9 | Revisión de los seguimientos con sus criterios ya escritos, sin reajustar |
-| Batería completa sin errores (dos ejecuciones) y CI | Ejecución del CI en GitHub (el repositorio remoto no se ha actualizado) |
+| Batería completa sin errores: 663 pruebas dos veces y 671 en la ejecución final-3 con el código definitivo; tipos revisados con mypy (0 errores) | Ejecución del CI en GitHub (el repositorio remoto no se ha actualizado) |
+| Acierto con intervalo de Wilson y acierto de equilibrio publicados (`viabilidad/RESULTADOS.md`) | Exportación y hash encadenado de la bitácora; LLM/agentes (criterio 4 de la rúbrica) |
 
 Detalle: `docs/integrated/ENTREGA.md`, `docs/integrated/viabilidad/INFORME.md`, `CONTINUAR.md`.
 

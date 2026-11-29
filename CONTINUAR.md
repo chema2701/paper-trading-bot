@@ -1,3 +1,18 @@
+**Cierre de la entrega (29/11 ~06:45 UTC; servidor 8792 APAGADO, no reiniciado; dinero real bloqueado).**
+- **Resultados confirmados:**
+  - final-3 terminada y aprobada (06:20–06:29 UTC): 671 pruebas, 0/0/0, Node 3/3, sin residuos.
+  - Revalidado sobre el código commiteado: `tests.test_viabilidad_stats` + `tests.test_deliverable` 14/14, mypy 0 errores
+    en 74 archivos, y en `RESULTADOS.md` el Wilson 18,5 % [18,0; 19,0] y el equilibrio 35,7 %.
+- **Residuos:** sin procesos de prueba y con los puertos 8792/8793/8794/8811 libres. No quedan sandboxes. Ninguno de los
+  60 `.paper-accounting.lock` está retenido; los de `runtime/` no cambiaron desde el 15–17/11.
+- **Entregables:**
+  - presentación `../entregas-paper-v1/viabilidad-20261129/Bot-trading-paper-viabilidad.pptx` (SHA-256 `41ee06c4…`);
+  - original intacto `../entregas-paper-v1/presentacion-canva-20261128/Bot-trading-paper.pptx` (`7e79b1f4…`);
+  - `README.md`, `docs/integrated/ENTREGA.md`, `docs/integrated/API.md`, `docs/integrated/viabilidad/INFORME.md` y
+    `RESULTADOS.md`, `research/RESULTADOS.md`;
+  - APK `test-output/android-entrega-20261129/app/build/outputs/apk/debug/app-debug.apk`.
+- **Respaldo:** `recovery-entrega-final-20261129.bundle` (verificado con `git bundle verify`).
+
 **Mejoras rápidas de la rúbrica (29/11, autorizadas por el propietario; servidor 8792 APAGADO, no reiniciado).**
 - **Wilson y acierto de equilibrio:** `backtests/viabilidad_v1/stats.py` y dos secciones nuevas en
   `viabilidad/RESULTADOS.md`, regenerado con `report.py` desde los JSON guardados. Solo se añadieron líneas; ningún
