@@ -29,7 +29,10 @@ ROOT=Path(__file__).resolve().parent.parent
 RUN=ROOT/'research/experiments/v1-iex-20261108'
 ALPACA_LOCK=('Alpaca en modo consulta: MEXC simulado es la plataforma operativa. No se envían nuevas operaciones a Alpaca; '
     'se conservan sus datos, posiciones y el lote SPY.')
-EXISTING_PAPER=ROOT.parents[3]/'2026-11-04/trading-bot-alpaca-paper-20261104/repositorio/config/alpaca-paper.local.json'
+# Carpeta común de los proyectos en el equipo del propietario (Documents/Codex). En otra ubicación (p. ej. un clon en CI)
+# puede no haber tantos niveles: entonces se usa la carpeta padre y la ruta simplemente no existe, sin fallar al importar.
+PROJECTS=ROOT.parents[3] if len(ROOT.parents)>3 else ROOT.parent
+EXISTING_PAPER=PROJECTS/'2026-11-04/trading-bot-alpaca-paper-20261104/repositorio/config/alpaca-paper.local.json'
 
 
 def read_config(path, root=ROOT):
@@ -120,7 +123,7 @@ def main(argv=None):
             service=IntegratedService(audit,observer,consultation,engine,Inspector(RUN),
                 clock=(lambda:engine.provider.now) if args.demo else None,registry=registry,configuration=configuration,
                 operations_locked=None if args.demo else ALPACA_LOCK,
-                workspace=Workspace(ROOT,ROOT.parents[3]/'2026-11-09/trading-bot-prospective-protocol-v1'))
+                workspace=Workspace(ROOT,PROJECTS/'2026-11-09/trading-bot-prospective-protocol-v1'))
             auth=SessionAuth(args.auth_file)
             server=IntegratedServer(args.port,service,auth,args.origin)
             from mexc.public import PublicClient

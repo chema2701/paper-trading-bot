@@ -14,6 +14,12 @@ la rama local del mismo nombre (último commit original `b00130b`). El proyecto 
    `tests/run_isolated_tests.py` lee un estado **ficticio** (`tests/fixtures/paper_state/paper_portfolio.json`) en lugar
    del libro real. No se omite ninguna prueba. Se añaden este documento y una nota en el README.
 
+4. **Segundo commit de publicación** (correcciones para GitHub Actions, que no se reproducían en el equipo local):
+   `integrated/__main__.py` ya no falla al importarse en un clon con pocas carpetas padre (antes `ROOT.parents[3]`
+   lanzaba `IndexError`; en el equipo del propietario la ruta resultante es la misma), y
+   `tests/test_c23_regressions.py` compara rutas reales, porque el runner usa nombres cortos 8.3 (`RUNNER~1`).
+   Estos dos cambios **no están en el proyecto local**.
+
 Revisión previa (los 69 commits, 933 objetos): sin claves de API, tokens, claves de firma, `google-services.json`,
 cuentas de servicio, bases `.sqlite3` ni configuraciones `*.local.json`. Las únicas coincidencias son material de prueba:
 una clave RSA generada en tiempo de ejecución en `tests/test_phone_alerts.py`, tokens `ya29.test`/`ya29.remote` falsos y

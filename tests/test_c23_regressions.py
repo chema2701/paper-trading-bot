@@ -197,7 +197,10 @@ class LongPathTests(unittest.TestCase):
         (root/db.FILES[0]).write_bytes(b"corrupto")
         replace = os.replace
         def fail(source, target):
-            if Path(target) == root/db.FILES[0]: raise OSError("replace injected")
+            # Comparación por ruta real: el libro resuelve las rutas y el temporal puede llegar con nombre corto 8.3
+            # (p. ej. C:\Users\RUNNER~1 en GitHub Actions).
+            if os.path.normcase(os.path.realpath(target)) == os.path.normcase(os.path.realpath(root/db.FILES[0])):
+                raise OSError("replace injected")
             return replace(source, target)
         with patch.object(db.os, "replace", side_effect=fail):
             with self.assertRaises(OSError): self.call("leer_estado", root=root)
