@@ -1,0 +1,28 @@
+name: pruebas
+# Toda la batería (Python + DOM en Node) con las dependencias fijadas. Sin credenciales ni red real: las pruebas usan
+# proveedores falsos; las contables se ejecutan en su sandbox aislado. Nunca arranca main.py ni run_bot.ps1.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  bateria:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Dependencias fijadas
+        run: python -m pip install -r requirements.txt
+      - name: Batería completa
+        run: python -X utf8 tests/run_ci.py ci-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: informe-bateria
+          path: ci-report.json

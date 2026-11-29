@@ -1,0 +1,31 @@
+{
+ "mode": "simulated_local",
+ "version": 3,
+ "virtual_capital": "100000",
+ "futures_allocation": "50000",
+ "per_entry_usd": "10",
+ "max_open_positions": 10,
+ "stop_loss_pct": "0.02",
+ "take_profit_pct": "0.04",
+ "max_hold_minutes": 15,
+ "daily_loss_limit_enabled": false,
+ "max_daily_loss": null,
+ "auto_start_on_connect": false,
+ "spot": {
+  "enabled": true,
+  "symbols": [
+   "BTCUSDT",
+   "ETHUSDT",
+   "SOLUSDT"
+  ]
+ },
+ "futures": {
+  "enabled": true,
+  "symbols": [
+   "BTC_USDT",
+   "SOL_USDT"
+  ],
+  "leverage": 1,
+  "allow_short": true
+ }
+}

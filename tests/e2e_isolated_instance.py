@@ -38,8 +38,10 @@ def step(name, ok, **info):
 
 # ---- isolated copy ------------------------------------------------------------------------------------------------
 work.mkdir(parents=True)
-for name in ('broker', 'dashboard', 'execution', 'integrated', 'mexc', 'multiasset', 'neural_view', 'observation', 'research', 'monitoring', 'risk',
-             'strategy', 'data', 'deployment', 'config', 'tests'):
+sys.path.insert(0, str(src))
+from integrated.launcher import CODE_PACKAGES, RELEASE as SRC_RELEASE  # noqa: E402  (every package the launcher fingerprints)
+sys.path.remove(str(src))
+for name in sorted(set(CODE_PACKAGES) | {'monitoring', 'risk', 'strategy', 'data', 'deployment', 'config', 'tests'}):
     if (src / name).exists():
         shutil.copytree(src / name, root / name, ignore=shutil.ignore_patterns('__pycache__', 'runtime', 'test-output'))
 for f in ('main.py', 'run_bot.ps1', 'Abrir-Paper.cmd', 'AGENTS.md'):
@@ -194,7 +196,7 @@ def ledger_snapshot():
 # ============================== run ================================================================================================
 p, build = start()
 disk_fp = code_fp(root)
-step('1 server and disk code are the same version', build['release'] == 'paper-20261126-phone-alerts-v1' and build['code'] == disk_fp,
+step('1 server and disk code are the same version', build['release'] == SRC_RELEASE and build['code'] == disk_fp,
      release=build['release'], loaded=build['code'][:16], disk=disk_fp[:16])
 c = Client()
 c.login()

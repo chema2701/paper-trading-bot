@@ -1,0 +1,26 @@
+{
+ "mode": "okx_demo",
+ "version": 1,
+ "per_entry_usd": "10",
+ "max_open_positions": 10,
+ "stop_loss_pct": "0.02",
+ "take_profit_pct": "0.04",
+ "max_hold_minutes": 15,
+ "daily_loss_limit_enabled": false,
+ "max_daily_loss": null,
+ "spot": {
+  "enabled": true
+ },
+ "swap": {
+  "enabled": true,
+  "leverage": 1,
+  "allow_short": true
+ },
+ "universe": {
+  "spot": 15,
+  "swap": 15,
+  "refresh_minutes": 30
+ },
+ "created_from": "config/mexc-sim.example.json (campos compatibles)",
+ "created_at": "ejemplo"
+}

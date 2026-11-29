@@ -1,0 +1,73 @@
+{
+ "release": "paper-20261129-viability-v1",
+ "battery": {
+  "final-1": {
+   "started": "2026-11-29T03:56:33.749450+00:00",
+   "finished": "2026-11-29T04:06:16.834469+00:00",
+   "python": {
+    "tests": 663,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 574.1,
+    "ok": true,
+    "problems": []
+   },
+   "node": {
+    "tests/test_integrated_ui.js": true,
+    "tests/test_bot_analysis.js": true,
+    "tests/test_alerts_upload_ui.js": true
+   },
+   "leftovers": {
+    "processes": [],
+    "sandbox_dirs": [],
+    "ok": true
+   },
+   "ok": true
+  },
+  "final-2": {
+   "started": "2026-11-29T04:06:17.686580+00:00",
+   "finished": "2026-11-29T04:17:18.304377+00:00",
+   "python": {
+    "tests": 663,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 651.8,
+    "ok": true,
+    "problems": []
+   },
+   "node": {
+    "tests/test_integrated_ui.js": true,
+    "tests/test_bot_analysis.js": true,
+    "tests/test_alerts_upload_ui.js": true
+   },
+   "leftovers": {
+    "processes": [],
+    "sandbox_dirs": [],
+    "ok": true
+   },
+   "ok": true
+  }
+ },
+ "before_fix": {
+  "tests": 654,
+  "errors": 47,
+  "modules": [
+   "test_accounting_lock",
+   "test_transactions"
+  ],
+  "cause": "WORKTREE/SANDBOX y audit hook solo definidos por run_isolated_tests.py"
+ },
+ "intermediate_attempts": [
+  "intento-A-con-2-fallos (mexc importaba integrated)",
+  "intento-B-okx-minigrafica-segundo (fixture dependiente del segundo del reloj)",
+  "intento-C-antes-de-fijar-el-segundo (pasó, prueba antigua)"
+ ],
+ "e2e_isolated_server": {
+  "passed": 24,
+  "total": 24,
+  "result": "RESULT ALL PASS"
+ },
+ "state_fingerprints": "libros MEXC, diario OKX, configuración y seguimientos idénticos antes/después (solo WAL vacíos de seguimiento)"
+}
