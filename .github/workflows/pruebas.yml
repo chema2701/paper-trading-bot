@@ -24,9 +24,18 @@ jobs:
           python -m pip install mypy==1.13.0
           python -m mypy
       - name: Batería completa
-        run: python -X utf8 tests/run_ci.py ci-report.json
+        shell: bash
+        run: |
+          set -o pipefail
+          python -X utf8 tests/run_ci.py ci-report.json 2>&1 | tee ci-output.log
+      - name: Fallos como anotaciones (legibles sin iniciar sesión)
+        if: failure()
+        shell: bash
+        run: python -X utf8 tests/ci_annotations.py ci-output.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: informe-bateria
-          path: ci-report.json
+          path: |
+            ci-report.json
+            ci-output.log
