@@ -65,13 +65,13 @@ result = unittest.TextTestRunner(verbosity=2, stream=sys.stdout, resultclass=_Re
 assert not {"main", "yfinance", "pandas"}.intersection(sys.modules)
 if result.wasSuccessful():
     from execution.state_store import validar_estado
-    state = worktree / "logs" / "paper_portfolio.json"
+    state = worktree / "tests" / "fixtures" / "paper_state" / "paper_portfolio.json"  # Estado ficticio, no el libro real.
     before = state.read_bytes()
     loaded = validar_estado(json.loads(before))  # Compatibilidad de esquema, solo lectura.
     assert state.read_bytes() == before
     assert loaded["cash"] == json.loads(before)["cash"]
     assert loaded["posiciones"] == json.loads(before)["posiciones"]
-    print("Compatibilidad JSON C1/C4 y datos copiados: correcta, sin escrituras.")
+    print("Compatibilidad JSON C1/C4 sobre el estado ficticio: correcta, sin escrituras.")
 if modules:
     (test_root / "report.json").write_text(json.dumps(dict(modules=modules, outcomes=_Recorder.outcomes,
                                                             successful=result.wasSuccessful()), ensure_ascii=False), encoding="utf-8")

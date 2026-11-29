@@ -11,3 +11,6 @@ test-output/
 *.bundle
 
 /observation-data/
+
+# Registros locales del paper trading (libro de operaciones, cartera, equity): nunca en el repositorio público
+/logs/

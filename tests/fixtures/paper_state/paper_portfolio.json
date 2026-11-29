@@ -1,0 +1,12 @@
+{
+    "cash": 1234.5,
+    "posiciones": {
+        "SPY": 2.5,
+        "QQQ": 1.25
+    },
+    "ultima_actualizacion": "2030-01-07 10:00:00.000000-05:00",
+    "ultima_semana_rebalanceada": "2030-01-04",
+    "ultima_exposicion_objetivo": 0.5,
+    "orden_pendiente": null,
+    "ultima_fecha_rendimiento_cash": "2030-01-07"
+}
