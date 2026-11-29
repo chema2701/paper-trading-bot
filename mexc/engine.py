@@ -137,7 +137,7 @@ def _intent(row):
 
 
 class BaseEngine:
-    market = None
+    market: str | None = None
 
     def __init__(self, directory, risk, rules, clock):
         self.directory, self.risk, self.rules, self.clock = Path(directory), risk, rules, clock

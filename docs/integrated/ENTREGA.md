@@ -28,7 +28,8 @@ los criterios 2 y 5. Aquí no aplica:
 - El «nivel» es una autoevaluación conservadora para orientar la presentación; la calificación la pone el docente.
 - Toda la evidencia citada existe en el repositorio o en `test-output/`. No se reclama nada sin evidencia.
 - Las rutas de archivo son relativas a la raíz de la candidata.
-- Batería completa: `tests/run_ci.py`, 663 pruebas Python y 3 pruebas DOM en Node.
+- Batería completa: `tests/run_ci.py`, 671 pruebas Python y 3 pruebas DOM en Node (ejecución final-3), más revisión de
+  tipos con mypy sin errores.
 - e2e: servidor real aislado, `tests/e2e_isolated_instance.py`, 24/24.
 
 ## 1 · App: FrontEnd y BackEnd (peso 20)
@@ -41,7 +42,7 @@ los criterios 2 y 5. Aquí no aplica:
 | Tiempo real | Parcial (3) | OKX DEMO: WebSocket público y privado con *ping/pong*, reconexión con espera creciente y cotizaciones REST de respaldo (`okx/ws.py`, `okx/service.py`). La interfaz muestra la fuente de cada cotización (WS o REST) | MEXC y el navegador usan sondeo (1 min y 10 s). No hay prueba automática de la reconexión |
 | Seguridad | **Cumplido (4)** | No hay claves en Git ni en el navegador. La clave DEMO se escribe una vez en el formulario local, se guarda cifrada con DPAPI y nunca vuelve en una respuesta (`test_credentials_never_leave_the_process`). Solo endpoint DEMO, con el real rechazado por prueba (`tests/test_okx_demo.py`, `tests/test_deliverable.py`) | No usa variables de entorno: la clave cifrada con DPAPI cumple esa función. Conviene explicarlo |
 | Persistencia y trazabilidad | Parcial (3) | Libros SQLite (WAL, `synchronous=FULL`). Diario de intenciones antes de efectos (`integrated/audit.py`). Diarios *append-only* de velas, decisiones y pronósticos con fsync; decisiones de viabilidad con hash de entradas y repetición determinista | No hay hash encadenado entre registros ni botón de exportación |
-| Calidad y entrega | Parcial (3) | `README.md` (instalación, pruebas, reproducción, versiones). Arranque con `Abrir-Paper.cmd`. Modo simulado MEXC sin claves. Configuraciones de ejemplo validadas por prueba. CI en `.github/workflows/pruebas.yml` | El CI no revisa tipos y no se ha ejecutado en GitHub. Falta `.env.example`: hay `config/*.example.json` porque las claves no van en variables de entorno |
+| Calidad y entrega | Parcial (3) | `README.md` (instalación, pruebas, reproducción, versiones). Arranque con `Abrir-Paper.cmd`. Modo simulado MEXC sin claves. Configuraciones de ejemplo validadas por prueba. CI en `.github/workflows/pruebas.yml`, con **revisión de tipos** (`mypy.ini`, mypy 1.13.0: sin errores en 74 archivos, comprobado localmente) antes de la batería | El CI no se ha ejecutado en GitHub. Falta `.env.example`: hay `config/*.example.json` porque las claves no van en variables de entorno |
 
 ## 2 · Consideraciones financieras (peso 25)
 
@@ -49,8 +50,8 @@ los criterios 2 y 5. Aquí no aplica:
 |---|---|---|---|
 | Velas y datos | **Cumplido (4)** | OHLCV de 1 min agregado a 5/15/60 min (`mexc/chart.py`). Solo se guardan y usan velas cerradas (`tests/test_mexc.py::test_closed_bars_stored_once…`, `tests/test_alert_selection.py::test_chart_uses_only_real_closed_bars`). Todo en UTC. Un hueco reinicia el calentamiento y no se interpola (`tests/test_indicators_v1.py::test_gap_restarts_warmup`) | — |
 | Análisis técnico | **Cumplido (4)** | EMA de la política. ATR, ADX y RSI con suavizado de Wilder, probados a mano y contra una formulación independiente en pandas; además, el cálculo en Python y el del navegador coinciden (`tests/test_indicators_v1.py`). El porqué está en el protocolo preregistrado `backtests/indicadores_v1/protocol.json`, evaluado una vez | MACD y VWAP no se usan; la rúbrica los da como ejemplo, no como requisito |
-| Métricas de desempeño | Parcial (3) | Retorno anual, drawdown máximo, Sharpe, PSR/DSR, número de operaciones, bruto y neto por operación (expectativa), acierto bruto e IC bootstrap por bloques semanales (`docs/integrated/viabilidad/RESULTADOS.md`). Profit factor en `backtests/indicadores_v1/` | Intervalo de Wilson del acierto y RR neto. Se pueden derivar de los resultados guardados sin repetir backtests; no se hizo |
-| Costos | Parcial (3) | Comisión taker por mercado (0,05 % MEXC, 0,10 %/0,05 % OKX), deslizamiento de 2 pb, spread y financiación en cada cálculo. Estrés con comisiones ×2, deslizamiento ×3 y retraso de 1 h. Diagnóstico: −0,6 pb brutos frente a 14 pb de costo por operación (`viabilidad/INFORME.md` §3) | No se publica el acierto de equilibrio como porcentaje. Maker no se modela: las órdenes son ejecutables al toque |
+| Métricas de desempeño | Parcial (3) | Retorno anual, drawdown máximo, Sharpe, PSR/DSR, número de operaciones, bruto y neto por operación (expectativa), IC bootstrap por bloques semanales, y **acierto neto y bruto con intervalo de Wilson al 95 %** (`docs/integrated/viabilidad/RESULTADOS.md`, `backtests/viabilidad_v1/stats.py`, `tests/test_viabilidad_stats.py`). Ejemplo: referencia MEXC futuros, acierto neto 18,5 %, IC [18,0 %; 19,0 %] en 24 883 operaciones. Profit factor en `backtests/indicadores_v1/` | RR neto y profit factor en las tablas de viabilidad. El Wilson supone operaciones independientes y no lo son: es optimista |
+| Costos | **Cumplido (4)** | Comisión taker por mercado (0,05 % MEXC, 0,10 %/0,05 % OKX), deslizamiento de 2 pb, spread y financiación en cada cálculo. Estrés con comisiones ×2, deslizamiento ×3 y retraso de 1 h. Diagnóstico: −0,6 pb brutos frente a 14 pb de costo por operación (`viabilidad/INFORME.md` §3). **Acierto de equilibrio publicado:** 35,7 % para el perfil 4 %/2 % con 0,14 % de costo, y hasta 64 % con objetivo y stop de 0,5 % (`RESULTADOS.md`) | Maker no se modela: las órdenes son ejecutables al toque. Casi ninguna operación llega al stop o al objetivo, así que la viabilidad la decide el neto por operación |
 | Stop Loss y Take Profit | Parcial (3) | Stop y objetivo se calculan **antes** de entrar, redondeados al tick hacia la entrada (`mexc/policy.py::levels`). El objetivo mínimo supera el costo de ida y vuelta (`mexc/risk.py`, `MIN_TAKE_PCT`). Un stop de 2×ATR se evaluó y no pasó la selección (`indicadores_v1`) | Son porcentajes fijos. No se demuestra RR neto ≥ 1 ni el acierto requerido |
 | Tamaño de posición (Kelly) | Parcial (2) | Nominal fijo ≤ 10 USDT con comisión incluida, 10 posiciones globales y una por símbolo (`mexc/risk.py`, e2e pasos 7–8) | Kelly fraccional no está implementado. Sin ventaja demostrada, Kelly sobre la cota inferior del acierto daría tamaño 0, lo que coincide con la recomendación de no operar. El tamaño no depende del stop |
 | Gestión de riesgo | Parcial (3) | Límite de pérdida diaria (bloquea inicio y entradas), máximo de posiciones, presupuesto por entrada, bloqueo por datos viejos u órdenes inciertas (`Engine.blockers`). «Pausar entradas» funciona como interruptor manual; nada se reanuda solo tras reiniciar, y hay que rearmarlo a mano. e2e pasos 7, 8, 12 y 19 | Faltan límite por racha de pérdidas y drawdown diario separado de la pérdida realizada |
@@ -123,18 +124,18 @@ el modelo.
 | Criterio | Factor promedio | Puntos |
 |---|---|---|
 | 1 · App | 0,89 | 17,9 |
-| 2 · Financieras | 0,79 | 19,6 |
+| 2 · Financieras | 0,82 | 20,5 |
 | 3 · ML | 0,86 | 17,1 |
 | 4 · IA | 0,64 | 9,6 |
 | 5 · Trading | 0,82 | 16,4 |
-| **Total** | | **≈ 81 de 100** |
+| **Total** | | **≈ 82 de 100** |
 
 Es solo para priorizar; la nota la pone el docente.
 
-**Mejoras rápidas sin nuevos backtests ni cambios de parámetros:**
-- Wilson y acierto de equilibrio calculados desde los resultados guardados.
-- Revisión de tipos en el CI.
-- Exportación de la bitácora.
+**Ya incorporado sin nuevos backtests ni cambios de parámetros:** intervalo de Wilson y acierto de equilibrio
+(calculados desde los resultados guardados) y revisión de tipos en el CI.
+
+**Mejora rápida que queda:** exportación de la bitácora.
 
 ## 2. Guion de la demostración (10 minutos)
 
@@ -155,7 +156,7 @@ Si no hay red, usar el plan B.
 | 6:00–7:00 | OKX DEMO | Entorno OKX DEMO → fuente WS/REST de cotizaciones → conciliación solo lectura | Cuenta externa con fondos virtuales |
 | 7:00–8:30 | Viabilidad y modelo | Presentación, diapositivas 13–17 | Por qué la regla de 1 min pierde (−0,6 pb frente a 14 pb); prueba única por mercado; el modelo frente a líneas base; ninguna estrategia aprobada |
 | 8:30–9:15 | Validación en curso | Modelo → seguimientos | «0 días prospectivos», repetición OK, revisión a 90 días no antes del 28/02/2027 |
-| 9:15–10:00 | Calidad y cierre | `docs/integrated/reports/bateria-20261129.json` | 663 pruebas sin errores en dos ejecuciones, e2e 24/24; qué falta |
+| 9:15–10:00 | Calidad y cierre | `docs/integrated/reports/bateria-20261129.json` | Batería sin errores (663 pruebas dos veces y 671 tras los últimos cambios), tipos revisados, e2e 24/24; qué falta |
 
 **Los pasos de la decisión trazada (minutos 2–5):**
 1. La vela cerrada.
@@ -182,14 +183,24 @@ Resumen versionado en `docs/integrated/reports/bateria-20261129.json`; registros
 |---|---|---|---|---|
 | final-1 · 29/11 03:56–04:06 UTC | 663 pruebas, 0 fallos, 0 errores, 0 omitidas | 3/3 | ninguno | APROBADA |
 | final-2 · 29/11 04:06–04:17 UTC | 663 pruebas, 0 fallos, 0 errores, 0 omitidas | 3/3 | ninguno | APROBADA |
+| final-3 · 29/11 06:20–06:29 UTC (tras mypy, Wilson y la prueba OKX corregida) | 671 pruebas, 0 fallos, 0 errores, 0 omitidas | 3/3 | ninguno | APROBADA |
 
 - **Antes de esta entrega:** la batería daba 654 pruebas con 47 errores (`test_accounting_lock`, `test_transactions`).
   Causas y correcciones en `CONTINUAR.md`. Los intentos intermedios fallidos se conservan (`intento-A/B/C-*`).
 - **Servidor real aislado** (`tests/e2e_isolated_instance.py`, puerto 8794): 24/24 PASS.
 - **Datos intactos:** huellas de libros, estado y seguimientos idénticas antes y después.
-- **Cambio posterior, solo de documentación:** tabla de API, diagramas y esta matriz. Se añadió una prueba, la que
-  sincroniza la tabla de API, y se ejecutó solo su módulo (`tests.test_deliverable`, 7/7). Las dos baterías completas
-  no se repitieron porque no cambió código de producción; la próxima ejecución del CI incluirá 664 pruebas.
+- **Cambios posteriores y su ejecución (final-3):**
+  - Tabla de API, diagramas y esta matriz (documentación), con su prueba de sincronización.
+  - Intervalo de Wilson y acierto de equilibrio (`backtests/viabilidad_v1/stats.py`, 7 pruebas nuevas). Se calculan
+    desde los JSON guardados; ningún backtest se repitió.
+  - Revisión de tipos con mypy. Los 8 errores se corrigieron sin cambiar el comportamiento: anotaciones en
+    `mexc/engine.py` y `execution/accounting_lock.py`, un `assert` en `report.py` y el renombrado de una variable en
+    `alerts/fcm.py`.
+  - Otra prueba OKX que dependía del segundo del reloj, `test_long_short_partial_fees_and_attribution`, quedó
+    fijada. Se demostró que con el reloj en el segundo 1 fallaba y en el 30 pasaba.
+  - Se ejecutó **una** batería completa (final-3, aprobada) con huellas de datos idénticas antes y después. Dos
+    intentos previos se conservan: el D usó por error el Python del sistema, sin dependencias, y el E se detuvo para
+    incluir la prueba corregida.
 
 ## 4. Qué es evidencia futura (no terminado a propósito)
 

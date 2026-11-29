@@ -2,9 +2,18 @@
 
 usage: python backtests/viabilidad_v1/report.py <results dir> <output .md>
 """
+import importlib.util
 import json
 import sys
 from pathlib import Path
+
+_spec = importlib.util.spec_from_file_location('viabilidad_stats', Path(__file__).with_name('stats.py'))
+assert _spec is not None and _spec.loader is not None
+stats = importlib.util.module_from_spec(_spec)      # by path: the repo also has an unrelated `research` package on sys.path
+_spec.loader.exec_module(stats)
+
+# (take, stop) as fractions of the entry price; the first one is the profile of config/mexc-sim.example.json
+BREAKEVEN_PROFILES = ((0.04, 0.02), (0.02, 0.02), (0.01, 0.01), (0.005, 0.005))
 
 MARKETS = ('mexc_spot', 'mexc_futures', 'okx_spot', 'okx_swap', 'mexc_carry', 'okx_carry')
 NAMES = dict(mexc_spot='MEXC spot (solo largos)', mexc_futures='MEXC futuros (largos/cortos)', okx_spot='OKX spot (solo largos)',
@@ -38,7 +47,35 @@ def main(res, out):
                 a = v['all']
                 lines.append(f"| {m} | {name} | {a['trades']} | {a['gross_bps']} | {a['fee_bps']} | {a['slip_bps']} | {a['funding_bps']} | {a['net_bps']} | "
                              f"{a['win_rate_gross']} | {a['mean_hold_min']} | {a['gross_t']} |")
-        lines += ['', '### Por motivo de salida (referencia, MEXC futuros 1 min)', '', '| Salida | Operaciones | Bruto pb/op | Neto pb/op | Permanencia (min) |', '|---|---|---|---|---|']
+        lines += ['', '### Acierto con intervalo de Wilson (95 %)', '',
+                  'Derivado de los aciertos y operaciones guardados (redondeados a 3 decimales; el intervalo se ensancha para cubrir',
+                  'todas las cuentas compatibles con ese redondeo). Las operaciones se solapan entre activos, así que el intervalo',
+                  'supone independencia y es optimista.', '',
+                  '| Mercado | Variante | Operaciones | Acierto neto | IC 95 % neto | Acierto bruto | IC 95 % bruto |', '|---|---|---|---|---|---|---|']
+        for m, r in d['replay_1min'].items():
+            for name, v in r['variants'].items():
+                a = v['all']
+                wn, wg = (stats.wilson_from_rate(a[k], a['trades']) for k in ('win_rate_net', 'win_rate_gross'))
+                lines.append(f"| {m} | {name} | {a['trades']} | {pc(a['win_rate_net'])[1:]} | [{pc(wn[0])[1:]}, {pc(wn[1])[1:]}] | "
+                             f"{pc(a['win_rate_gross'])[1:]} | [{pc(wg[0])[1:]}, {pc(wg[1])[1:]}] |")
+        c = d['costs_assumed']
+        cost = 2 * (c['fee_per_side'] + c['slippage_per_side'])
+        lines += ['', '### Acierto de equilibrio', '',
+                  f"Costo de ida y vuelta supuesto: {pc(cost, 2)[1:]} (comisión {pc(c['fee_per_side'], 2)[1:]} + deslizamiento "
+                  f"{pc(c['slippage_per_side'], 2)[1:]} por lado). Si una operación solo saliera por su objetivo (+T) o su stop (−S), el",
+                  'acierto mínimo para no perder sería p = (S + costo) / (T + S):', '',
+                  '| Objetivo T | Stop S | Acierto de equilibrio |', '|---|---|---|']
+        for take, stop in BREAKEVEN_PROFILES:
+            lines.append(f'| {pc(take)[1:]} | {pc(stop)[1:]} | {pc(stats.breakeven_hit(take, stop, cost))[1:]} |')
+        ref_exits = d['replay_1min']['mexc_futures']['variants']['referencia (15 min, reversión)']['by_exit']
+        hit = sum(v['trades'] for k, v in ref_exits.items() if k in ('stop', 'objetivo'))
+        total = sum(v['trades'] for v in ref_exits.values())
+        live = sum(x['trades'] for v in d['live_books'].values() for k, x in v['by_exit'].items() if k in ('stop', 'take'))
+        lines += ['', f'La fila 4 % / 2 % es el perfil de `config/mexc-sim.example.json`. Pero en la repetición de referencia (MEXC futuros)',
+                  f'solo {hit} de {total} operaciones salieron por stop u objetivo, y en los libros simulados reales {live}: casi todas',
+                  'salen por tiempo o reversión. Por eso lo que decide la viabilidad es el neto por operación («Neto pb/op»),',
+                  'negativo en todas las variantes, y no este acierto de equilibrio.', '']
+        lines += ['### Por motivo de salida (referencia, MEXC futuros 1 min)', '', '| Salida | Operaciones | Bruto pb/op | Neto pb/op | Permanencia (min) |', '|---|---|---|---|---|']
         ref = d['replay_1min']['mexc_futures']['variants']['referencia (15 min, reversión)']
         for k, v in ref['by_exit'].items():
             lines.append(f"| {k} | {v['trades']} | {v['gross_bps']} | {v['net_bps']} | {v['mean_hold_min']} |")

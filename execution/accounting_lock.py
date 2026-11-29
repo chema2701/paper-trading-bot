@@ -25,7 +25,7 @@ class ContextoContableError(RuntimeError):
 
 NOMBRE_BLOQUEO = ".paper-accounting.lock"
 ESPERA_DEFAULT = 5.0
-_registro = {}
+_registro: dict[object, "_Entrada"] = {}
 _registro_mutex = threading.Lock()
 _local = threading.local()
 

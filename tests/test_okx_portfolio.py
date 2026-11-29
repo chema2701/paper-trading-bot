@@ -280,6 +280,9 @@ class Portfolio(Base):
         self.open('C30-USDT-SWAP', 'short')
         svc.stamps.pop('reconcile', None)
         svc.tick()                                            # reconciliation reads the OKX perpetual positions (margin)
+        # Candles are only requested from second 3 of each minute (correct in production): pin a mid-minute instant so the
+        # sparkline check never depends on the wall-clock second this test happens to run at (second 1 -> no candles).
+        svc.data_pass(datetime.now(timezone.utc).replace(second=30))
         self.quote('BTC-USDT', 90900, 90901)                  # +1 % for the long
         self.quote('C20-USDT-SWAP', 20.79, 20.8)              # -1 % for the long
         self.quote('C30-USDT-SWAP', 30.68, 30.69)             # ~-1 % (gain) for the short

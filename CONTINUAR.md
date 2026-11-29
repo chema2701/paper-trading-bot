@@ -1,3 +1,24 @@
+**Mejoras rápidas de la rúbrica (29/11, autorizadas por el propietario; servidor 8792 APAGADO, no reiniciado).**
+- **Wilson y acierto de equilibrio:** `backtests/viabilidad_v1/stats.py` y dos secciones nuevas en
+  `viabilidad/RESULTADOS.md`, regenerado con `report.py` desde los JSON guardados. Solo se añadieron líneas; ningún
+  backtest se repitió. Ejemplos: referencia MEXC futuros, acierto neto 18,5 % con IC [18,0 %; 19,0 %]; equilibrio del
+  perfil 4 %/2 %: 35,7 %. Casi ninguna operación llega al stop o al objetivo.
+  - `tests/test_viabilidad_stats.py` (7) comprueba valores de manual, la cobertura del redondeo, la fórmula y que
+    `RESULTADOS.md` coincida exactamente con lo que genera `report.py`.
+- **Tipos:** mypy 1.13.0 se descargó con autorización en un venv desechable fuera del repositorio. `mypy.ini` y un
+  paso nuevo del CI lo ejecutan. Los 8 errores se corrigieron sin cambiar el comportamiento:
+  - anotación de `market` en `mexc/engine.py` y de `_registro` en `execution/accounting_lock.py`;
+  - renombrado `error` → `detail` en `alerts/fcm.py`;
+  - `assert` en `report.py`.
+
+  Resultado: 0 errores en 74 archivos.
+- **Prueba OKX dependiente del reloj:** `test_okx_portfolio.test_long_short_partial_fees_and_attribution` era la misma
+  dependencia del segundo del reloj que se corrigió en el *fixture*. Con el reloj fijado en el segundo 1 fallaba y en
+  el 30 pasaba. Se fijó el instante en la prueba; el código de producción no cambia.
+- **Batería final-3:** 671 pruebas, 0 fallos/errores/omitidas, Node 3/3, sin residuos, huellas idénticas.
+  - Intento D: Python del sistema por error, sin dependencias. Intento E: detenido para incluir la prueba.
+- **Autoevaluación:** ≈ 82/100.
+
 **Alineación con la rúbrica oficial (29/11, solo documentación; servidor 8792 APAGADO, no reiniciado).**
 - **Rúbrica:** «Rubrica-App-Trading-IA (1).pages» en Descargas, leída descomprimiendo el formato IWA, sin modificarla.
   Tiene 5 criterios (20/25/20/15/20) y 34 indicadores con factor 1,00/0,75/0,50/0,25, más una lista de verificación de

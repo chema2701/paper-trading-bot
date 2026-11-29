@@ -15,6 +15,42 @@
 | mexc_spot | tiempo máximo 240 min | 807 | -1.24 | 10.0 | 4.0 | 0.0 | -15.24 | 0.307 | 42.5 | -0.83 |
 | mexc_spot | 240 min sin reversión | 132 | 3.94 | 10.0 | 4.0 | 0.0 | -10.07 | 0.439 | 740.5 | 0.2 |
 
+### Acierto con intervalo de Wilson (95 %)
+
+Derivado de los aciertos y operaciones guardados (redondeados a 3 decimales; el intervalo se ensancha para cubrir
+todas las cuentas compatibles con ese redondeo). Las operaciones se solapan entre activos, así que el intervalo
+supone independencia y es optimista.
+
+| Mercado | Variante | Operaciones | Acierto neto | IC 95 % neto | Acierto bruto | IC 95 % bruto |
+|---|---|---|---|---|---|---|
+| mexc_futures | referencia (15 min, reversión) | 24883 | 18.5 % | [18.0 %, 19.0 %] | 34.2 % | [33.6 %, 34.8 %] |
+| mexc_futures | sin salida por reversión | 20533 | 24.4 % | [23.8 %, 25.0 %] | 47.1 % | [46.4 %, 47.8 %] |
+| mexc_futures | tiempo máximo 60 min | 22020 | 15.3 % | [14.8 %, 15.8 %] | 31.1 % | [30.4 %, 31.8 %] |
+| mexc_futures | tiempo máximo 240 min | 21968 | 15.3 % | [14.8 %, 15.8 %] | 31.1 % | [30.4 %, 31.8 %] |
+| mexc_futures | 240 min sin reversión | 2442 | 39.9 % | [38.0 %, 41.9 %] | 47.3 % | [45.3 %, 49.3 %] |
+| mexc_spot | referencia (15 min, reversión) | 940 | 19.4 % | [17.0 %, 22.0 %] | 31.9 % | [29.0 %, 35.0 %] |
+| mexc_spot | sin salida por reversión | 803 | 25.0 % | [22.2 %, 28.1 %] | 42.1 % | [38.7 %, 45.5 %] |
+| mexc_spot | tiempo máximo 60 min | 809 | 16.8 % | [14.4 %, 19.5 %] | 30.9 % | [27.8 %, 34.2 %] |
+| mexc_spot | tiempo máximo 240 min | 807 | 16.9 % | [14.4 %, 19.6 %] | 30.7 % | [27.6 %, 34.0 %] |
+| mexc_spot | 240 min sin reversión | 132 | 37.1 % | [29.4 %, 45.6 %] | 43.9 % | [35.8 %, 52.5 %] |
+
+### Acierto de equilibrio
+
+Costo de ida y vuelta supuesto: 0.14 % (comisión 0.05 % + deslizamiento 0.02 % por lado). Si una operación solo saliera por su objetivo (+T) o su stop (−S), el
+acierto mínimo para no perder sería p = (S + costo) / (T + S):
+
+| Objetivo T | Stop S | Acierto de equilibrio |
+|---|---|---|
+| 4.0 % | 2.0 % | 35.7 % |
+| 2.0 % | 2.0 % | 53.5 % |
+| 1.0 % | 1.0 % | 57.0 % |
+| 0.5 % | 0.5 % | 64.0 % |
+
+La fila 4 % / 2 % es el perfil de `config/mexc-sim.example.json`. Pero en la repetición de referencia (MEXC futuros)
+solo 40 de 24883 operaciones salieron por stop u objetivo, y en los libros simulados reales 0: casi todas
+salen por tiempo o reversión. Por eso lo que decide la viabilidad es el neto por operación («Neto pb/op»),
+negativo en todas las variantes, y no este acierto de equilibrio.
+
 ### Por motivo de salida (referencia, MEXC futuros 1 min)
 
 | Salida | Operaciones | Bruto pb/op | Neto pb/op | Permanencia (min) |

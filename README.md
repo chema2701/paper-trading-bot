@@ -122,7 +122,8 @@ python -X utf8 tests/run_ci.py test-output/ci-report.json
 
 Ejecuta toda la batería de Python (incluidas las pruebas contables, que corren en su propio proceso aislado con un *audit
 hook* que prohíbe escribir fuera de un sandbox sintético), las pruebas DOM en Node y comprueba que no queden procesos ni
-sandboxes residuales. El mismo script corre en GitHub Actions (`.github/workflows/pruebas.yml`). Ensayos con el servidor real
+sandboxes residuales. El mismo script corre en GitHub Actions (`.github/workflows/pruebas.yml`), precedido de una
+revisión de tipos: `python -m pip install mypy==1.13.0` y `python -m mypy` (configuración en `mypy.ini`). Ensayos con el servidor real
 en una copia aislada (otro puerto, sin tocar libros ni sesiones): `tests/viability_isolated_server.py`,
 `tests/e2e_isolated_instance.py`.
 

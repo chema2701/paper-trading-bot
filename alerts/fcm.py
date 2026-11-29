@@ -93,12 +93,12 @@ class Sender:
         if status == 200:
             return json.loads(raw).get('name', '')
         try:
-            error = json.loads(raw).get('error', {})
+            detail = json.loads(raw).get('error', {})
         except ValueError:
-            error = {}
-        codes = {d.get('errorCode') for d in error.get('details', []) if isinstance(d, dict)}
-        reason = (sorted(c for c in codes if c) or [error.get('status') or f'HTTP {status}'])[0]
-        dead = 'UNREGISTERED' in codes or (status == 404) or (status == 400 and 'INVALID_ARGUMENT' in codes | {error.get('status')}
-                                                            and 'registration token' in str(error.get('message', '')).lower())
+            detail = {}
+        codes = {d.get('errorCode') for d in detail.get('details', []) if isinstance(d, dict)}
+        reason = (sorted(c for c in codes if c) or [detail.get('status') or f'HTTP {status}'])[0]
+        dead = 'UNREGISTERED' in codes or (status == 404) or (status == 400 and 'INVALID_ARGUMENT' in codes | {detail.get('status')}
+                                                             and 'registration token' in str(detail.get('message', '')).lower())
         retry = status == 429 or status >= 500
         raise SendError(f'FCM rechazó el envío: {reason}', retry=retry, dead_token=dead, status=status)
