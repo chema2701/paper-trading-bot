@@ -1,0 +1,87 @@
+{
+ "name": "viabilidad-v1",
+ "registered_at": "2026-11-28T00:00:00Z",
+ "registered_before": "Registrado ANTES de descargar la historia horaria y antes de calcular cualquier resultado de las alternativas. Lo único visto antes: la evaluación indicadores-v1 (ventaja bruta de mexc-rules-v1 ~0 frente a ~14 pb de costo en 1 min).",
+ "purpose": "Diagnosticar mexc-rules-v1 y buscar, con un número limitado de variantes, una estrategia con expectativa neta positiva después de costos, evaluada por separado en MEXC spot, MEXC futuros, OKX spot y OKX swap. Solo investigación y paper; nada se activa con dinero real.",
+
+ "diagnosis": {
+  "baseline": "mexc-rules-v1 tal como está (EMA20/50 en velas de 1 min, retorno 15 m, rango 30 m <= 3 %, enfriamiento 15 min, stop 2 %, objetivo 4 %, tiempo máximo 15 min, reversión tras 5 min)",
+  "sources": [
+   "copia aislada de velas de 1 min (../entregas-paper-v1/evaluacion-indicadores-20261127/copia-datos, manifiesto SHA-256) — MEXC futuros 20/10–27/11 y spot",
+   "libros simulados reales (copia de solo lectura) runtime/mexc/sim-spot y sim-futures, 20/11–27/11"
+  ],
+  "decomposition": "por operación: movimiento bruto (precio de entrada a precio de salida sin costos), comisión, spread/deslizamiento, financiación; por motivo de salida, tiempo de permanencia, activo, hora UTC y régimen de volatilidad",
+  "what_if": "variantes descriptivas SOLO para diagnóstico (no se eligen ni se activan): tiempo máximo 15/60/240 min, sin salida por reversión, sin costos",
+  "status": "descriptivo: los periodos de 1 min ya fueron examinados por evaluaciones previas y no sirven como prueba nueva"
+ },
+
+ "universe": {
+  "assets": ["BTC", "ETH", "SOL", "XRP", "BNB", "DOGE", "ADA", "LTC", "LINK", "AVAX", "DOT", "TRX"],
+  "rule": "fijado de antemano: grandes capitalizaciones con historia desde 2022 en OKX y MEXC. Sesgo de supervivencia reconocido (se sabe que siguen listadas). Un activo entra 60 días después de su primera vela disponible.",
+  "excluded_on_purpose": "tokens de acciones y metales de MEXC futuros (NVIDIA_USDT, SPY_USDT, XAUT...) por historia corta; se diagnostican en 1 min pero no entran en la búsqueda"
+ },
+
+ "markets": {
+  "mexc_spot": {"direction": "solo largos", "prices": "velas 1 h de OKX spot como aproximación (la API pública de MEXC spot no sirve historia antigua: ignora startTime)", "fee_per_side": 0.0005, "fee_source": "MEXC spot taker 0,05 % (algunos pares cobran 0; se usa el peor caso)", "slippage_per_side": 0.0002},
+  "mexc_futures": {"direction": "largos y cortos, apalancamiento 1", "prices": "velas 1 h de MEXC contract/kline", "fee_per_side": 0.0005, "fee_source": "mexc/rules.py API_FUTURES_TAKER", "slippage_per_side": 0.0002, "funding": "historial público MEXC por símbolo; sin dato se cobra 0,01 % por liquidación de 8 h en contra de la posición (supuesto conservador)"},
+  "okx_spot": {"direction": "solo largos", "prices": "velas 1 h de OKX spot", "fee_per_side": 0.001, "fee_source": "OKX nivel regular taker 0,10 % (okx/instruments.py usa 0,2 % como respaldo: es la sensibilidad)", "slippage_per_side": 0.0002},
+  "okx_swap": {"direction": "largos y cortos, apalancamiento 1", "prices": "velas 1 h de OKX swap", "fee_per_side": 0.0005, "fee_source": "OKX nivel regular taker swap 0,05 %", "slippage_per_side": 0.0002, "funding": "OKX solo publica ~3 meses: se usa el historial MEXC del mismo activo como aproximación; sin dato, 0,01 %/8 h en contra", "note": "la cuenta OKX DEMO está en modo Spot: perpetuos no operables hasta que el propietario cambie el modo"}
+ },
+
+ "data": {
+  "bars": "1 h, 2022-01-01T00:00Z a 2026-11-28T00:00Z, descargadas una vez a runtime/research/viabilidad-v1/data con manifiesto SHA-256",
+  "requests_budget": 30000,
+  "disk_budget_mb": 1000
+ },
+
+ "splits_utc": {
+  "train": ["2022-01-01T00:00:00", "2024-07-01T00:00:00"],
+  "selection": ["2024-07-01T00:00:00", "2025-07-01T00:00:00"],
+  "test": ["2025-07-01T00:00:00", "2026-11-28T00:00:00"],
+  "prospective_paper": "desde la congelación (2026-11-28) en adelante, mínimo 90 días",
+  "rule": "los indicadores usan velas pasadas (incluidas anteriores al segmento); toda posición se cierra al final de su segmento con costos; los segmentos no comparten operaciones",
+  "carry_splits": "F5 depende del historial de financiación, que es más corto: se usan los mismos cortes de fecha si hay datos; si un segmento no tiene datos, F5 no se evalúa en ese segmento y se informa"
+ },
+
+ "execution_model": {
+  "decision": "al cierre de la barra de decisión (1 h, 4 h o 1 d UTC, construidas con velas de 1 h)",
+  "fill": "apertura de la vela de 1 h siguiente ± deslizamiento; comisión taker por lado",
+  "delay_sensitivity": "ejecución 1 h más tarde (cierre de la primera vela de 1 h)",
+  "stops": "no hay stops intradía en las familias diarias salvo que la familia lo diga; el riesgo se controla con tamaño y diversificación",
+  "portfolio": "capital igual por activo elegible (1/N del capital del mercado), sin apalancamiento; rendimiento diario de la cartera = media de los activos en posición ponderada por su peso"
+ },
+
+ "references": {
+  "cash": "rendimiento 0 (no operar)",
+  "buy_and_hold": "1/N comprado y mantenido en el mismo universo y segmento, con costo de entrada y salida"
+ },
+
+ "families": {
+  "F1_ema_lenta": {"hypothesis": "H1 frecuencia/costos: la misma lógica de mexc-rules-v1 (cierre > EMA20 > EMA50 y retorno de 15 barras > 0; salida si cierre < EMA20 y retorno 5 barras < 0; cortos espejo en futuros) gana si el movimiento por operación supera con holgura el costo", "grid": {"bar": ["1h", "4h", "1d"]}},
+  "F2_tsmom": {"hypothesis": "H2 momentum de serie temporal: el signo del retorno de L días predice el siguiente día (evidencia publicada en cripto); posición larga si retorno L > 0 (corta si < 0 en futuros/swap), revisión diaria", "grid": {"lookback_days": [20, 60, 120]}},
+  "F3_tsmom_vol": {"hypothesis": "H3 control de riesgo: F2 con tamaño = min(1, objetivo / volatilidad realizada 30 d) reduce drawdown sin anular la expectativa; L = el elegido en F2 entrenamiento", "grid": {"target_vol_annual": [0.4, 0.8]}},
+  "F4_xs_mom": {"hypothesis": "H4 selección de mercados: rotación semanal a los 3 activos con mayor retorno de L días, solo si ese retorno es > 0 (si no, efectivo)", "grid": {"lookback_days": [14, 28, 56]}},
+  "F5_carry": {"hypothesis": "H5 carry de financiación: largo spot + corto perpetuo del mismo activo (neutral al precio) cobra la financiación cuando es positiva y persistente; entrar si la media de 7 días anualizada > umbral, salir si < 0; costo = 4 lados (spot + perpetuo, entrada y salida)", "grid": {"threshold_annual": [0.1, 0.2]}, "markets": ["mexc_spot+mexc_futures", "okx_spot+okx_swap"]}
+ },
+ "budget": {
+  "configs_max_per_market": 13,
+  "configs_note": "F1 3 + F2 3 + F3 2 + F4 3 = 11 por mercado direccional; F5 2 por par de mercados. Total como máximo 4 x 11 + 2 x 2 = 48 configuraciones en entrenamiento. No se añaden variantes después de ver selección o prueba.",
+  "compute": "menos de 2 h de CPU en total; sin dependencias nuevas (numpy/pandas ya instalados)",
+  "time_budget": "esta ejecución (28/11): diagnóstico + búsqueda + integración; la validación prospectiva necesita >= 90 días de calendario"
+ },
+
+ "train_choice": "por familia y mercado, la variante con mayor Sharpe neto (rendimientos diarios) en entrenamiento con al menos 30 operaciones (empate: la primera)",
+ "selection_pass": "Sharpe neto > 0 en selección y (Sharpe > Sharpe de buy_and_hold o drawdown máximo < 0,6 x el de buy_and_hold); como máximo 2 por mercado (mayor Sharpe de selección) pasan a prueba",
+ "test_rule": "la prueba se examina UNA sola vez por mercado (test-examined.json; el script se niega a repetirla). Criterios de aceptación, todos a la vez:",
+ "acceptance": {
+  "1_expectancy": "rendimiento neto medio > 0 y límite inferior del IC 95 % (bootstrap por bloques semanales, 4000 réplicas, semilla 20261128) del rendimiento anualizado > 0  [corrección de Bonferroni por 2 candidatos por mercado]",
+  "2_sample": ">= 30 operaciones y >= 365 días en prueba",
+  "3_risk": "drawdown máximo en prueba <= 30 % (spot, solo largos), <= 25 % (futuros/swap), <= 10 % (carry)",
+  "3b_vs_reference": "Sharpe > Sharpe de buy_and_hold y drawdown máximo < el de buy_and_hold en el mismo segmento",
+  "4_cost_stress": "rendimiento neto medio > 0 con comisiones x2 y deslizamiento x3, y también con ejecución retrasada 1 h",
+  "5_prospective": "PENDIENTE por diseño: paper con parámetros congelados (SHA-256), >= 90 días y >= 20 operaciones; aceptación: rendimiento paper no inferior al percentil 5 de la distribución bootstrap de la prueba para ese horizonte, costo realizado por lado <= 1,5 x el supuesto, 100 % de decisiones reproducibles con la repetición, 0 errores de integridad",
+  "6_stability": "pruebas automáticas: decisiones deterministas, reproducibles desde datos guardados, auditables (registro con hash de parámetros y de los datos de entrada)"
+ },
+ "reporting": "se informa todo lo probado (incluidas variantes descartadas), el número de configuraciones, el Sharpe deflactado (Bailey y López de Prado) de cada candidato con N = configuraciones del mercado, y qué falla en cada criterio",
+ "otherwise": "si ningún candidato cumple 1–4, no se recomienda operar; se deja en observación prospectiva el mejor candidato de selección (sin aprobación) y se plantea el siguiente experimento con su causa"
+}
