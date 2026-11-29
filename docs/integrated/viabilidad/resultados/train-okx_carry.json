@@ -1,0 +1,67 @@
+{
+ "stage": "train",
+ "market": "okx_carry",
+ "protocol_sha256": "b801eca66567d4e680db2cb0b610dea57842786842600fc6d00562cb2d4401e4",
+ "segment": [
+  "2022-01-01T00:00:00",
+  "2024-07-01T00:00:00"
+ ],
+ "n_configs": 2,
+ "trial_sr_var": 0.002404791002736858,
+ "reference_buy_and_hold": null,
+ "results": {
+  "F5_carry(threshold_annual=0.1)": {
+   "family": "F5_carry",
+   "params": {
+    "threshold_annual": 0.1
+   },
+   "days": 913,
+   "trades": 65,
+   "ann_return": 0.0251,
+   "ann_ci95": [
+    0.0174,
+    0.0336
+   ],
+   "total_return": 0.0649,
+   "ann_vol": 0.0031,
+   "sharpe": 8.005,
+   "max_drawdown": 0.0015,
+   "gross_ann": 0.0001,
+   "cost_ann": 0.0043,
+   "funding_ann": -0.0294,
+   "turnover_ann": 2.25,
+   "avg_exposure": 0.236,
+   "skew": 2.712,
+   "kurtosis": 18.499,
+   "funding_coverage": 0.993
+  },
+  "F5_carry(threshold_annual=0.2)": {
+   "family": "F5_carry",
+   "params": {
+    "threshold_annual": 0.2
+   },
+   "days": 913,
+   "trades": 16,
+   "ann_return": 0.0183,
+   "ann_ci95": [
+    0.0113,
+    0.0264
+   ],
+   "total_return": 0.0468,
+   "ann_vol": 0.0027,
+   "sharpe": 6.68,
+   "max_drawdown": 0.0006,
+   "gross_ann": -0.0,
+   "cost_ann": 0.001,
+   "funding_ann": -0.0193,
+   "turnover_ann": 0.54,
+   "avg_exposure": 0.108,
+   "skew": 4.466,
+   "kurtosis": 30.728,
+   "funding_coverage": 0.993
+  }
+ },
+ "chosen": {
+  "F5_carry": "F5_carry(threshold_annual=0.1)"
+ }
+}

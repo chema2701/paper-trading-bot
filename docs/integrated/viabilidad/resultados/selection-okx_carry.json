@@ -1,0 +1,40 @@
+{
+ "stage": "selection",
+ "market": "okx_carry",
+ "protocol_sha256": "b801eca66567d4e680db2cb0b610dea57842786842600fc6d00562cb2d4401e4",
+ "segment": [
+  "2024-07-01T00:00:00",
+  "2025-07-01T00:00:00"
+ ],
+ "reference_buy_and_hold": null,
+ "results": {
+  "F5_carry(threshold_annual=0.1)": {
+   "family": "F5_carry",
+   "params": {
+    "threshold_annual": 0.1
+   },
+   "days": 366,
+   "trades": 27,
+   "ann_return": 0.0172,
+   "ann_ci95": [
+    0.0093,
+    0.0265
+   ],
+   "total_return": 0.0174,
+   "ann_vol": 0.0023,
+   "sharpe": 7.393,
+   "max_drawdown": 0.0008,
+   "gross_ann": 0.0001,
+   "cost_ann": 0.0043,
+   "funding_ann": -0.0213,
+   "turnover_ann": 1.83,
+   "avg_exposure": 0.229,
+   "skew": 1.424,
+   "kurtosis": 17.789,
+   "funding_coverage": 1.0
+  }
+ },
+ "passed_to_test": [
+  "F5_carry(threshold_annual=0.1)"
+ ]
+}

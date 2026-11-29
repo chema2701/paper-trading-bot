@@ -1,0 +1,362 @@
+{
+ "stage": "test",
+ "market": "mexc_spot",
+ "protocol_sha256": "b801eca66567d4e680db2cb0b610dea57842786842600fc6d00562cb2d4401e4",
+ "segment": [
+  "2025-07-01T00:00:00",
+  "2026-11-28T00:00:00"
+ ],
+ "reference_buy_and_hold": {
+  "days": 515,
+  "trades": 12,
+  "ann_return": -0.299,
+  "ann_ci95": [
+   -1.2066,
+   0.5868
+  ],
+  "total_return": -0.475,
+  "ann_vol": 0.5586,
+  "sharpe": -0.535,
+  "max_drawdown": 0.6714,
+  "gross_ann": -0.3018,
+  "cost_ann": 0.0005,
+  "funding_ann": 0.0,
+  "turnover_ann": 0.0,
+  "avg_exposure": 1.0,
+  "skew": -0.337,
+  "kurtosis": 7.369
+ },
+ "results": {
+  "F1_ema_lenta(bar=1d)": {
+   "family": "F1_ema_lenta",
+   "params": {
+    "bar": "1d"
+   },
+   "days": 515,
+   "trades": 145,
+   "ann_return": 0.0208,
+   "ann_ci95": [
+    -0.3327,
+    0.3885
+   ],
+   "total_return": -0.0022,
+   "ann_vol": 0.2111,
+   "sharpe": 0.099,
+   "max_drawdown": 0.2524,
+   "gross_ann": 0.0346,
+   "cost_ann": 0.012,
+   "funding_ann": 0.0,
+   "turnover_ann": 16.95,
+   "avg_exposure": 0.233,
+   "skew": -0.429,
+   "kurtosis": 13.666,
+   "dsr": 0.181,
+   "psr": 0.5465,
+   "stress_costs": {
+    "days": 515,
+    "trades": 145,
+    "ann_return": 0.0054,
+    "ann_ci95": [
+     -0.3484,
+     0.3705
+    ],
+    "total_return": -0.0236,
+    "ann_vol": 0.2111,
+    "sharpe": 0.025,
+    "max_drawdown": 0.2635,
+    "gross_ann": 0.0346,
+    "cost_ann": 0.0274,
+    "funding_ann": 0.0,
+    "turnover_ann": 16.95,
+    "avg_exposure": 0.233,
+    "skew": -0.44,
+    "kurtosis": 13.659
+   },
+   "delayed_1h": {
+    "days": 515,
+    "trades": 145,
+    "ann_return": 0.0213,
+    "ann_ci95": [
+     -0.3244,
+     0.3825
+    ],
+    "total_return": -0.0012,
+    "ann_vol": 0.2104,
+    "sharpe": 0.101,
+    "max_drawdown": 0.2439,
+    "gross_ann": 0.0353,
+    "cost_ann": 0.012,
+    "funding_ann": 0.0,
+    "turnover_ann": 16.95,
+    "avg_exposure": 0.233,
+    "skew": -0.455,
+    "kurtosis": 13.687
+   }
+  },
+  "F2_tsmom(lookback_days=120)": {
+   "family": "F2_tsmom",
+   "params": {
+    "lookback_days": 120
+   },
+   "days": 515,
+   "trades": 67,
+   "ann_return": -0.1414,
+   "ann_ci95": [
+    -0.6807,
+    0.3707
+   ],
+   "total_return": -0.2419,
+   "ann_vol": 0.3276,
+   "sharpe": -0.432,
+   "max_drawdown": 0.4809,
+   "gross_ann": -0.1392,
+   "cost_ann": 0.0055,
+   "funding_ann": 0.0,
+   "turnover_ann": 7.62,
+   "avg_exposure": 0.387,
+   "skew": -1.72,
+   "kurtosis": 19.766,
+   "dsr": 0.0581,
+   "psr": 0.3009,
+   "stress_costs": {
+    "days": 515,
+    "trades": 67,
+    "ann_return": -0.1484,
+    "ann_ci95": [
+     -0.6859,
+     0.3624
+    ],
+    "total_return": -0.2493,
+    "ann_vol": 0.3275,
+    "sharpe": -0.453,
+    "max_drawdown": 0.4849,
+    "gross_ann": -0.1392,
+    "cost_ann": 0.0125,
+    "funding_ann": 0.0,
+    "turnover_ann": 7.62,
+    "avg_exposure": 0.387,
+    "skew": -1.72,
+    "kurtosis": 19.766
+   },
+   "delayed_1h": {
+    "days": 515,
+    "trades": 70,
+    "ann_return": -0.1414,
+    "ann_ci95": [
+     -0.6799,
+     0.3726
+    ],
+    "total_return": -0.2418,
+    "ann_vol": 0.3274,
+    "sharpe": -0.432,
+    "max_drawdown": 0.4819,
+    "gross_ann": -0.1388,
+    "cost_ann": 0.0057,
+    "funding_ann": 0.0,
+    "turnover_ann": 7.8,
+    "avg_exposure": 0.387,
+    "skew": -1.717,
+    "kurtosis": 19.799
+   }
+  },
+  "F3_tsmom_vol(lookback_days=120,target_vol_annual=0.4)": {
+   "family": "F3_tsmom_vol",
+   "params": {
+    "lookback_days": 120,
+    "target_vol_annual": 0.4
+   },
+   "days": 515,
+   "trades": 67,
+   "ann_return": -0.0828,
+   "ann_ci95": [
+    -0.4425,
+    0.2575
+   ],
+   "total_return": -0.1363,
+   "ann_vol": 0.2038,
+   "sharpe": -0.406,
+   "max_drawdown": 0.3346,
+   "gross_ann": -0.08,
+   "cost_ann": 0.0049,
+   "funding_ann": 0.0,
+   "turnover_ann": 6.8,
+   "avg_exposure": 0.268,
+   "skew": -2.142,
+   "kurtosis": 22.012,
+   "dsr": 0.0611,
+   "psr": 0.3111,
+   "stress_costs": {
+    "days": 515,
+    "trades": 67,
+    "ann_return": -0.0891,
+    "ann_ci95": [
+     -0.4488,
+     0.2508
+    ],
+    "total_return": -0.1439,
+    "ann_vol": 0.2038,
+    "sharpe": -0.437,
+    "max_drawdown": 0.339,
+    "gross_ann": -0.08,
+    "cost_ann": 0.0112,
+    "funding_ann": 0.0,
+    "turnover_ann": 6.8,
+    "avg_exposure": 0.268,
+    "skew": -2.143,
+    "kurtosis": 22.014
+   },
+   "delayed_1h": {
+    "days": 515,
+    "trades": 70,
+    "ann_return": -0.0817,
+    "ann_ci95": [
+     -0.4385,
+     0.2579
+    ],
+    "total_return": -0.1349,
+    "ann_vol": 0.2034,
+    "sharpe": -0.402,
+    "max_drawdown": 0.3368,
+    "gross_ann": -0.0787,
+    "cost_ann": 0.0051,
+    "funding_ann": 0.0,
+    "turnover_ann": 6.92,
+    "avg_exposure": 0.268,
+    "skew": -2.134,
+    "kurtosis": 22.079
+   }
+  },
+  "F4_xs_mom(lookback_days=28)": {
+   "family": "F4_xs_mom",
+   "params": {
+    "lookback_days": 28
+   },
+   "days": 515,
+   "trades": 70,
+   "ann_return": -0.1295,
+   "ann_ci95": [
+    -0.8368,
+    0.5872
+   ],
+   "total_return": -0.283,
+   "ann_vol": 0.4602,
+   "sharpe": -0.281,
+   "max_drawdown": 0.585,
+   "gross_ann": -0.1105,
+   "cost_ann": 0.0232,
+   "funding_ann": 0.0,
+   "turnover_ann": 32.37,
+   "avg_exposure": 0.687,
+   "skew": -0.119,
+   "kurtosis": 9.885,
+   "dsr": 0.0863,
+   "psr": 0.3691,
+   "stress_costs": {
+    "days": 515,
+    "trades": 70,
+    "ann_return": -0.1593,
+    "ann_ci95": [
+     -0.8668,
+     0.5574
+    ],
+    "total_return": -0.3125,
+    "ann_vol": 0.4602,
+    "sharpe": -0.346,
+    "max_drawdown": 0.5944,
+    "gross_ann": -0.1105,
+    "cost_ann": 0.0529,
+    "funding_ann": 0.0,
+    "turnover_ann": 32.37,
+    "avg_exposure": 0.687,
+    "skew": -0.12,
+    "kurtosis": 9.887
+   },
+   "delayed_1h": {
+    "days": 515,
+    "trades": 70,
+    "ann_return": -0.1405,
+    "ann_ci95": [
+     -0.8483,
+     0.5803
+    ],
+    "total_return": -0.294,
+    "ann_vol": 0.4601,
+    "sharpe": -0.305,
+    "max_drawdown": 0.5981,
+    "gross_ann": -0.1214,
+    "cost_ann": 0.0232,
+    "funding_ann": 0.0,
+    "turnover_ann": 32.37,
+    "avg_exposure": 0.687,
+    "skew": -0.098,
+    "kurtosis": 9.87
+   }
+  }
+ },
+ "verdict": {
+  "F1_ema_lenta(bar=1d)": {
+   "eligible": true,
+   "checks": {
+    "1_expectancy": false,
+    "2_sample": true,
+    "3_risk": true,
+    "3b_vs_reference": true,
+    "4_cost_stress": true
+   },
+   "accepted_1_to_4": false,
+   "failed": [
+    "1_expectancy"
+   ]
+  },
+  "F2_tsmom(lookback_days=120)": {
+   "eligible": false,
+   "checks": {
+    "1_expectancy": false,
+    "2_sample": true,
+    "3_risk": false,
+    "3b_vs_reference": true,
+    "4_cost_stress": false
+   },
+   "accepted_1_to_4": false,
+   "failed": [
+    "1_expectancy",
+    "3_risk",
+    "4_cost_stress",
+    "no pasó la selección"
+   ]
+  },
+  "F3_tsmom_vol(lookback_days=120,target_vol_annual=0.4)": {
+   "eligible": false,
+   "checks": {
+    "1_expectancy": false,
+    "2_sample": true,
+    "3_risk": false,
+    "3b_vs_reference": true,
+    "4_cost_stress": false
+   },
+   "accepted_1_to_4": false,
+   "failed": [
+    "1_expectancy",
+    "3_risk",
+    "4_cost_stress",
+    "no pasó la selección"
+   ]
+  },
+  "F4_xs_mom(lookback_days=28)": {
+   "eligible": true,
+   "checks": {
+    "1_expectancy": false,
+    "2_sample": true,
+    "3_risk": false,
+    "3b_vs_reference": true,
+    "4_cost_stress": false
+   },
+   "accepted_1_to_4": false,
+   "failed": [
+    "1_expectancy",
+    "3_risk",
+    "4_cost_stress"
+   ]
+  }
+ }
+}

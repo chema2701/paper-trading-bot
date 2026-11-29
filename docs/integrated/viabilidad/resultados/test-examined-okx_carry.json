@@ -1,0 +1,11 @@
+{
+ "examined_at": "2026-11-29T02:25:02.254073+00:00",
+ "protocol_sha256": "b801eca66567d4e680db2cb0b610dea57842786842600fc6d00562cb2d4401e4",
+ "segment": [
+  "2025-07-01T00:00:00",
+  "2026-11-28T00:00:00"
+ ],
+ "eligible": [
+  "F5_carry(threshold_annual=0.1)"
+ ]
+}

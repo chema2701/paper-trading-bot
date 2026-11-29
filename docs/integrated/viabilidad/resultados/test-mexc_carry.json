@@ -1,0 +1,97 @@
+{
+ "stage": "test",
+ "market": "mexc_carry",
+ "protocol_sha256": "b801eca66567d4e680db2cb0b610dea57842786842600fc6d00562cb2d4401e4",
+ "segment": [
+  "2025-07-01T00:00:00",
+  "2026-11-28T00:00:00"
+ ],
+ "reference_buy_and_hold": null,
+ "results": {
+  "F5_carry(threshold_annual=0.1)": {
+   "family": "F5_carry",
+   "params": {
+    "threshold_annual": 0.1
+   },
+   "days": 515,
+   "trades": 20,
+   "ann_return": 0.0052,
+   "ann_ci95": [
+    0.0029,
+    0.0078
+   ],
+   "total_return": 0.0074,
+   "ann_vol": 0.0011,
+   "sharpe": 4.677,
+   "max_drawdown": 0.0007,
+   "gross_ann": 0.0009,
+   "cost_ann": 0.0015,
+   "funding_ann": -0.0058,
+   "turnover_ann": 1.06,
+   "avg_exposure": 0.106,
+   "skew": 2.709,
+   "kurtosis": 23.132,
+   "funding_coverage": 1.0,
+   "dsr": 1.0,
+   "psr": 1.0,
+   "stress_costs": {
+    "days": 515,
+    "trades": 20,
+    "ann_return": 0.0032,
+    "ann_ci95": [
+     0.0005,
+     0.006
+    ],
+    "total_return": 0.0046,
+    "ann_vol": 0.0013,
+    "sharpe": 2.466,
+    "max_drawdown": 0.0018,
+    "gross_ann": 0.0009,
+    "cost_ann": 0.0035,
+    "funding_ann": -0.0058,
+    "turnover_ann": 1.06,
+    "avg_exposure": 0.106,
+    "skew": 0.297,
+    "kurtosis": 20.789,
+    "funding_coverage": 1.0
+   },
+   "delayed_1h": {
+    "days": 515,
+    "trades": 20,
+    "ann_return": 0.0054,
+    "ann_ci95": [
+     0.0031,
+     0.008
+    ],
+    "total_return": 0.0076,
+    "ann_vol": 0.0011,
+    "sharpe": 4.875,
+    "max_drawdown": 0.0006,
+    "gross_ann": 0.0011,
+    "cost_ann": 0.0015,
+    "funding_ann": -0.0058,
+    "turnover_ann": 1.06,
+    "avg_exposure": 0.106,
+    "skew": 3.016,
+    "kurtosis": 24.189,
+    "funding_coverage": 1.0
+   }
+  }
+ },
+ "verdict": {
+  "F5_carry(threshold_annual=0.1)": {
+   "eligible": true,
+   "checks": {
+    "1_expectancy": true,
+    "2_sample": false,
+    "3_risk": true,
+    "3b_vs_reference": true,
+    "4_cost_stress": true
+   },
+   "accepted_1_to_4": false,
+   "failed": [
+    "2_sample"
+   ]
+  }
+ }
+}

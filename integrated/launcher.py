@@ -8,11 +8,11 @@ import sys
 import webbrowser
 from pathlib import Path
 
-RELEASE='paper-20261126-phone-alerts-v1'
+RELEASE='paper-20261129-viability-v1'
 ROOT=Path(__file__).resolve().parents[1]
 # Packages imported by the server process (directly or lazily). Static files are
 # read from disk on every request, so they are not part of the loaded code.
-CODE_PACKAGES=('alerts','broker','dashboard','execution','integrated','mexc','multiasset','neural_view','observation','okx','research')
+CODE_PACKAGES=('alerts','broker','dashboard','execution','integrated','mexc','multiasset','neural_view','observation','okx','research','viability')
 
 
 def code_fingerprint(root=ROOT):

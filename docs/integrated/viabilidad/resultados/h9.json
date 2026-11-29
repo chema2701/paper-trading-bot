@@ -1,0 +1,199 @@
+{
+ "hypothesis": "H9",
+ "segment": [
+  "2018-01-01T00:00:00",
+  "2022-01-01T00:00:00"
+ ],
+ "first_candle": {
+  "BTC": "2018-01-11",
+  "ETH": "2018-01-11",
+  "SOL": "2020-10-01",
+  "XRP": "2020-01-01",
+  "DOGE": "2019-07-18",
+  "ADA": "2020-01-01",
+  "LTC": "2020-01-02",
+  "LINK": "2020-01-01",
+  "AVAX": "2020-09-23",
+  "DOT": "2020-08-23",
+  "TRX": "2020-01-01"
+ },
+ "results": {
+  "mexc_spot": {
+   "strategy": {
+    "days": 1461,
+    "trades": 266,
+    "ann_return": 0.7359,
+    "ann_ci95": [
+     0.2459,
+     1.2608
+    ],
+    "total_return": 11.45,
+    "ann_vol": 0.4578,
+    "sharpe": 1.607,
+    "max_drawdown": 0.3956,
+    "gross_ann": 0.7491,
+    "cost_ann": 0.0133,
+    "funding_ann": 0.0,
+    "turnover_ann": 18.96,
+    "avg_exposure": 0.319,
+    "skew": -0.177,
+    "kurtosis": 16.519,
+    "by_year": {
+     "2018": -0.158,
+     "2019": 0.4626,
+     "2020": 1.0895,
+     "2021": 3.8383
+    }
+   },
+   "buy_and_hold": {
+    "days": 1461,
+    "trades": 11,
+    "ann_return": 1.0829,
+    "ann_ci95": [
+     0.2286,
+     1.9273
+    ],
+    "total_return": 15.2026,
+    "ann_vol": 0.8714,
+    "sharpe": 1.243,
+    "max_drawdown": 0.8139,
+    "gross_ann": 1.0835,
+    "cost_ann": 0.0006,
+    "funding_ann": 0.0,
+    "turnover_ann": 0.92,
+    "avg_exposure": 0.952,
+    "skew": -0.159,
+    "kurtosis": 15.366,
+    "by_year": {
+     "2018": -0.7251,
+     "2019": 0.4418,
+     "2020": 2.4809,
+     "2021": 10.7452
+    }
+   },
+   "acceptance_H9": {
+    "net_positive": true,
+    "dd_below_buy_and_hold": true,
+    "passed": true
+   }
+  },
+  "mexc_futures": {
+   "strategy": {
+    "days": 1461,
+    "trades": 406,
+    "ann_return": 0.7175,
+    "ann_ci95": [
+     0.122,
+     1.3576
+    ],
+    "total_return": 7.0731,
+    "ann_vol": 0.6257,
+    "sharpe": 1.147,
+    "max_drawdown": 0.4519,
+    "gross_ann": 0.8721,
+    "cost_ann": 0.0226,
+    "funding_ann": 0.1321,
+    "turnover_ann": 32.22,
+    "avg_exposure": 0.625,
+    "skew": 0.249,
+    "kurtosis": 11.978,
+    "by_year": {
+     "2018": 0.3488,
+     "2019": 0.4285,
+     "2020": 0.3671,
+     "2021": 2.0649
+    }
+   },
+   "buy_and_hold": {
+    "days": 1461,
+    "trades": 11,
+    "ann_return": 0.8979,
+    "ann_ci95": [
+     0.0597,
+     1.7276
+    ],
+    "total_return": 6.7848,
+    "ann_vol": 0.8696,
+    "sharpe": 1.033,
+    "max_drawdown": 0.8261,
+    "gross_ann": 1.0835,
+    "cost_ann": 0.0006,
+    "funding_ann": 0.185,
+    "turnover_ann": 0.92,
+    "avg_exposure": 0.952,
+    "skew": -0.148,
+    "kurtosis": 15.377,
+    "by_year": {
+     "2018": -0.7485,
+     "2019": 0.2979,
+     "2020": 1.92,
+     "2021": 7.1688
+    }
+   },
+   "acceptance_H9": {
+    "net_positive": true,
+    "dd_below_buy_and_hold": true,
+    "passed": true
+   }
+  },
+  "okx_spot": {
+   "strategy": {
+    "days": 1461,
+    "trades": 266,
+    "ann_return": 0.7264,
+    "ann_ci95": [
+     0.2365,
+     1.2527
+    ],
+    "total_return": 10.9869,
+    "ann_vol": 0.4578,
+    "sharpe": 1.587,
+    "max_drawdown": 0.3992,
+    "gross_ann": 0.7491,
+    "cost_ann": 0.0227,
+    "funding_ann": 0.0,
+    "turnover_ann": 18.96,
+    "avg_exposure": 0.319,
+    "skew": -0.179,
+    "kurtosis": 16.533,
+    "by_year": {
+     "2018": -0.1601,
+     "2019": 0.4485,
+     "2020": 1.0627,
+     "2021": 3.7772
+    }
+   },
+   "buy_and_hold": {
+    "days": 1461,
+    "trades": 11,
+    "ann_return": 1.0824,
+    "ann_ci95": [
+     0.2284,
+     1.927
+    ],
+    "total_return": 15.1728,
+    "ann_vol": 0.8714,
+    "sharpe": 1.242,
+    "max_drawdown": 0.8139,
+    "gross_ann": 1.0835,
+    "cost_ann": 0.0011,
+    "funding_ann": 0.0,
+    "turnover_ann": 0.92,
+    "avg_exposure": 0.952,
+    "skew": -0.159,
+    "kurtosis": 15.366,
+    "by_year": {
+     "2018": -0.7253,
+     "2019": 0.4414,
+     "2020": 2.4774,
+     "2021": 10.7452
+    }
+   },
+   "acceptance_H9": {
+    "net_positive": true,
+    "dd_below_buy_and_hold": true,
+    "passed": true
+   }
+  }
+ }
+}

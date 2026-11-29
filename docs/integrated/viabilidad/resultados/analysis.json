@@ -1,0 +1,1833 @@
+{
+ "note": "descriptivo, a posteriori: no se usa para elegir",
+ "results": {
+  "mexc_spot": {
+   "F1_ema_lenta(bar=1d)": {
+    "by_year": {
+     "2022": -0.1961,
+     "2023": 0.5177,
+     "2024": 0.7894,
+     "2025": -0.149,
+     "2026": -0.0063
+    },
+    "by_segment": {
+     "train": {
+      "by_asset": {
+       "XRP": -0.0419,
+       "LTC": -0.023,
+       "ETH": -0.0061,
+       "LINK": 0.0145,
+       "TRX": 0.0148,
+       "DOGE": 0.0226,
+       "BNB": 0.0415,
+       "BTC": 0.0439,
+       "DOT": 0.056,
+       "ADA": 0.0738,
+       "SOL": 0.1254,
+       "AVAX": 0.1336
+      }
+     },
+     "selection": {
+      "by_asset": {
+       "BNB": -0.0158,
+       "LTC": -0.008,
+       "ETH": -0.0032,
+       "AVAX": 0.0026,
+       "LINK": 0.0079,
+       "SOL": 0.0116,
+       "DOT": 0.0191,
+       "BTC": 0.0221,
+       "ADA": 0.044,
+       "TRX": 0.0583,
+       "DOGE": 0.0756,
+       "XRP": 0.0984
+      }
+     },
+     "test": {
+      "by_asset": {
+       "DOT": -0.0259,
+       "DOGE": -0.0203,
+       "ADA": -0.0169,
+       "LTC": -0.0109,
+       "XRP": -0.0079,
+       "BTC": -0.0012,
+       "TRX": 0.0042,
+       "SOL": 0.0075,
+       "AVAX": 0.0238,
+       "BNB": 0.0239,
+       "ETH": 0.0243,
+       "LINK": 0.0315
+      }
+     }
+    },
+    "by_regime": {
+     "train": {
+      "alcista (BTC > media 200 d)": {
+       "days": 475,
+       "ann_mean": 0.4761
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 436,
+       "ann_mean": -0.148
+      }
+     },
+     "selection": {
+      "alcista (BTC > media 200 d)": {
+       "days": 257,
+       "ann_mean": 0.4464
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 108,
+       "ann_mean": -0.0406
+      }
+     },
+     "test": {
+      "alcista (BTC > media 200 d)": {
+       "days": 207,
+       "ann_mean": 0.1305
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 308,
+       "ann_mean": -0.0527
+      }
+     }
+    }
+   },
+   "F2_tsmom(lookback_days=120)": {
+    "by_year": {
+     "2022": -0.0912,
+     "2023": 0.7004,
+     "2024": 0.7385,
+     "2025": -0.2268,
+     "2026": -0.2403
+    },
+    "by_segment": {
+     "train": {
+      "by_asset": {
+       "XRP": -0.0293,
+       "DOT": -0.0243,
+       "TRX": 0.0024,
+       "LTC": 0.0197,
+       "ADA": 0.048,
+       "LINK": 0.061,
+       "BNB": 0.0677,
+       "ETH": 0.076,
+       "DOGE": 0.0796,
+       "AVAX": 0.0924,
+       "BTC": 0.0998,
+       "SOL": 0.2337
+      }
+     },
+     "selection": {
+      "by_asset": {
+       "ETH": -0.0315,
+       "SOL": -0.023,
+       "BNB": -0.0189,
+       "AVAX": -0.0162,
+       "DOT": -0.0085,
+       "LINK": 0.0012,
+       "BTC": 0.0209,
+       "LTC": 0.0303,
+       "DOGE": 0.0622,
+       "TRX": 0.0702,
+       "ADA": 0.0744,
+       "XRP": 0.1235
+      }
+     },
+     "test": {
+      "by_asset": {
+       "ADA": -0.069,
+       "XRP": -0.0386,
+       "DOT": -0.0353,
+       "AVAX": -0.0312,
+       "LTC": -0.0235,
+       "BTC": -0.0225,
+       "DOGE": -0.0162,
+       "SOL": -0.0091,
+       "TRX": 0.0032,
+       "ETH": 0.0036,
+       "BNB": 0.0131,
+       "LINK": 0.0215
+      }
+     }
+    },
+    "by_regime": {
+     "train": {
+      "alcista (BTC > media 200 d)": {
+       "days": 475,
+       "ann_mean": 0.5453
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 436,
+       "ann_mean": -0.0001
+      }
+     },
+     "selection": {
+      "alcista (BTC > media 200 d)": {
+       "days": 257,
+       "ann_mean": 0.3482
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 108,
+       "ann_mean": 0.0406
+      }
+     },
+     "test": {
+      "alcista (BTC > media 200 d)": {
+       "days": 207,
+       "ann_mean": -0.2355
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 308,
+       "ann_mean": -0.0781
+      }
+     }
+    }
+   },
+   "F3_tsmom_vol(lookback_days=120,target_vol_annual=0.4)": {
+    "by_year": {
+     "2022": -0.0458,
+     "2023": 0.4188,
+     "2024": 0.5703,
+     "2025": -0.0381,
+     "2026": -0.1762
+    },
+    "by_segment": {
+     "train": {
+      "by_asset": {
+       "DOT": -0.0028,
+       "TRX": 0.0135,
+       "LTC": 0.018,
+       "XRP": 0.0197,
+       "AVAX": 0.0363,
+       "LINK": 0.0376,
+       "ADA": 0.0389,
+       "DOGE": 0.0561,
+       "BNB": 0.0563,
+       "ETH": 0.0732,
+       "BTC": 0.0831,
+       "SOL": 0.1169
+      }
+     },
+     "selection": {
+      "by_asset": {
+       "ETH": -0.0186,
+       "BNB": -0.0135,
+       "AVAX": -0.0063,
+       "DOT": -0.0053,
+       "SOL": -0.0003,
+       "LINK": 0.0018,
+       "LTC": 0.0159,
+       "BTC": 0.0191,
+       "DOGE": 0.0229,
+       "ADA": 0.0403,
+       "XRP": 0.0656,
+       "TRX": 0.0757
+      }
+     },
+     "test": {
+      "by_asset": {
+       "ADA": -0.0422,
+       "XRP": -0.0238,
+       "BTC": -0.0216,
+       "DOT": -0.018,
+       "SOL": -0.0151,
+       "AVAX": -0.0132,
+       "DOGE": -0.0102,
+       "ETH": -0.0054,
+       "LTC": -0.0042,
+       "TRX": 0.0033,
+       "LINK": 0.0109,
+       "BNB": 0.0198
+      }
+     }
+    },
+    "by_regime": {
+     "train": {
+      "alcista (BTC > media 200 d)": {
+       "days": 475,
+       "ann_mean": 0.4021
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 436,
+       "ann_mean": 0.0154
+      }
+     },
+     "selection": {
+      "alcista (BTC > media 200 d)": {
+       "days": 257,
+       "ann_mean": 0.2425
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 108,
+       "ann_mean": 0.0744
+      }
+     },
+     "test": {
+      "alcista (BTC > media 200 d)": {
+       "days": 207,
+       "ann_mean": -0.1004
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 308,
+       "ann_mean": -0.0709
+      }
+     }
+    }
+   },
+   "F4_xs_mom(lookback_days=28)": {
+    "by_year": {
+     "2022": -0.311,
+     "2023": 2.1163,
+     "2024": 0.7792,
+     "2025": -0.2038,
+     "2026": -0.3593
+    },
+    "by_segment": {
+     "train": {
+      "by_asset": {
+       "ADA": -0.1434,
+       "DOGE": -0.1065,
+       "DOT": -0.0743,
+       "BNB": -0.0045,
+       "LTC": 0.028,
+       "TRX": 0.0446,
+       "XRP": 0.0553,
+       "ETH": 0.0918,
+       "BTC": 0.1985,
+       "LINK": 0.2026,
+       "AVAX": 0.3163,
+       "SOL": 0.413
+      }
+     },
+     "selection": {
+      "by_asset": {
+       "DOT": -0.144,
+       "LTC": -0.0501,
+       "ETH": -0.0381,
+       "BNB": 0.0166,
+       "TRX": 0.0233,
+       "LINK": 0.0379,
+       "BTC": 0.0491,
+       "SOL": 0.0492,
+       "AVAX": 0.0733,
+       "ADA": 0.1167,
+       "XRP": 0.2208,
+       "DOGE": 0.3438
+      }
+     },
+     "test": {
+      "by_asset": {
+       "AVAX": -0.14,
+       "LTC": -0.1141,
+       "ADA": -0.0926,
+       "DOT": -0.0876,
+       "DOGE": -0.0844,
+       "TRX": -0.0113,
+       "BNB": 0.0071,
+       "XRP": 0.0155,
+       "LINK": 0.0207,
+       "BTC": 0.0492,
+       "SOL": 0.0596,
+       "ETH": 0.1901
+      }
+     }
+    },
+    "by_regime": {
+     "train": {
+      "alcista (BTC > media 200 d)": {
+       "days": 475,
+       "ann_mean": 0.732
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 436,
+       "ann_mean": 0.0446
+      }
+     },
+     "selection": {
+      "alcista (BTC > media 200 d)": {
+       "days": 257,
+       "ann_mean": 0.4861
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 108,
+       "ann_mean": 1.04
+      }
+     },
+     "test": {
+      "alcista (BTC > media 200 d)": {
+       "days": 207,
+       "ann_mean": 0.4736
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 308,
+       "ann_mean": -0.534
+      }
+     }
+    }
+   },
+   "buy_and_hold": {
+    "by_year": {
+     "2022": -0.6307,
+     "2023": 1.4451,
+     "2024": 0.9752,
+     "2025": -0.3061,
+     "2026": -0.391
+    },
+    "by_segment": {
+     "train": {
+      "by_asset": {
+       "DOT": -0.03,
+       "ADA": -0.0133,
+       "AVAX": 0.0054,
+       "XRP": 0.0133,
+       "LTC": 0.0256,
+       "ETH": 0.0517,
+       "BTC": 0.0525,
+       "BNB": 0.0671,
+       "LINK": 0.0678,
+       "DOGE": 0.0849,
+       "TRX": 0.0916,
+       "SOL": 0.1406
+      }
+     },
+     "selection": {
+      "by_asset": {
+       "DOT": -0.014,
+       "ETH": -0.0049,
+       "AVAX": -0.0011,
+       "BNB": 0.0237,
+       "LINK": 0.0366,
+       "SOL": 0.039,
+       "LTC": 0.0447,
+       "BTC": 0.0555,
+       "DOGE": 0.0693,
+       "ADA": 0.0818,
+       "TRX": 0.0828,
+       "XRP": 0.1725
+      }
+     },
+     "test": {
+      "by_asset": {
+       "DOT": -0.0956,
+       "ADA": -0.0763,
+       "DOGE": -0.0554,
+       "AVAX": -0.0485,
+       "XRP": -0.0464,
+       "BTC": -0.0383,
+       "SOL": -0.0377,
+       "LTC": -0.0285,
+       "ETH": -0.0124,
+       "BNB": -0.0,
+       "LINK": 0.003,
+       "TRX": 0.0103
+      }
+     }
+    },
+    "by_regime": {
+     "train": {
+      "alcista (BTC > media 200 d)": {
+       "days": 475,
+       "ann_mean": 0.7225
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 436,
+       "ann_mean": -0.3483
+      }
+     },
+     "selection": {
+      "alcista (BTC > media 200 d)": {
+       "days": 257,
+       "ann_mean": 0.1706
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 108,
+       "ann_mean": 1.4501
+      }
+     },
+     "test": {
+      "alcista (BTC > media 200 d)": {
+       "days": 207,
+       "ann_mean": 0.2233
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 308,
+       "ann_mean": -0.6493
+      }
+     }
+    }
+   }
+  },
+  "mexc_futures": {
+   "F1_ema_lenta(bar=1d)": {
+    "by_year": {
+     "2022": -0.07,
+     "2023": 0.1337,
+     "2024": 0.4157,
+     "2025": -0.2982,
+     "2026": 0.3323
+    },
+    "by_segment": {
+     "train": {
+      "by_asset": {
+       "XRP": -0.1048,
+       "LTC": -0.0551,
+       "TRX": -0.0453,
+       "LINK": -0.0104,
+       "ETH": 0.007,
+       "BTC": 0.0161,
+       "DOGE": 0.0175,
+       "BNB": 0.0245,
+       "ADA": 0.0989,
+       "DOT": 0.1067,
+       "SOL": 0.1123,
+       "AVAX": 0.2127
+      }
+     },
+     "selection": {
+      "by_asset": {
+       "ADA": -0.057,
+       "LINK": -0.049,
+       "SOL": -0.0371,
+       "AVAX": -0.0238,
+       "BNB": -0.0185,
+       "LTC": -0.0137,
+       "ETH": 0.0056,
+       "BTC": 0.0072,
+       "DOT": 0.0212,
+       "XRP": 0.0232,
+       "TRX": 0.0234,
+       "DOGE": 0.0948
+      }
+     },
+     "test": {
+      "by_asset": {
+       "LTC": -0.0147,
+       "TRX": 0.0153,
+       "XRP": 0.0175,
+       "DOT": 0.0186,
+       "BTC": 0.0273,
+       "DOGE": 0.0365,
+       "ADA": 0.0392,
+       "BNB": 0.0584,
+       "LINK": 0.0598,
+       "SOL": 0.0676,
+       "AVAX": 0.0714,
+       "ETH": 0.0847
+      }
+     }
+    },
+    "by_regime": {
+     "train": {
+      "alcista (BTC > media 200 d)": {
+       "days": 475,
+       "ann_mean": 0.2867
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 436,
+       "ann_mean": -0.0254
+      }
+     },
+     "selection": {
+      "alcista (BTC > media 200 d)": {
+       "days": 257,
+       "ann_mean": 0.4647
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 108,
+       "ann_mean": -1.2368
+      }
+     },
+     "test": {
+      "alcista (BTC > media 200 d)": {
+       "days": 207,
+       "ann_mean": 0.3728
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 308,
+       "ann_mean": 0.3145
+      }
+     }
+    }
+   },
+   "F2_tsmom(lookback_days=120)": {
+    "by_year": {
+     "2022": 0.3191,
+     "2023": 0.1315,
+     "2024": 0.3715,
+     "2025": -0.2514,
+     "2026": -0.2062
+    },
+    "by_segment": {
+     "train": {
+      "by_asset": {
+       "XRP": -0.0805,
+       "TRX": -0.0639,
+       "DOT": -0.0354,
+       "LTC": -0.0006,
+       "LINK": 0.0332,
+       "DOGE": 0.0716,
+       "ADA": 0.0942,
+       "ETH": 0.095,
+       "BNB": 0.1111,
+       "BTC": 0.1309,
+       "AVAX": 0.1457,
+       "SOL": 0.3135
+      }
+     },
+     "selection": {
+      "by_asset": {
+       "SOL": -0.085,
+       "ETH": -0.0584,
+       "BNB": -0.0567,
+       "LINK": -0.0344,
+       "AVAX": -0.0314,
+       "BTC": -0.0136,
+       "DOT": -0.003,
+       "LTC": 0.0155,
+       "TRX": 0.0543,
+       "DOGE": 0.0552,
+       "ADA": 0.0668,
+       "XRP": 0.076
+      }
+     },
+     "test": {
+      "by_asset": {
+       "ADA": -0.0621,
+       "XRP": -0.0314,
+       "AVAX": -0.015,
+       "LTC": -0.0092,
+       "BTC": -0.0079,
+       "TRX": -0.0039,
+       "SOL": 0.0193,
+       "ETH": 0.0195,
+       "DOGE": 0.0224,
+       "BNB": 0.0261,
+       "DOT": 0.0279,
+       "LINK": 0.0395
+      }
+     }
+    },
+    "by_regime": {
+     "train": {
+      "alcista (BTC > media 200 d)": {
+       "days": 475,
+       "ann_mean": 0.3852
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 436,
+       "ann_mean": 0.2321
+      }
+     },
+     "selection": {
+      "alcista (BTC > media 200 d)": {
+       "days": 257,
+       "ann_mean": 0.5322
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 108,
+       "ann_mean": -1.4286
+      }
+     },
+     "test": {
+      "alcista (BTC > media 200 d)": {
+       "days": 207,
+       "ann_mean": -0.6862
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 308,
+       "ann_mean": 0.4979
+      }
+     }
+    }
+   },
+   "F3_tsmom_vol(lookback_days=120,target_vol_annual=0.4)": {
+    "by_year": {
+     "2022": 0.2058,
+     "2023": 0.097,
+     "2024": 0.3183,
+     "2025": -0.0417,
+     "2026": -0.1202
+    },
+    "by_segment": {
+     "train": {
+      "by_asset": {
+       "TRX": -0.0298,
+       "DOT": -0.0218,
+       "XRP": -0.0204,
+       "LTC": 0.0016,
+       "LINK": 0.0198,
+       "DOGE": 0.0331,
+       "ADA": 0.0535,
+       "AVAX": 0.0566,
+       "ETH": 0.0768,
+       "BNB": 0.0942,
+       "BTC": 0.0991,
+       "SOL": 0.1566
+      }
+     },
+     "selection": {
+      "by_asset": {
+       "BNB": -0.0498,
+       "ETH": -0.0307,
+       "SOL": -0.0288,
+       "AVAX": -0.0178,
+       "LINK": -0.0132,
+       "BTC": -0.01,
+       "DOT": -0.0036,
+       "LTC": 0.0092,
+       "DOGE": 0.0125,
+       "ADA": 0.0346,
+       "XRP": 0.0401,
+       "TRX": 0.0602
+      }
+     },
+     "test": {
+      "by_asset": {
+       "ADA": -0.0305,
+       "XRP": -0.0145,
+       "BTC": -0.0056,
+       "TRX": -0.0044,
+       "AVAX": 0.0031,
+       "SOL": 0.0056,
+       "ETH": 0.0085,
+       "LTC": 0.0111,
+       "DOGE": 0.0128,
+       "DOT": 0.0136,
+       "LINK": 0.0209,
+       "BNB": 0.0267
+      }
+     }
+    },
+    "by_regime": {
+     "train": {
+      "alcista (BTC > media 200 d)": {
+       "days": 475,
+       "ann_mean": 0.3002
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 436,
+       "ann_mean": 0.102
+      }
+     },
+     "selection": {
+      "alcista (BTC > media 200 d)": {
+       "days": 257,
+       "ann_mean": 0.3301
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 108,
+       "ann_mean": -0.7975
+      }
+     },
+     "test": {
+      "alcista (BTC > media 200 d)": {
+       "days": 207,
+       "ann_mean": -0.4058
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 308,
+       "ann_mean": 0.3317
+      }
+     }
+    }
+   },
+   "F4_xs_mom(lookback_days=28)": {
+    "by_year": {
+     "2022": -0.2784,
+     "2023": 2.1076,
+     "2024": 0.776,
+     "2025": -0.2013,
+     "2026": -0.3665
+    },
+    "by_segment": {
+     "train": {
+      "by_asset": {
+       "ADA": -0.1439,
+       "DOGE": -0.1075,
+       "DOT": -0.0495,
+       "BNB": -0.0173,
+       "LTC": 0.0287,
+       "TRX": 0.0429,
+       "XRP": 0.0549,
+       "ETH": 0.1673,
+       "LINK": 0.1833,
+       "BTC": 0.1876,
+       "AVAX": 0.3147,
+       "SOL": 0.4003
+      }
+     },
+     "selection": {
+      "by_asset": {
+       "DOT": -0.1448,
+       "LTC": -0.0507,
+       "ETH": -0.0382,
+       "BNB": 0.017,
+       "TRX": 0.0234,
+       "LINK": 0.0365,
+       "BTC": 0.0494,
+       "SOL": 0.0553,
+       "AVAX": 0.0736,
+       "ADA": 0.1163,
+       "XRP": 0.22,
+       "DOGE": 0.3448
+      }
+     },
+     "test": {
+      "by_asset": {
+       "AVAX": -0.1424,
+       "LTC": -0.1139,
+       "ADA": -0.1038,
+       "DOT": -0.0885,
+       "DOGE": -0.0848,
+       "TRX": -0.0115,
+       "BNB": 0.0071,
+       "XRP": 0.0151,
+       "LINK": 0.0205,
+       "BTC": 0.0492,
+       "SOL": 0.0597,
+       "ETH": 0.19
+      }
+     }
+    },
+    "by_regime": {
+     "train": {
+      "alcista (BTC > media 200 d)": {
+       "days": 475,
+       "ann_mean": 0.7311
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 436,
+       "ann_mean": 0.073
+      }
+     },
+     "selection": {
+      "alcista (BTC > media 200 d)": {
+       "days": 257,
+       "ann_mean": 0.4918
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 108,
+       "ann_mean": 1.0421
+      }
+     },
+     "test": {
+      "alcista (BTC > media 200 d)": {
+       "days": 207,
+       "ann_mean": 0.4713
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 308,
+       "ann_mean": -0.5483
+      }
+     }
+    }
+   },
+   "buy_and_hold": {
+    "by_year": {
+     "2022": -0.6109,
+     "2023": 1.4127,
+     "2024": 0.9734,
+     "2025": -0.3071,
+     "2026": -0.391
+    },
+    "by_segment": {
+     "train": {
+      "by_asset": {
+       "DOT": -0.0257,
+       "ADA": -0.01,
+       "AVAX": 0.0109,
+       "XRP": 0.0162,
+       "LTC": 0.0236,
+       "ETH": 0.0536,
+       "BTC": 0.0556,
+       "BNB": 0.0672,
+       "LINK": 0.0689,
+       "DOGE": 0.0841,
+       "TRX": 0.0898,
+       "SOL": 0.1519
+      }
+     },
+     "selection": {
+      "by_asset": {
+       "DOT": -0.0142,
+       "ETH": -0.0049,
+       "AVAX": -0.0011,
+       "BNB": 0.0237,
+       "LINK": 0.0364,
+       "SOL": 0.0389,
+       "LTC": 0.0447,
+       "BTC": 0.0554,
+       "DOGE": 0.0694,
+       "ADA": 0.0817,
+       "TRX": 0.0831,
+       "XRP": 0.1724
+      }
+     },
+     "test": {
+      "by_asset": {
+       "DOT": -0.0961,
+       "ADA": -0.077,
+       "DOGE": -0.0558,
+       "AVAX": -0.049,
+       "XRP": -0.0467,
+       "BTC": -0.0383,
+       "SOL": -0.0376,
+       "LTC": -0.0289,
+       "ETH": -0.0123,
+       "BNB": 0.0,
+       "LINK": 0.0024,
+       "TRX": 0.0104
+      }
+     }
+    },
+    "by_regime": {
+     "train": {
+      "alcista (BTC > media 200 d)": {
+       "days": 475,
+       "ann_mean": 0.7165
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 436,
+       "ann_mean": -0.3125
+      }
+     },
+     "selection": {
+      "alcista (BTC > media 200 d)": {
+       "days": 257,
+       "ann_mean": 0.1698
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 108,
+       "ann_mean": 1.4532
+      }
+     },
+     "test": {
+      "alcista (BTC > media 200 d)": {
+       "days": 207,
+       "ann_mean": 0.2211
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 308,
+       "ann_mean": -0.6478
+      }
+     }
+    }
+   }
+  },
+  "okx_spot": {
+   "F1_ema_lenta(bar=1d)": {
+    "by_year": {
+     "2022": -0.2,
+     "2023": 0.5015,
+     "2024": 0.7705,
+     "2025": -0.1583,
+     "2026": -0.0122
+    },
+    "by_segment": {
+     "train": {
+      "by_asset": {
+       "XRP": -0.0439,
+       "LTC": -0.0254,
+       "ETH": -0.0084,
+       "LINK": 0.0118,
+       "TRX": 0.0123,
+       "DOGE": 0.0207,
+       "BNB": 0.0402,
+       "BTC": 0.0421,
+       "DOT": 0.055,
+       "ADA": 0.0731,
+       "SOL": 0.1239,
+       "AVAX": 0.1326
+      }
+     },
+     "selection": {
+      "by_asset": {
+       "BNB": -0.017,
+       "LTC": -0.0091,
+       "ETH": -0.0037,
+       "AVAX": 0.002,
+       "LINK": 0.0069,
+       "SOL": 0.0109,
+       "DOT": 0.0187,
+       "BTC": 0.0211,
+       "ADA": 0.0432,
+       "TRX": 0.057,
+       "DOGE": 0.0748,
+       "XRP": 0.0974
+      }
+     },
+     "test": {
+      "by_asset": {
+       "DOT": -0.0269,
+       "DOGE": -0.0212,
+       "ADA": -0.0179,
+       "LTC": -0.0117,
+       "XRP": -0.0086,
+       "BTC": -0.002,
+       "TRX": 0.0029,
+       "SOL": 0.0064,
+       "BNB": 0.0228,
+       "AVAX": 0.0229,
+       "ETH": 0.023,
+       "LINK": 0.0304
+      }
+     }
+    },
+    "by_regime": {
+     "train": {
+      "alcista (BTC > media 200 d)": {
+       "days": 475,
+       "ann_mean": 0.4642
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 436,
+       "ann_mean": -0.1527
+      }
+     },
+     "selection": {
+      "alcista (BTC > media 200 d)": {
+       "days": 257,
+       "ann_mean": 0.4338
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 108,
+       "ann_mean": -0.0448
+      }
+     },
+     "test": {
+      "alcista (BTC > media 200 d)": {
+       "days": 207,
+       "ann_mean": 0.1145
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 308,
+       "ann_mean": -0.0561
+      }
+     }
+    }
+   },
+   "F2_tsmom(lookback_days=120)": {
+    "by_year": {
+     "2022": -0.0943,
+     "2023": 0.6861,
+     "2024": 0.7288,
+     "2025": -0.2315,
+     "2026": -0.2425
+    },
+    "by_segment": {
+     "train": {
+      "by_asset": {
+       "XRP": -0.032,
+       "DOT": -0.0257,
+       "TRX": 0.0011,
+       "LTC": 0.0185,
+       "ADA": 0.0469,
+       "LINK": 0.0587,
+       "BNB": 0.0669,
+       "ETH": 0.0755,
+       "DOGE": 0.0787,
+       "AVAX": 0.0914,
+       "BTC": 0.0991,
+       "SOL": 0.2331
+      }
+     },
+     "selection": {
+      "by_asset": {
+       "ETH": -0.0323,
+       "SOL": -0.0238,
+       "BNB": -0.0201,
+       "AVAX": -0.0166,
+       "DOT": -0.0085,
+       "LINK": 0.0007,
+       "BTC": 0.02,
+       "LTC": 0.0296,
+       "DOGE": 0.0621,
+       "TRX": 0.07,
+       "ADA": 0.074,
+       "XRP": 0.1228
+      }
+     },
+     "test": {
+      "by_asset": {
+       "ADA": -0.0696,
+       "XRP": -0.0392,
+       "DOT": -0.0358,
+       "AVAX": -0.0316,
+       "LTC": -0.0239,
+       "BTC": -0.0231,
+       "DOGE": -0.0166,
+       "SOL": -0.0095,
+       "TRX": 0.0026,
+       "ETH": 0.0033,
+       "BNB": 0.0124,
+       "LINK": 0.0213
+      }
+     }
+    },
+    "by_regime": {
+     "train": {
+      "alcista (BTC > media 200 d)": {
+       "days": 475,
+       "ann_mean": 0.5377
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 436,
+       "ann_mean": -0.0037
+      }
+     },
+     "selection": {
+      "alcista (BTC > media 200 d)": {
+       "days": 257,
+       "ann_mean": 0.341
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 108,
+       "ann_mean": 0.0352
+      }
+     },
+     "test": {
+      "alcista (BTC > media 200 d)": {
+       "days": 207,
+       "ann_mean": -0.2411
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 308,
+       "ann_mean": -0.0809
+      }
+     }
+    }
+   },
+   "F3_tsmom_vol(lookback_days=120,target_vol_annual=0.4)": {
+    "by_year": {
+     "2022": -0.0482,
+     "2023": 0.4083,
+     "2024": 0.5618,
+     "2025": -0.0427,
+     "2026": -0.1785
+    },
+    "by_segment": {
+     "train": {
+      "by_asset": {
+       "DOT": -0.0037,
+       "TRX": 0.0122,
+       "LTC": 0.017,
+       "XRP": 0.0172,
+       "AVAX": 0.0357,
+       "LINK": 0.0363,
+       "ADA": 0.0379,
+       "DOGE": 0.0552,
+       "BNB": 0.0555,
+       "ETH": 0.0724,
+       "BTC": 0.0822,
+       "SOL": 0.1163
+      }
+     },
+     "selection": {
+      "by_asset": {
+       "ETH": -0.0191,
+       "BNB": -0.0146,
+       "AVAX": -0.0065,
+       "DOT": -0.0053,
+       "SOL": -0.0008,
+       "LINK": 0.0016,
+       "LTC": 0.0154,
+       "BTC": 0.0183,
+       "DOGE": 0.0228,
+       "ADA": 0.0401,
+       "XRP": 0.0651,
+       "TRX": 0.0754
+      }
+     },
+     "test": {
+      "by_asset": {
+       "ADA": -0.0426,
+       "XRP": -0.0243,
+       "BTC": -0.0221,
+       "DOT": -0.0183,
+       "SOL": -0.0155,
+       "AVAX": -0.0135,
+       "DOGE": -0.0106,
+       "ETH": -0.0057,
+       "LTC": -0.0045,
+       "TRX": 0.0027,
+       "LINK": 0.0106,
+       "BNB": 0.0191
+      }
+     }
+    },
+    "by_regime": {
+     "train": {
+      "alcista (BTC > media 200 d)": {
+       "days": 475,
+       "ann_mean": 0.3951
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 436,
+       "ann_mean": 0.0125
+      }
+     },
+     "selection": {
+      "alcista (BTC > media 200 d)": {
+       "days": 257,
+       "ann_mean": 0.2364
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 108,
+       "ann_mean": 0.0713
+      }
+     },
+     "test": {
+      "alcista (BTC > media 200 d)": {
+       "days": 207,
+       "ann_mean": -0.1058
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 308,
+       "ann_mean": -0.073
+      }
+     }
+    }
+   },
+   "F4_xs_mom(lookback_days=28)": {
+    "by_year": {
+     "2022": -0.318,
+     "2023": 2.0729,
+     "2024": 0.7463,
+     "2025": -0.2175,
+     "2026": -0.3688
+    },
+    "by_segment": {
+     "train": {
+      "by_asset": {
+       "ADA": -0.1458,
+       "DOGE": -0.1088,
+       "DOT": -0.0759,
+       "BNB": -0.0075,
+       "LTC": 0.0253,
+       "TRX": 0.0411,
+       "XRP": 0.0536,
+       "ETH": 0.0881,
+       "BTC": 0.1945,
+       "LINK": 0.1999,
+       "AVAX": 0.314,
+       "SOL": 0.409
+      }
+     },
+     "selection": {
+      "by_asset": {
+       "DOT": -0.1447,
+       "LTC": -0.0514,
+       "ETH": -0.0388,
+       "BNB": 0.0149,
+       "TRX": 0.0203,
+       "LINK": 0.0369,
+       "BTC": 0.0466,
+       "SOL": 0.0469,
+       "AVAX": 0.0719,
+       "ADA": 0.1157,
+       "XRP": 0.219,
+       "DOGE": 0.3428
+      }
+     },
+     "test": {
+      "by_asset": {
+       "AVAX": -0.141,
+       "LTC": -0.1158,
+       "ADA": -0.0946,
+       "DOT": -0.089,
+       "DOGE": -0.0861,
+       "TRX": -0.0138,
+       "BNB": 0.0048,
+       "XRP": 0.0143,
+       "LINK": 0.018,
+       "BTC": 0.0471,
+       "SOL": 0.0583,
+       "ETH": 0.1871
+      }
+     }
+    },
+    "by_regime": {
+     "train": {
+      "alcista (BTC > media 200 d)": {
+       "days": 475,
+       "ann_mean": 0.7153
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 436,
+       "ann_mean": 0.0343
+      }
+     },
+     "selection": {
+      "alcista (BTC > media 200 d)": {
+       "days": 257,
+       "ann_mean": 0.4675
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 108,
+       "ann_mean": 1.0225
+      }
+     },
+     "test": {
+      "alcista (BTC > media 200 d)": {
+       "days": 207,
+       "ann_mean": 0.4543
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 308,
+       "ann_mean": -0.5481
+      }
+     }
+    }
+   },
+   "buy_and_hold": {
+    "by_year": {
+     "2022": -0.6309,
+     "2023": 1.4448,
+     "2024": 0.9752,
+     "2025": -0.3061,
+     "2026": -0.391
+    },
+    "by_segment": {
+     "train": {
+      "by_asset": {
+       "DOT": -0.03,
+       "ADA": -0.0134,
+       "AVAX": 0.0053,
+       "XRP": 0.0133,
+       "LTC": 0.0256,
+       "ETH": 0.0517,
+       "BTC": 0.0524,
+       "BNB": 0.0671,
+       "LINK": 0.0678,
+       "DOGE": 0.0848,
+       "TRX": 0.0916,
+       "SOL": 0.1406
+      }
+     },
+     "selection": {
+      "by_asset": {
+       "DOT": -0.014,
+       "ETH": -0.0049,
+       "AVAX": -0.0011,
+       "BNB": 0.0237,
+       "LINK": 0.0366,
+       "SOL": 0.039,
+       "LTC": 0.0447,
+       "BTC": 0.0555,
+       "DOGE": 0.0693,
+       "ADA": 0.0818,
+       "TRX": 0.0828,
+       "XRP": 0.1725
+      }
+     },
+     "test": {
+      "by_asset": {
+       "DOT": -0.0956,
+       "ADA": -0.0763,
+       "DOGE": -0.0554,
+       "AVAX": -0.0485,
+       "XRP": -0.0464,
+       "BTC": -0.0383,
+       "SOL": -0.0377,
+       "LTC": -0.0285,
+       "ETH": -0.0124,
+       "BNB": -0.0,
+       "LINK": 0.003,
+       "TRX": 0.0103
+      }
+     }
+    },
+    "by_regime": {
+     "train": {
+      "alcista (BTC > media 200 d)": {
+       "days": 475,
+       "ann_mean": 0.7225
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 436,
+       "ann_mean": -0.3487
+      }
+     },
+     "selection": {
+      "alcista (BTC > media 200 d)": {
+       "days": 257,
+       "ann_mean": 0.1706
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 108,
+       "ann_mean": 1.4501
+      }
+     },
+     "test": {
+      "alcista (BTC > media 200 d)": {
+       "days": 207,
+       "ann_mean": 0.2233
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 308,
+       "ann_mean": -0.6493
+      }
+     }
+    }
+   }
+  },
+  "okx_swap": {
+   "F1_ema_lenta(bar=1d)": {
+    "by_year": {
+     "2022": -0.0548,
+     "2023": 0.1405,
+     "2024": 0.4171,
+     "2025": -0.2987,
+     "2026": 0.3393
+    },
+    "by_segment": {
+     "train": {
+      "by_asset": {
+       "XRP": -0.1015,
+       "LTC": -0.0542,
+       "TRX": -0.0498,
+       "LINK": -0.0134,
+       "ETH": 0.01,
+       "DOGE": 0.014,
+       "BTC": 0.0161,
+       "BNB": 0.0499,
+       "ADA": 0.1005,
+       "SOL": 0.1093,
+       "DOT": 0.1118,
+       "AVAX": 0.217
+      }
+     },
+     "selection": {
+      "by_asset": {
+       "ADA": -0.0568,
+       "LINK": -0.0488,
+       "SOL": -0.0372,
+       "AVAX": -0.0237,
+       "BNB": -0.0184,
+       "LTC": -0.0136,
+       "BTC": 0.004,
+       "ETH": 0.0058,
+       "DOT": 0.0216,
+       "XRP": 0.0235,
+       "TRX": 0.0247,
+       "DOGE": 0.0951
+      }
+     },
+     "test": {
+      "by_asset": {
+       "LTC": -0.0143,
+       "XRP": 0.015,
+       "DOT": 0.0183,
+       "TRX": 0.0216,
+       "BTC": 0.0273,
+       "DOGE": 0.0366,
+       "ADA": 0.0391,
+       "BNB": 0.0587,
+       "LINK": 0.0615,
+       "SOL": 0.0675,
+       "AVAX": 0.0711,
+       "ETH": 0.0847
+      }
+     }
+    },
+    "by_regime": {
+     "train": {
+      "alcista (BTC > media 200 d)": {
+       "days": 475,
+       "ann_mean": 0.2921
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 436,
+       "ann_mean": -0.0082
+      }
+     },
+     "selection": {
+      "alcista (BTC > media 200 d)": {
+       "days": 257,
+       "ann_mean": 0.4624
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 108,
+       "ann_mean": -1.2337
+      }
+     },
+     "test": {
+      "alcista (BTC > media 200 d)": {
+       "days": 207,
+       "ann_mean": 0.3843
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 308,
+       "ann_mean": 0.3136
+      }
+     }
+    }
+   },
+   "F2_tsmom(lookback_days=120)": {
+    "by_year": {
+     "2022": 0.3089,
+     "2023": 0.1011,
+     "2024": 0.3674,
+     "2025": -0.2556,
+     "2026": -0.2055
+    },
+    "by_segment": {
+     "train": {
+      "by_asset": {
+       "XRP": -0.0854,
+       "TRX": -0.0727,
+       "DOT": -0.0349,
+       "LTC": 0.0029,
+       "LINK": 0.0343,
+       "BNB": 0.0667,
+       "DOGE": 0.0793,
+       "ADA": 0.0955,
+       "ETH": 0.098,
+       "BTC": 0.1361,
+       "AVAX": 0.1513,
+       "SOL": 0.3119
+      }
+     },
+     "selection": {
+      "by_asset": {
+       "SOL": -0.085,
+       "BNB": -0.0615,
+       "ETH": -0.0582,
+       "LINK": -0.0343,
+       "AVAX": -0.0314,
+       "BTC": -0.0136,
+       "DOT": -0.0028,
+       "LTC": 0.0157,
+       "TRX": 0.0545,
+       "DOGE": 0.0552,
+       "ADA": 0.0669,
+       "XRP": 0.0744
+      }
+     },
+     "test": {
+      "by_asset": {
+       "ADA": -0.0621,
+       "XRP": -0.0311,
+       "AVAX": -0.0143,
+       "LTC": -0.0086,
+       "BTC": -0.0075,
+       "TRX": -0.0039,
+       "SOL": 0.0194,
+       "ETH": 0.0195,
+       "DOGE": 0.0227,
+       "DOT": 0.0259,
+       "BNB": 0.0261,
+       "LINK": 0.0398
+      }
+     }
+    },
+    "by_regime": {
+     "train": {
+      "alcista (BTC > media 200 d)": {
+       "days": 475,
+       "ann_mean": 0.3656
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 436,
+       "ann_mean": 0.2254
+      }
+     },
+     "selection": {
+      "alcista (BTC > media 200 d)": {
+       "days": 257,
+       "ann_mean": 0.5268
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 108,
+       "ann_mean": -1.434
+      }
+     },
+     "test": {
+      "alcista (BTC > media 200 d)": {
+       "days": 207,
+       "ann_mean": -0.6865
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 308,
+       "ann_mean": 0.4968
+      }
+     }
+    }
+   },
+   "F3_tsmom_vol(lookback_days=120,target_vol_annual=0.4)": {
+    "by_year": {
+     "2022": 0.1899,
+     "2023": 0.0768,
+     "2024": 0.3145,
+     "2025": -0.0457,
+     "2026": -0.1192
+    },
+    "by_segment": {
+     "train": {
+      "by_asset": {
+       "TRX": -0.0359,
+       "XRP": -0.0235,
+       "DOT": -0.0233,
+       "LTC": 0.0027,
+       "LINK": 0.0212,
+       "DOGE": 0.0362,
+       "ADA": 0.0542,
+       "BNB": 0.0571,
+       "AVAX": 0.0583,
+       "ETH": 0.079,
+       "BTC": 0.103,
+       "SOL": 0.1555
+      }
+     },
+     "selection": {
+      "by_asset": {
+       "BNB": -0.053,
+       "ETH": -0.0307,
+       "SOL": -0.0289,
+       "AVAX": -0.0177,
+       "LINK": -0.0132,
+       "BTC": -0.01,
+       "DOT": -0.0036,
+       "LTC": 0.0094,
+       "DOGE": 0.0124,
+       "ADA": 0.0347,
+       "XRP": 0.0389,
+       "TRX": 0.0605
+      }
+     },
+     "test": {
+      "by_asset": {
+       "ADA": -0.0305,
+       "XRP": -0.0141,
+       "BTC": -0.0054,
+       "TRX": -0.0044,
+       "AVAX": 0.0033,
+       "SOL": 0.0058,
+       "ETH": 0.0086,
+       "LTC": 0.0115,
+       "DOT": 0.0124,
+       "DOGE": 0.0129,
+       "LINK": 0.0211,
+       "BNB": 0.0266
+      }
+     }
+    },
+    "by_regime": {
+     "train": {
+      "alcista (BTC > media 200 d)": {
+       "days": 475,
+       "ann_mean": 0.2863
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 436,
+       "ann_mean": 0.088
+      }
+     },
+     "selection": {
+      "alcista (BTC > media 200 d)": {
+       "days": 257,
+       "ann_mean": 0.3267
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 108,
+       "ann_mean": -0.8024
+      }
+     },
+     "test": {
+      "alcista (BTC > media 200 d)": {
+       "days": 207,
+       "ann_mean": -0.4048
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 308,
+       "ann_mean": 0.3311
+      }
+     }
+    }
+   },
+   "F4_xs_mom(lookback_days=28)": {
+    "by_year": {
+     "2022": -0.3102,
+     "2023": 2.145,
+     "2024": 0.7826,
+     "2025": -0.2003,
+     "2026": -0.3605
+    },
+    "by_segment": {
+     "train": {
+      "by_asset": {
+       "ADA": -0.1425,
+       "DOGE": -0.1063,
+       "DOT": -0.0745,
+       "BNB": 0.0055,
+       "LTC": 0.0282,
+       "TRX": 0.0467,
+       "XRP": 0.0547,
+       "ETH": 0.0917,
+       "BTC": 0.1983,
+       "LINK": 0.2027,
+       "AVAX": 0.3157,
+       "SOL": 0.4124
+      }
+     },
+     "selection": {
+      "by_asset": {
+       "DOT": -0.144,
+       "LTC": -0.0502,
+       "ETH": -0.0381,
+       "BNB": 0.0168,
+       "TRX": 0.0234,
+       "LINK": 0.0381,
+       "BTC": 0.0492,
+       "SOL": 0.054,
+       "AVAX": 0.0736,
+       "ADA": 0.1165,
+       "XRP": 0.2205,
+       "DOGE": 0.3441
+      }
+     },
+     "test": {
+      "by_asset": {
+       "AVAX": -0.1405,
+       "LTC": -0.114,
+       "ADA": -0.0931,
+       "DOT": -0.0884,
+       "DOGE": -0.0847,
+       "TRX": -0.0114,
+       "BNB": 0.007,
+       "XRP": 0.0152,
+       "LINK": 0.0207,
+       "BTC": 0.0493,
+       "SOL": 0.0596,
+       "ETH": 0.1899
+      }
+     }
+    },
+    "by_regime": {
+     "train": {
+      "alcista (BTC > media 200 d)": {
+       "days": 475,
+       "ann_mean": 0.7402
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 436,
+       "ann_mean": 0.0464
+      }
+     },
+     "selection": {
+      "alcista (BTC > media 200 d)": {
+       "days": 257,
+       "ann_mean": 0.4932
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 108,
+       "ann_mean": 1.0432
+      }
+     },
+     "test": {
+      "alcista (BTC > media 200 d)": {
+       "days": 207,
+       "ann_mean": 0.4718
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 308,
+       "ann_mean": -0.5359
+      }
+     }
+    }
+   },
+   "buy_and_hold": {
+    "by_year": {
+     "2022": -0.6274,
+     "2023": 1.4474,
+     "2024": 0.9743,
+     "2025": -0.3069,
+     "2026": -0.3911
+    },
+    "by_segment": {
+     "train": {
+      "by_asset": {
+       "DOT": -0.0299,
+       "ADA": -0.0132,
+       "AVAX": 0.0058,
+       "XRP": 0.0136,
+       "LTC": 0.0253,
+       "ETH": 0.0517,
+       "BTC": 0.0525,
+       "LINK": 0.0677,
+       "BNB": 0.0678,
+       "DOGE": 0.085,
+       "TRX": 0.0928,
+       "SOL": 0.1524
+      }
+     },
+     "selection": {
+      "by_asset": {
+       "DOT": -0.0143,
+       "ETH": -0.005,
+       "AVAX": -0.0011,
+       "BNB": 0.0237,
+       "LINK": 0.0364,
+       "SOL": 0.0387,
+       "LTC": 0.0447,
+       "BTC": 0.0554,
+       "DOGE": 0.0692,
+       "ADA": 0.0816,
+       "TRX": 0.0831,
+       "XRP": 0.1724
+      }
+     },
+     "test": {
+      "by_asset": {
+       "DOT": -0.0954,
+       "ADA": -0.0762,
+       "DOGE": -0.0555,
+       "AVAX": -0.0483,
+       "XRP": -0.0463,
+       "BTC": -0.0383,
+       "SOL": -0.0376,
+       "LTC": -0.0286,
+       "ETH": -0.0125,
+       "BNB": 0.0001,
+       "LINK": 0.0028,
+       "TRX": 0.0104
+      }
+     }
+    },
+    "by_regime": {
+     "train": {
+      "alcista (BTC > media 200 d)": {
+       "days": 475,
+       "ann_mean": 0.7235
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 436,
+       "ann_mean": -0.3367
+      }
+     },
+     "selection": {
+      "alcista (BTC > media 200 d)": {
+       "days": 257,
+       "ann_mean": 0.1687
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 108,
+       "ann_mean": 1.452
+      }
+     },
+     "test": {
+      "alcista (BTC > media 200 d)": {
+       "days": 207,
+       "ann_mean": 0.2227
+      },
+      "bajista (BTC <= media 200 d)": {
+       "days": 308,
+       "ann_mean": -0.6484
+      }
+     }
+    }
+   }
+  }
+ }
+}

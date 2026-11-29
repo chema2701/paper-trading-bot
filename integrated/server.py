@@ -68,6 +68,7 @@ class IntegratedHandler(Handler):
                 '/terminal.js': ('terminal.js','application/javascript; charset=utf-8'),
                 '/okx.js': ('okx.js','application/javascript; charset=utf-8'),
                 '/alerts.js': ('alerts.js','application/javascript; charset=utf-8'),
+                '/viability.js': ('viability.js','application/javascript; charset=utf-8'),
                 '/app.css': ('app.css','text/css; charset=utf-8')}
             if path in assets:
                 name, mime = assets[path]
@@ -112,6 +113,12 @@ class IntegratedHandler(Handler):
                     state = self.server.alerts.state()
                     state['cycle_errors'] = list(getattr(self.server.mexc, 'alert_errors', []) or [])
                     self.respond(200, state)
+            elif path == '/api/viability':
+                # Prospective PAPER tracking of the frozen viabilidad-v1 strategies (read-only, no orders).
+                if self.server.viability is None:
+                    self.respond(404, dict(error='Seguimiento de viabilidad no configurado en este servidor'))
+                else:
+                    self.respond(200, self.server.viability.state())
             elif path in ('/api/okx/state', '/api/okx/chart', '/api/okx/equity', '/api/okx/live', '/api/okx/portfolio', '/api/okx/reconcile'):
                 self.okx_get(path)
             elif path == '/api/activity':
@@ -433,6 +440,7 @@ class IntegratedServer(DashboardServer):
         self.mexc=None
         self.okx=None
         self.alerts=None
+        self.viability=None
         self.mobile_origin=None
         self.RequestHandlerClass = IntegratedHandler
         service.auth_valid = auth.valid

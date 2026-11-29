@@ -148,6 +148,14 @@ def main(argv=None):
                 from okx.service import OkxDemoService
                 okx=OkxDemoService(ROOT)
                 server.okx=okx
+            viability=None
+            if not args.demo:
+                # Prospective PAPER tracking of the frozen viabilidad-v1 strategies: public daily candles only, own ledger.
+                try:
+                    from viability.forward import ViabilityService
+                    viability=ViabilityService(ROOT);server.viability=viability
+                except Exception as error:  # optional: a tracking failure never blocks the server or the simulation
+                    print('Seguimiento de viabilidad no disponible: '+type(error).__name__,file=sys.stderr)
             if args.port==8792 and not args.demo:
                 from .mobile import inspect,status
                 try:
@@ -157,6 +165,7 @@ def main(argv=None):
             service.start_worker()
             mexc.start_worker()
             if okx is not None:okx.start_worker()
+            if viability is not None:viability.start_worker()
             if args.open_browser:
                 import webbrowser
                 webbrowser.open(server.origin)
@@ -167,6 +176,7 @@ def main(argv=None):
             finally:
                 server.server_close();server=None
                 try:
+                    if viability is not None:viability.close()
                     if okx is not None:okx.close()
                 finally:
                     try:mexc.close()

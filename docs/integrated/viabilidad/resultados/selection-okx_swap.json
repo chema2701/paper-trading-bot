@@ -1,0 +1,131 @@
+{
+ "stage": "selection",
+ "market": "okx_swap",
+ "protocol_sha256": "b801eca66567d4e680db2cb0b610dea57842786842600fc6d00562cb2d4401e4",
+ "segment": [
+  "2024-07-01T00:00:00",
+  "2025-07-01T00:00:00"
+ ],
+ "reference_buy_and_hold": {
+  "days": 366,
+  "trades": 12,
+  "ann_return": 0.5,
+  "ann_ci95": [
+   -0.8772,
+   1.8812
+  ],
+  "total_return": 0.3148,
+  "ann_vol": 0.6741,
+  "sharpe": 0.742,
+  "max_drawdown": 0.5048,
+  "gross_ann": 0.5832,
+  "cost_ann": 0.0014,
+  "funding_ann": 0.0452,
+  "turnover_ann": 1.0,
+  "avg_exposure": 1.0,
+  "skew": 0.028,
+  "kurtosis": 6.242
+ },
+ "results": {
+  "F1_ema_lenta(bar=1d)": {
+   "family": "F1_ema_lenta",
+   "params": {
+    "bar": "1d"
+   },
+   "days": 366,
+   "trades": 272,
+   "ann_return": -0.0655,
+   "ann_ci95": [
+    -0.9698,
+    0.9198
+   ],
+   "total_return": -0.1643,
+   "ann_vol": 0.4732,
+   "sharpe": -0.138,
+   "max_drawdown": 0.4733,
+   "gross_ann": 0.0072,
+   "cost_ann": 0.0316,
+   "funding_ann": 0.0254,
+   "turnover_ann": 44.54,
+   "avg_exposure": 0.633,
+   "skew": -0.758,
+   "kurtosis": 11.44
+  },
+  "F2_tsmom(lookback_days=120)": {
+   "family": "F2_tsmom",
+   "params": {
+    "lookback_days": 120
+   },
+   "days": 366,
+   "trades": 170,
+   "ann_return": -0.0692,
+   "ann_ci95": [
+    -1.156,
+    1.0298
+   ],
+   "total_return": -0.205,
+   "ann_vol": 0.5613,
+   "sharpe": -0.123,
+   "max_drawdown": 0.5601,
+   "gross_ann": -0.0013,
+   "cost_ann": 0.0198,
+   "funding_ann": 0.0145,
+   "turnover_ann": 27.26,
+   "avg_exposure": 1.0,
+   "skew": -0.64,
+   "kurtosis": 7.018
+  },
+  "F3_tsmom_vol(lookback_days=120,target_vol_annual=0.4)": {
+   "family": "F3_tsmom_vol",
+   "params": {
+    "lookback_days": 120,
+    "target_vol_annual": 0.4
+   },
+   "days": 366,
+   "trades": 170,
+   "ann_return": -0.0123,
+   "ann_ci95": [
+    -0.5814,
+    0.5495
+   ],
+   "total_return": -0.0506,
+   "ann_vol": 0.2808,
+   "sharpe": -0.044,
+   "max_drawdown": 0.2819,
+   "gross_ann": 0.0139,
+   "cost_ann": 0.016,
+   "funding_ann": 0.0041,
+   "turnover_ann": 22.06,
+   "avg_exposure": 0.584,
+   "skew": -0.307,
+   "kurtosis": 5.828
+  },
+  "F4_xs_mom(lookback_days=28)": {
+   "family": "F4_xs_mom",
+   "params": {
+    "lookback_days": 28
+   },
+   "days": 366,
+   "trades": 57,
+   "ann_return": 0.6162,
+   "ann_ci95": [
+    -0.7957,
+    2.0976
+   ],
+   "total_return": 0.505,
+   "ann_vol": 0.6445,
+   "sharpe": 0.956,
+   "max_drawdown": 0.5055,
+   "gross_ann": 0.7277,
+   "cost_ann": 0.0265,
+   "funding_ann": 0.0365,
+   "turnover_ann": 37.56,
+   "avg_exposure": 0.757,
+   "skew": -0.079,
+   "kurtosis": 10.047
+  }
+ },
+ "passed_to_test": [
+  "F4_xs_mom(lookback_days=28)"
+ ]
+}

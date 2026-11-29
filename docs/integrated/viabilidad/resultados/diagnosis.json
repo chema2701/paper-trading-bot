@@ -1,0 +1,1332 @@
+{
+ "protocol": "viabilidad-v1 (diagnóstico, descriptivo)",
+ "replay_1min": {
+  "mexc_futures": {
+   "symbols": [
+    "ANTHROPIC_USDT",
+    "BTC_USDT",
+    "MUSTOCK_USDT",
+    "NVIDIA_USDT",
+    "SILVER_USDT",
+    "SKHYNIXSTOCK_USDT",
+    "SNDKSTOCK_USDT",
+    "SOL_USDT",
+    "SOXL_USDT",
+    "XAUT_USDT",
+    "XAU_USDT",
+    "XRP_USDT",
+    "ZEC_USDT"
+   ],
+   "variants": {
+    "referencia (15 min, reversión)": {
+     "all": {
+      "trades": 24883,
+      "gross_bps": -0.6,
+      "fee_bps": 10.0,
+      "slip_bps": 4.0,
+      "funding_bps": 0.0,
+      "net_bps": -14.6,
+      "win_rate_net": 0.185,
+      "win_rate_gross": 0.342,
+      "mean_hold_min": 9.8,
+      "gross_t": -2.58
+     },
+     "dropped_by_cap": 263,
+     "period": [
+      "2026-10-20",
+      "2026-11-27"
+     ],
+     "by_exit": {
+      "objetivo": {
+       "trades": 14,
+       "gross_bps": 400.0,
+       "fee_bps": 9.91,
+       "slip_bps": 3.97,
+       "funding_bps": 0.0,
+       "net_bps": 386.12,
+       "win_rate_net": 1.0,
+       "win_rate_gross": 1.0,
+       "mean_hold_min": 7.6,
+       "gross_t": 5041003043455087.0
+      },
+      "reversión": {
+       "trades": 17797,
+       "gross_bps": -14.3,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": -0.0,
+       "net_bps": -28.3,
+       "win_rate_net": 0.014,
+       "win_rate_gross": 0.105,
+       "mean_hold_min": 7.8,
+       "gross_t": -96.4
+      },
+      "stop": {
+       "trades": 26,
+       "gross_bps": -200.0,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -214.0,
+       "win_rate_net": 0.0,
+       "win_rate_gross": 0.0,
+       "mean_hold_min": 3.2,
+       "gross_t": -3247591876128970.5
+      },
+      "tiempo": {
+       "trades": 7046,
+       "gross_bps": 33.93,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.01,
+       "net_bps": 19.93,
+       "win_rate_net": 0.615,
+       "win_rate_gross": 0.94,
+       "mean_hold_min": 15.0,
+       "gross_t": 68.88
+      }
+     },
+     "by_side": {
+      "long": {
+       "trades": 11836,
+       "gross_bps": -1.37,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.02,
+       "net_bps": -15.39,
+       "win_rate_net": 0.173,
+       "win_rate_gross": 0.336,
+       "mean_hold_min": 9.8,
+       "gross_t": -4.14
+      },
+      "short": {
+       "trades": 13047,
+       "gross_bps": 0.09,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": -0.02,
+       "net_bps": -13.9,
+       "win_rate_net": 0.196,
+       "win_rate_gross": 0.347,
+       "mean_hold_min": 9.9,
+       "gross_t": 0.27
+      }
+     },
+     "by_symbol": {
+      "ANTHROPIC_USDT": {
+       "trades": 1552,
+       "gross_bps": 0.04,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": -0.0,
+       "net_bps": -13.96,
+       "win_rate_net": 0.202,
+       "win_rate_gross": 0.355,
+       "mean_hold_min": 9.9,
+       "gross_t": 0.04
+      },
+      "BTC_USDT": {
+       "trades": 2031,
+       "gross_bps": -0.18,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -14.18,
+       "win_rate_net": 0.153,
+       "win_rate_gross": 0.336,
+       "mean_hold_min": 9.7,
+       "gross_t": -0.35
+      },
+      "MUSTOCK_USDT": {
+       "trades": 1919,
+       "gross_bps": 0.13,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": -0.0,
+       "net_bps": -13.87,
+       "win_rate_net": 0.222,
+       "win_rate_gross": 0.38,
+       "mean_hold_min": 10.2,
+       "gross_t": 0.14
+      },
+      "NVIDIA_USDT": {
+       "trades": 1984,
+       "gross_bps": -1.24,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.01,
+       "net_bps": -15.25,
+       "win_rate_net": 0.159,
+       "win_rate_gross": 0.331,
+       "mean_hold_min": 9.7,
+       "gross_t": -1.99
+      },
+      "SILVER_USDT": {
+       "trades": 1982,
+       "gross_bps": -1.41,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": -0.0,
+       "net_bps": -15.41,
+       "win_rate_net": 0.13,
+       "win_rate_gross": 0.297,
+       "mean_hold_min": 9.7,
+       "gross_t": -2.95
+      },
+      "SKHYNIXSTOCK_USDT": {
+       "trades": 1949,
+       "gross_bps": 0.39,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.02,
+       "net_bps": -13.63,
+       "win_rate_net": 0.245,
+       "win_rate_gross": 0.366,
+       "mean_hold_min": 10.0,
+       "gross_t": 0.41
+      },
+      "SNDKSTOCK_USDT": {
+       "trades": 1931,
+       "gross_bps": -2.44,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": -0.01,
+       "net_bps": -16.43,
+       "win_rate_net": 0.226,
+       "win_rate_gross": 0.339,
+       "mean_hold_min": 9.7,
+       "gross_t": -2.46
+      },
+      "SOL_USDT": {
+       "trades": 2025,
+       "gross_bps": -0.85,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -14.85,
+       "win_rate_net": 0.192,
+       "win_rate_gross": 0.321,
+       "mean_hold_min": 9.5,
+       "gross_t": -1.25
+      },
+      "SOXL_USDT": {
+       "trades": 1715,
+       "gross_bps": -1.9,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": -0.02,
+       "net_bps": -15.88,
+       "win_rate_net": 0.254,
+       "win_rate_gross": 0.329,
+       "mean_hold_min": 9.7,
+       "gross_t": -1.14
+      },
+      "XAUT_USDT": {
+       "trades": 1905,
+       "gross_bps": 0.07,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -13.93,
+       "win_rate_net": 0.086,
+       "win_rate_gross": 0.373,
+       "mean_hold_min": 10.4,
+       "gross_t": 0.27
+      },
+      "XAU_USDT": {
+       "trades": 1956,
+       "gross_bps": 0.05,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": -0.0,
+       "net_bps": -13.95,
+       "win_rate_net": 0.095,
+       "win_rate_gross": 0.354,
+       "mean_hold_min": 10.1,
+       "gross_t": 0.19
+      },
+      "XRP_USDT": {
+       "trades": 1994,
+       "gross_bps": -1.67,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -15.67,
+       "win_rate_net": 0.196,
+       "win_rate_gross": 0.321,
+       "mean_hold_min": 9.6,
+       "gross_t": -2.66
+      },
+      "ZEC_USDT": {
+       "trades": 1940,
+       "gross_bps": 1.18,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -12.82,
+       "win_rate_net": 0.26,
+       "win_rate_gross": 0.345,
+       "mean_hold_min": 9.7,
+       "gross_t": 0.93
+      }
+     },
+     "by_hour_block": {
+      "00-05 UTC": {
+       "trades": 6273,
+       "gross_bps": -0.04,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -14.04,
+       "win_rate_net": 0.201,
+       "win_rate_gross": 0.356,
+       "mean_hold_min": 9.9,
+       "gross_t": -0.08
+      },
+      "06-11 UTC": {
+       "trades": 6357,
+       "gross_bps": -0.45,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -14.45,
+       "win_rate_net": 0.169,
+       "win_rate_gross": 0.336,
+       "mean_hold_min": 9.8,
+       "gross_t": -1.17
+      },
+      "12-17 UTC": {
+       "trades": 6044,
+       "gross_bps": -1.14,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": -0.0,
+       "net_bps": -15.14,
+       "win_rate_net": 0.193,
+       "win_rate_gross": 0.33,
+       "mean_hold_min": 9.7,
+       "gross_t": -2.02
+      },
+      "18-23 UTC": {
+       "trades": 6209,
+       "gross_bps": -0.81,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.01,
+       "net_bps": -14.81,
+       "win_rate_net": 0.177,
+       "win_rate_gross": 0.344,
+       "mean_hold_min": 9.9,
+       "gross_t": -1.83
+      }
+     },
+     "by_range30": {
+      "rango30 0,5–1 %": {
+       "trades": 7287,
+       "gross_bps": -0.86,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.01,
+       "net_bps": -14.87,
+       "win_rate_net": 0.227,
+       "win_rate_gross": 0.344,
+       "mean_hold_min": 9.8,
+       "gross_t": -2.2
+      },
+      "rango30 < 0,5 %": {
+       "trades": 11837,
+       "gross_bps": -0.31,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -14.31,
+       "win_rate_net": 0.111,
+       "win_rate_gross": 0.333,
+       "mean_hold_min": 9.7,
+       "gross_t": -2.24
+      },
+      "rango30 >= 1 %": {
+       "trades": 5759,
+       "gross_bps": -0.87,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": -0.01,
+       "net_bps": -14.86,
+       "win_rate_net": 0.284,
+       "win_rate_gross": 0.357,
+       "mean_hold_min": 10.1,
+       "gross_t": -1.04
+      }
+     },
+     "by_week": {
+      "2026-10-15": {
+       "trades": 595,
+       "gross_bps": -2.03,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.01,
+       "net_bps": -16.04,
+       "win_rate_net": 0.163,
+       "win_rate_gross": 0.35,
+       "mean_hold_min": 10.0,
+       "gross_t": -1.92
+      },
+      "2026-10-22": {
+       "trades": 4785,
+       "gross_bps": -1.36,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -15.36,
+       "win_rate_net": 0.152,
+       "win_rate_gross": 0.331,
+       "mean_hold_min": 9.8,
+       "gross_t": -3.37
+      },
+      "2026-10-29": {
+       "trades": 4712,
+       "gross_bps": 0.9,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": -0.0,
+       "net_bps": -13.1,
+       "win_rate_net": 0.174,
+       "win_rate_gross": 0.374,
+       "mean_hold_min": 10.1,
+       "gross_t": 1.81
+      },
+      "2026-11-05": {
+       "trades": 4703,
+       "gross_bps": -0.39,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.01,
+       "net_bps": -14.4,
+       "win_rate_net": 0.191,
+       "win_rate_gross": 0.334,
+       "mean_hold_min": 9.7,
+       "gross_t": -0.66
+      },
+      "2026-11-12": {
+       "trades": 4698,
+       "gross_bps": -0.87,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -14.87,
+       "win_rate_net": 0.199,
+       "win_rate_gross": 0.336,
+       "mean_hold_min": 9.8,
+       "gross_t": -1.57
+      },
+      "2026-11-19": {
+       "trades": 4383,
+       "gross_bps": -1.83,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": -0.01,
+       "net_bps": -15.82,
+       "win_rate_net": 0.21,
+       "win_rate_gross": 0.331,
+       "mean_hold_min": 9.7,
+       "gross_t": -2.79
+      },
+      "2026-11-26": {
+       "trades": 1007,
+       "gross_bps": 2.36,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.01,
+       "net_bps": -11.65,
+       "win_rate_net": 0.208,
+       "win_rate_gross": 0.348,
+       "mean_hold_min": 10.0,
+       "gross_t": 1.85
+      }
+     },
+     "trades_per_day": 638.0
+    },
+    "sin salida por reversión": {
+     "all": {
+      "trades": 20533,
+      "gross_bps": -0.96,
+      "fee_bps": 10.0,
+      "slip_bps": 4.0,
+      "funding_bps": 0.01,
+      "net_bps": -14.97,
+      "win_rate_net": 0.244,
+      "win_rate_gross": 0.471,
+      "mean_hold_min": 15.0,
+      "gross_t": -3.04
+     },
+     "dropped_by_cap": 386
+    },
+    "tiempo máximo 60 min": {
+     "all": {
+      "trades": 22020,
+      "gross_bps": -1.23,
+      "fee_bps": 10.0,
+      "slip_bps": 4.0,
+      "funding_bps": 0.01,
+      "net_bps": -15.23,
+      "win_rate_net": 0.153,
+      "win_rate_gross": 0.311,
+      "mean_hold_min": 13.1,
+      "gross_t": -2.52
+     },
+     "dropped_by_cap": 659
+    },
+    "tiempo máximo 240 min": {
+     "all": {
+      "trades": 21968,
+      "gross_bps": -1.2,
+      "fee_bps": 10.0,
+      "slip_bps": 4.0,
+      "funding_bps": 0.01,
+      "net_bps": -15.21,
+      "win_rate_net": 0.153,
+      "win_rate_gross": 0.311,
+      "mean_hold_min": 13.2,
+      "gross_t": -2.46
+     },
+     "dropped_by_cap": 664
+    },
+    "240 min sin reversión": {
+     "all": {
+      "trades": 2442,
+      "gross_bps": 8.58,
+      "fee_bps": 9.99,
+      "slip_bps": 4.0,
+      "funding_bps": 0.18,
+      "net_bps": -5.59,
+      "win_rate_net": 0.399,
+      "win_rate_gross": 0.473,
+      "mean_hold_min": 202.7,
+      "gross_t": 1.76
+     },
+     "dropped_by_cap": 653
+    }
+   }
+  },
+  "mexc_spot": {
+   "symbols": [
+    "ADAUSDT",
+    "BNBUSDT",
+    "BTCUSDT",
+    "DOGEUSDT",
+    "ENAUSDT",
+    "ETHUSDT",
+    "GOLD(PAXG)USDT",
+    "GOLD(XAUT)USDT",
+    "HYPEUSDT",
+    "INJUSDT",
+    "LINKUSDT",
+    "LITUSDT",
+    "LTCUSDT",
+    "MXUSDT",
+    "NEARUSDT",
+    "PEPEUSDT",
+    "PUMPUSDT",
+    "SOLUSDT",
+    "SUIUSDT",
+    "TRXUSDT",
+    "UNIUSDT",
+    "XRPUSDT"
+   ],
+   "variants": {
+    "referencia (15 min, reversión)": {
+     "all": {
+      "trades": 940,
+      "gross_bps": -2.48,
+      "fee_bps": 10.0,
+      "slip_bps": 4.0,
+      "funding_bps": 0.0,
+      "net_bps": -16.48,
+      "win_rate_net": 0.194,
+      "win_rate_gross": 0.319,
+      "mean_hold_min": 34.8,
+      "gross_t": -2.12
+     },
+     "dropped_by_cap": 77,
+     "period": [
+      "2026-11-19",
+      "2026-11-27"
+     ],
+     "by_exit": {
+      "hueco": {
+       "trades": 3,
+       "gross_bps": 278.48,
+       "fee_bps": 10.14,
+       "slip_bps": 4.06,
+       "funding_bps": 0.0,
+       "net_bps": 264.29,
+       "win_rate_net": 1.0,
+       "win_rate_gross": 1.0,
+       "mean_hold_min": 7906.7,
+       "gross_t": 2.55
+      },
+      "reversión": {
+       "trades": 684,
+       "gross_bps": -16.06,
+       "fee_bps": 9.99,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -30.05,
+       "win_rate_net": 0.02,
+       "win_rate_gross": 0.098,
+       "mean_hold_min": 7.6,
+       "gross_t": -24.76
+      },
+      "tiempo": {
+       "trades": 253,
+       "gross_bps": 30.91,
+       "fee_bps": 10.02,
+       "slip_bps": 4.01,
+       "funding_bps": 0.0,
+       "net_bps": 16.88,
+       "win_rate_net": 0.652,
+       "win_rate_gross": 0.909,
+       "mean_hold_min": 15.0,
+       "gross_t": 14.34
+      }
+     },
+     "by_side": {
+      "long": {
+       "trades": 940,
+       "gross_bps": -2.48,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -16.48,
+       "win_rate_net": 0.194,
+       "win_rate_gross": 0.319,
+       "mean_hold_min": 34.8,
+       "gross_t": -2.12
+      }
+     },
+     "by_symbol": {
+      "ADAUSDT": {
+       "trades": 53,
+       "gross_bps": -9.15,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -23.14,
+       "win_rate_net": 0.226,
+       "win_rate_gross": 0.283,
+       "mean_hold_min": 9.6,
+       "gross_t": -1.88
+      },
+      "BNBUSDT": {
+       "trades": 59,
+       "gross_bps": 6.39,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -7.62,
+       "win_rate_net": 0.237,
+       "win_rate_gross": 0.441,
+       "mean_hold_min": 141.7,
+       "gross_t": 1.18
+      },
+      "BTCUSDT": {
+       "trades": 66,
+       "gross_bps": -1.14,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -15.14,
+       "win_rate_net": 0.167,
+       "win_rate_gross": 0.364,
+       "mean_hold_min": 9.7,
+       "gross_t": -0.47
+      },
+      "DOGEUSDT": {
+       "trades": 70,
+       "gross_bps": -0.69,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -14.69,
+       "win_rate_net": 0.214,
+       "win_rate_gross": 0.329,
+       "mean_hold_min": 10.0,
+       "gross_t": -0.17
+      },
+      "ENAUSDT": {
+       "trades": 65,
+       "gross_bps": -4.22,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -18.22,
+       "win_rate_net": 0.246,
+       "win_rate_gross": 0.308,
+       "mean_hold_min": 136.4,
+       "gross_t": -0.9
+      },
+      "ETHUSDT": {
+       "trades": 71,
+       "gross_bps": 4.65,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -9.35,
+       "win_rate_net": 0.197,
+       "win_rate_gross": 0.31,
+       "mean_hold_min": 118.1,
+       "gross_t": 0.64
+      },
+      "GOLD(PAXG)USDT": {
+       "trades": 6,
+       "gross_bps": -22.32,
+       "fee_bps": 9.99,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -36.3,
+       "win_rate_net": 0.0,
+       "win_rate_gross": 0.5,
+       "mean_hold_min": 11.3,
+       "gross_t": -1.42
+      },
+      "GOLD(XAUT)USDT": {
+       "trades": 56,
+       "gross_bps": -10.45,
+       "fee_bps": 9.99,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -24.45,
+       "win_rate_net": 0.089,
+       "win_rate_gross": 0.125,
+       "mean_hold_min": 7.9,
+       "gross_t": -4.99
+      },
+      "HYPEUSDT": {
+       "trades": 19,
+       "gross_bps": 0.91,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -13.09,
+       "win_rate_net": 0.263,
+       "win_rate_gross": 0.368,
+       "mean_hold_min": 10.1,
+       "gross_t": 0.09
+      },
+      "INJUSDT": {
+       "trades": 9,
+       "gross_bps": -11.7,
+       "fee_bps": 9.99,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -25.69,
+       "win_rate_net": 0.222,
+       "win_rate_gross": 0.222,
+       "mean_hold_min": 8.8,
+       "gross_t": -0.78
+      },
+      "LINKUSDT": {
+       "trades": 21,
+       "gross_bps": 1.23,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -12.78,
+       "win_rate_net": 0.286,
+       "win_rate_gross": 0.476,
+       "mean_hold_min": 9.9,
+       "gross_t": 0.27
+      },
+      "LITUSDT": {
+       "trades": 5,
+       "gross_bps": -15.05,
+       "fee_bps": 9.99,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -29.04,
+       "win_rate_net": 0.0,
+       "win_rate_gross": 0.0,
+       "mean_hold_min": 7.6,
+       "gross_t": -5.01
+      },
+      "LTCUSDT": {
+       "trades": 53,
+       "gross_bps": -6.26,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -20.25,
+       "win_rate_net": 0.151,
+       "win_rate_gross": 0.226,
+       "mean_hold_min": 9.7,
+       "gross_t": -1.82
+      },
+      "MXUSDT": {
+       "trades": 13,
+       "gross_bps": -0.87,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -14.87,
+       "win_rate_net": 0.0,
+       "win_rate_gross": 0.0,
+       "mean_hold_min": 6.0,
+       "gross_t": -7.41
+      },
+      "NEARUSDT": {
+       "trades": 30,
+       "gross_bps": -1.43,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -15.43,
+       "win_rate_net": 0.3,
+       "win_rate_gross": 0.433,
+       "mean_hold_min": 9.7,
+       "gross_t": -0.22
+      },
+      "PEPEUSDT": {
+       "trades": 38,
+       "gross_bps": -3.13,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -17.12,
+       "win_rate_net": 0.211,
+       "win_rate_gross": 0.342,
+       "mean_hold_min": 9.7,
+       "gross_t": -0.6
+      },
+      "PUMPUSDT": {
+       "trades": 59,
+       "gross_bps": -8.57,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -22.57,
+       "win_rate_net": 0.169,
+       "win_rate_gross": 0.288,
+       "mean_hold_min": 9.5,
+       "gross_t": -1.29
+      },
+      "SOLUSDT": {
+       "trades": 67,
+       "gross_bps": 1.74,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -12.26,
+       "win_rate_net": 0.254,
+       "win_rate_gross": 0.418,
+       "mean_hold_min": 10.3,
+       "gross_t": 0.4
+      },
+      "SUIUSDT": {
+       "trades": 35,
+       "gross_bps": -1.76,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -15.76,
+       "win_rate_net": 0.229,
+       "win_rate_gross": 0.371,
+       "mean_hold_min": 9.4,
+       "gross_t": -0.51
+      },
+      "TRXUSDT": {
+       "trades": 49,
+       "gross_bps": -1.4,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -15.4,
+       "win_rate_net": 0.041,
+       "win_rate_gross": 0.347,
+       "mean_hold_min": 10.2,
+       "gross_t": -1.26
+      },
+      "UNIUSDT": {
+       "trades": 35,
+       "gross_bps": 1.07,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -12.93,
+       "win_rate_net": 0.286,
+       "win_rate_gross": 0.314,
+       "mean_hold_min": 9.4,
+       "gross_t": 0.14
+      },
+      "XRPUSDT": {
+       "trades": 61,
+       "gross_bps": -5.13,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -19.13,
+       "win_rate_net": 0.164,
+       "win_rate_gross": 0.279,
+       "mean_hold_min": 9.3,
+       "gross_t": -1.43
+      }
+     },
+     "by_hour_block": {
+      "00-05 UTC": {
+       "trades": 245,
+       "gross_bps": 0.08,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -13.92,
+       "win_rate_net": 0.22,
+       "win_rate_gross": 0.343,
+       "mean_hold_min": 72.9,
+       "gross_t": 0.03
+      },
+      "06-11 UTC": {
+       "trades": 238,
+       "gross_bps": -3.39,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -17.39,
+       "win_rate_net": 0.193,
+       "win_rate_gross": 0.307,
+       "mean_hold_min": 9.6,
+       "gross_t": -2.18
+      },
+      "12-17 UTC": {
+       "trades": 188,
+       "gross_bps": -3.79,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -17.79,
+       "win_rate_net": 0.186,
+       "win_rate_gross": 0.298,
+       "mean_hold_min": 53.4,
+       "gross_t": -1.88
+      },
+      "18-23 UTC": {
+       "trades": 269,
+       "gross_bps": -3.09,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -17.09,
+       "win_rate_net": 0.175,
+       "win_rate_gross": 0.323,
+       "mean_hold_min": 9.4,
+       "gross_t": -1.47
+      }
+     },
+     "by_range30": {
+      "rango30 0,5–1 %": {
+       "trades": 388,
+       "gross_bps": -1.6,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -15.59,
+       "win_rate_net": 0.247,
+       "win_rate_gross": 0.343,
+       "mean_hold_min": 9.8,
+       "gross_t": -0.99
+      },
+      "rango30 < 0,5 %": {
+       "trades": 388,
+       "gross_bps": -0.72,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -14.71,
+       "win_rate_net": 0.137,
+       "win_rate_gross": 0.314,
+       "mean_hold_min": 49.1,
+       "gross_t": -0.42
+      },
+      "rango30 >= 1 %": {
+       "trades": 164,
+       "gross_bps": -8.75,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -22.75,
+       "win_rate_net": 0.201,
+       "win_rate_gross": 0.274,
+       "mean_hold_min": 60.1,
+       "gross_t": -2.32
+      }
+     },
+     "by_week": {
+      "2026-11-19": {
+       "trades": 376,
+       "gross_bps": -4.75,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -18.75,
+       "win_rate_net": 0.176,
+       "win_rate_gross": 0.274,
+       "mean_hold_min": 72.2,
+       "gross_t": -2.01
+      },
+      "2026-11-26": {
+       "trades": 564,
+       "gross_bps": -0.97,
+       "fee_bps": 10.0,
+       "slip_bps": 4.0,
+       "funding_bps": 0.0,
+       "net_bps": -14.97,
+       "win_rate_net": 0.206,
+       "win_rate_gross": 0.349,
+       "mean_hold_min": 9.8,
+       "gross_t": -0.85
+      }
+     },
+     "trades_per_day": 188.0
+    },
+    "sin salida por reversión": {
+     "all": {
+      "trades": 803,
+      "gross_bps": -1.9,
+      "fee_bps": 10.0,
+      "slip_bps": 4.0,
+      "funding_bps": 0.0,
+      "net_bps": -15.9,
+      "win_rate_net": 0.25,
+      "win_rate_gross": 0.421,
+      "mean_hold_min": 44.5,
+      "gross_t": -1.16
+     },
+     "dropped_by_cap": 82
+    },
+    "tiempo máximo 60 min": {
+     "all": {
+      "trades": 809,
+      "gross_bps": -1.15,
+      "fee_bps": 10.0,
+      "slip_bps": 4.0,
+      "funding_bps": 0.0,
+      "net_bps": -15.15,
+      "win_rate_net": 0.168,
+      "win_rate_gross": 0.309,
+      "mean_hold_min": 42.4,
+      "gross_t": -0.77
+     },
+     "dropped_by_cap": 102
+    },
+    "tiempo máximo 240 min": {
+     "all": {
+      "trades": 807,
+      "gross_bps": -1.24,
+      "fee_bps": 10.0,
+      "slip_bps": 4.0,
+      "funding_bps": 0.0,
+      "net_bps": -15.24,
+      "win_rate_net": 0.169,
+      "win_rate_gross": 0.307,
+      "mean_hold_min": 42.5,
+      "gross_t": -0.83
+     },
+     "dropped_by_cap": 102
+    },
+    "240 min sin reversión": {
+     "all": {
+      "trades": 132,
+      "gross_bps": 3.94,
+      "fee_bps": 10.0,
+      "slip_bps": 4.0,
+      "funding_bps": 0.0,
+      "net_bps": -10.07,
+      "win_rate_net": 0.371,
+      "win_rate_gross": 0.439,
+      "mean_hold_min": 740.5,
+      "gross_t": 0.2
+     },
+     "dropped_by_cap": 47
+    }
+   }
+  }
+ },
+ "live_books": {
+  "mexc_spot": {
+   "round_trips": 434,
+   "unmatched_exit_decisions": 249,
+   "summary": {
+    "trades": 434,
+    "gross_touch_bps": -1.53,
+    "fee_bps": 9.1,
+    "net_bps": -10.63,
+    "mean_hold_min": 12.2
+   },
+   "spread_cost_bps_est": 1.94,
+   "by_exit": {
+    "reversal": {
+     "trades": 193,
+     "gross_touch_bps": -17.1,
+     "fee_bps": 9.32,
+     "net_bps": -26.42,
+     "mean_hold_min": 10.6
+    },
+    "time": {
+     "trades": 241,
+     "gross_touch_bps": 10.95,
+     "fee_bps": 8.93,
+     "net_bps": 2.02,
+     "mean_hold_min": 13.4
+    }
+   },
+   "by_symbol": {
+    "BNBUSDT": {
+     "trades": 35,
+     "gross_touch_bps": -0.36,
+     "fee_bps": 10.0,
+     "net_bps": -10.36,
+     "mean_hold_min": 10.7
+    },
+    "BTCUSDT": {
+     "trades": 43,
+     "gross_touch_bps": -1.0,
+     "fee_bps": 10.0,
+     "net_bps": -11.0,
+     "mean_hold_min": 5.5
+    },
+    "DOGEUSDT": {
+     "trades": 44,
+     "gross_touch_bps": -0.45,
+     "fee_bps": 10.0,
+     "net_bps": -10.44,
+     "mean_hold_min": 11.1
+    },
+    "ENAUSDT": {
+     "trades": 20,
+     "gross_touch_bps": 9.01,
+     "fee_bps": 10.0,
+     "net_bps": -1.0,
+     "mean_hold_min": 40.9
+    },
+    "ETHUSDT": {
+     "trades": 46,
+     "gross_touch_bps": -3.94,
+     "fee_bps": 10.0,
+     "net_bps": -13.94,
+     "mean_hold_min": 7.0
+    },
+    "GOLD(XAUT)USDT": {
+     "trades": 16,
+     "gross_touch_bps": -2.02,
+     "fee_bps": 10.0,
+     "net_bps": -12.02,
+     "mean_hold_min": 11.6
+    },
+    "HYPEUSDT": {
+     "trades": 7,
+     "gross_touch_bps": -67.97,
+     "fee_bps": 9.97,
+     "net_bps": -77.94,
+     "mean_hold_min": 23.1
+    },
+    "LINKUSDT": {
+     "trades": 3,
+     "gross_touch_bps": -0.87,
+     "fee_bps": 10.0,
+     "net_bps": -10.87,
+     "mean_hold_min": 11.3
+    },
+    "LTCUSDT": {
+     "trades": 17,
+     "gross_touch_bps": -1.43,
+     "fee_bps": 10.0,
+     "net_bps": -11.43,
+     "mean_hold_min": 0.9
+    },
+    "NEARUSDT": {
+     "trades": 33,
+     "gross_touch_bps": 0.96,
+     "fee_bps": 10.0,
+     "net_bps": -9.04,
+     "mean_hold_min": 6.3
+    },
+    "PEPEUSDT": {
+     "trades": 25,
+     "gross_touch_bps": -4.41,
+     "fee_bps": 10.0,
+     "net_bps": -14.41,
+     "mean_hold_min": 11.5
+    },
+    "PUMPUSDT": {
+     "trades": 12,
+     "gross_touch_bps": -12.4,
+     "fee_bps": 9.99,
+     "net_bps": -22.39,
+     "mean_hold_min": 9.1
+    },
+    "SOLUSDT": {
+     "trades": 38,
+     "gross_touch_bps": 2.57,
+     "fee_bps": 10.0,
+     "net_bps": -7.43,
+     "mean_hold_min": 17.3
+    },
+    "SUIUSDT": {
+     "trades": 22,
+     "gross_touch_bps": 1.02,
+     "fee_bps": 10.0,
+     "net_bps": -8.98,
+     "mean_hold_min": 10.3
+    },
+    "TRXUSDT": {
+     "trades": 6,
+     "gross_touch_bps": -7.6,
+     "fee_bps": 10.0,
+     "net_bps": -17.59,
+     "mean_hold_min": 9.6
+    },
+    "UNIUSDT": {
+     "trades": 28,
+     "gross_touch_bps": 1.95,
+     "fee_bps": 10.0,
+     "net_bps": -8.05,
+     "mean_hold_min": 14.8
+    },
+    "XRPUSDT": {
+     "trades": 39,
+     "gross_touch_bps": 1.21,
+     "fee_bps": 0.0,
+     "net_bps": 1.21,
+     "mean_hold_min": 17.3
+    }
+   },
+   "funding_usdt": 0,
+   "note": "gross_touch ya incluye el spread pagado (se compra al ask y se vende al bid); spread_cost_bps_est = spread de la entrada x 2 lados / 2 (estimación)"
+  },
+  "mexc_futures": {
+   "round_trips": 438,
+   "unmatched_exit_decisions": 0,
+   "summary": {
+    "trades": 438,
+    "gross_touch_bps": 6.46,
+    "fee_bps": 10.0,
+    "net_bps": -3.54,
+    "mean_hold_min": 14.0
+   },
+   "spread_cost_bps_est": 0.83,
+   "by_exit": {
+    "reversal": {
+     "trades": 272,
+     "gross_touch_bps": -17.41,
+     "fee_bps": 10.0,
+     "net_bps": -27.41,
+     "mean_hold_min": 7.7
+    },
+    "time": {
+     "trades": 166,
+     "gross_touch_bps": 45.58,
+     "fee_bps": 10.0,
+     "net_bps": 35.58,
+     "mean_hold_min": 24.2
+    }
+   },
+   "by_symbol": {
+    "ANTHROPIC_USDT": {
+     "trades": 4,
+     "gross_touch_bps": -5.62,
+     "fee_bps": 9.99,
+     "net_bps": -15.61,
+     "mean_hold_min": 11.7
+    },
+    "BTC_USDT": {
+     "trades": 38,
+     "gross_touch_bps": 0.85,
+     "fee_bps": 10.0,
+     "net_bps": -9.15,
+     "mean_hold_min": 8.9
+    },
+    "MUSTOCK_USDT": {
+     "trades": 39,
+     "gross_touch_bps": 7.18,
+     "fee_bps": 10.0,
+     "net_bps": -2.82,
+     "mean_hold_min": 12.3
+    },
+    "NVIDIA_USDT": {
+     "trades": 39,
+     "gross_touch_bps": -5.2,
+     "fee_bps": 10.0,
+     "net_bps": -15.2,
+     "mean_hold_min": 10.4
+    },
+    "SILVER_USDT": {
+     "trades": 37,
+     "gross_touch_bps": 7.27,
+     "fee_bps": 10.0,
+     "net_bps": -2.74,
+     "mean_hold_min": 19.1
+    },
+    "SKHYNIXSTOCK_USDT": {
+     "trades": 36,
+     "gross_touch_bps": 6.53,
+     "fee_bps": 10.01,
+     "net_bps": -3.47,
+     "mean_hold_min": 13.3
+    },
+    "SNDKSTOCK_USDT": {
+     "trades": 35,
+     "gross_touch_bps": 16.18,
+     "fee_bps": 10.01,
+     "net_bps": 6.18,
+     "mean_hold_min": 21.6
+    },
+    "SOL_USDT": {
+     "trades": 36,
+     "gross_touch_bps": -0.82,
+     "fee_bps": 10.0,
+     "net_bps": -10.82,
+     "mean_hold_min": 10.4
+    },
+    "SOXL_USDT": {
+     "trades": 31,
+     "gross_touch_bps": 30.96,
+     "fee_bps": 9.99,
+     "net_bps": 20.97,
+     "mean_hold_min": 11.2
+    },
+    "XAUT_USDT": {
+     "trades": 34,
+     "gross_touch_bps": 6.83,
+     "fee_bps": 10.0,
+     "net_bps": -3.17,
+     "mean_hold_min": 20.4
+    },
+    "XAU_USDT": {
+     "trades": 39,
+     "gross_touch_bps": 6.26,
+     "fee_bps": 10.0,
+     "net_bps": -3.75,
+     "mean_hold_min": 18.9
+    },
+    "XRP_USDT": {
+     "trades": 35,
+     "gross_touch_bps": 4.4,
+     "fee_bps": 10.0,
+     "net_bps": -5.6,
+     "mean_hold_min": 11.9
+    },
+    "ZEC_USDT": {
+     "trades": 35,
+     "gross_touch_bps": 3.24,
+     "fee_bps": 10.0,
+     "net_bps": -6.76,
+     "mean_hold_min": 9.7
+    }
+   },
+   "funding_usdt": -0.002637,
+   "note": "gross_touch ya incluye el spread pagado (se compra al ask y se vende al bid); spread_cost_bps_est = spread de la entrada x 2 lados / 2 (estimación)"
+  }
+ },
+ "costs_assumed": {
+  "fee_per_side": 0.0005,
+  "slippage_per_side": 0.0002
+ }
+}

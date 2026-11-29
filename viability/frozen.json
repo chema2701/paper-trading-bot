@@ -1,0 +1,385 @@
+{
+ "protocol": {
+  "name": "viabilidad-v1",
+  "sha256": "b801eca66567d4e680db2cb0b610dea57842786842600fc6d00562cb2d4401e4",
+  "v2": "backtests/viabilidad_v1/protocol-v2.json"
+ },
+ "frozen_at": "2026-11-29T02:25:21+00:00",
+ "summary": [
+  {
+   "market": "mexc_spot",
+   "best": "F4_xs_mom(lookback_days=28)",
+   "test_ann": -0.1295,
+   "ci95": "[-83.7 %, +58.7 %]",
+   "test_dd": 0.585,
+   "verdict": "no cumple: 1_expectancy, 3_risk, 4_cost_stress"
+  },
+  {
+   "market": "mexc_futures",
+   "best": "F4_xs_mom(lookback_days=28)",
+   "test_ann": -0.1462,
+   "ci95": "[-84.8 %, +56.8 %]",
+   "test_dd": 0.5815,
+   "verdict": "no cumple: 1_expectancy, 3_risk, 4_cost_stress"
+  },
+  {
+   "market": "okx_spot",
+   "best": "F4_xs_mom(lookback_days=28)",
+   "test_ann": -0.146,
+   "ci95": "[-85.4 %, +57.0 %]",
+   "test_dd": 0.5902,
+   "verdict": "no cumple: 1_expectancy, 3_risk, 4_cost_stress"
+  },
+  {
+   "market": "okx_swap",
+   "best": "F4_xs_mom(lookback_days=28)",
+   "test_ann": -0.1389,
+   "ci95": "[-84.6 %, +57.8 %]",
+   "test_dd": 0.5812,
+   "verdict": "no cumple: 1_expectancy, 3_risk, 4_cost_stress"
+  },
+  {
+   "market": "mexc_carry",
+   "best": "F5_carry(threshold_annual=0.1)",
+   "test_ann": 0.0052,
+   "ci95": "[+0.3 %, +0.8 %]",
+   "test_dd": 0.0007,
+   "verdict": "no cumple: 2_sample"
+  },
+  {
+   "market": "okx_carry",
+   "best": "F5_carry(threshold_annual=0.1)",
+   "test_ann": 0.0038,
+   "ci95": "[+0.2 %, +0.6 %]",
+   "test_dd": 0.0012,
+   "verdict": "no cumple: 2_sample"
+  }
+ ],
+ "recommendation": "Ninguna estrategia cumple todavía los criterios 1–4 fijados de antemano: NO se recomienda operar con dinero real ni activar ninguna como política del bot. Configuración recomendada: mantener MEXC en simulación y OKX en DEMO, no usar mexc-rules-v1 (1 min) como estrategia económica y seguir en paper los candidatos congelados hasta cumplir su duración.",
+ "strategies": [
+  {
+   "id": "f4-mexc-spot-v1",
+   "label": "Rotación semanal top-3 (momentum 28 d)",
+   "family": "F4_xs_mom",
+   "params": {
+    "lookback_days": 28
+   },
+   "market": "mexc_spot",
+   "assets": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "XRP",
+    "BNB",
+    "DOGE",
+    "ADA",
+    "LTC",
+    "LINK",
+    "AVAX",
+    "DOT",
+    "TRX"
+   ],
+   "shorts": false,
+   "fee_per_side": 0.0005,
+   "slippage_per_side": 0.0002,
+   "frozen_at": "2026-11-29T02:25:21+00:00",
+   "role": "en observación (no aprobada)",
+   "note": "Mejor candidato de selección de su mercado (protocolo: «otherwise»).",
+   "prospective_acceptance": {
+    "min_days": 90,
+    "min_trades": 20,
+    "band_90d": {
+     "p5": -0.3334,
+     "p50": -0.0547,
+     "p95": 0.355
+    },
+    "rule": ">= 90 días y >= 20 operaciones; rendimiento paper a 90 días >= percentil 5 de la prueba (-33.3 %); 100 % de decisiones reproducibles; 0 errores de integridad. El costo realizado por lado no es medible en este seguimiento (precios de vela): requiere ejecución en OKX DEMO."
+   }
+  },
+  {
+   "id": "f4-mexc-futures-v1",
+   "label": "Rotación semanal top-3 (momentum 28 d)",
+   "family": "F4_xs_mom",
+   "params": {
+    "lookback_days": 28
+   },
+   "market": "mexc_futures",
+   "assets": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "XRP",
+    "BNB",
+    "DOGE",
+    "ADA",
+    "LTC",
+    "LINK",
+    "AVAX",
+    "DOT",
+    "TRX"
+   ],
+   "shorts": true,
+   "fee_per_side": 0.0005,
+   "slippage_per_side": 0.0002,
+   "frozen_at": "2026-11-29T02:25:21+00:00",
+   "role": "en observación (no aprobada)",
+   "note": "Mejor candidato de selección de su mercado (protocolo: «otherwise»).",
+   "prospective_acceptance": {
+    "min_days": 90,
+    "min_trades": 20,
+    "band_90d": {
+     "p5": -0.3344,
+     "p50": -0.0602,
+     "p95": 0.3422
+    },
+    "rule": ">= 90 días y >= 20 operaciones; rendimiento paper a 90 días >= percentil 5 de la prueba (-33.4 %); 100 % de decisiones reproducibles; 0 errores de integridad. El costo realizado por lado no es medible en este seguimiento (precios de vela): requiere ejecución en OKX DEMO."
+   }
+  },
+  {
+   "id": "f4-okx-spot-v1",
+   "label": "Rotación semanal top-3 (momentum 28 d)",
+   "family": "F4_xs_mom",
+   "params": {
+    "lookback_days": 28
+   },
+   "market": "okx_spot",
+   "assets": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "XRP",
+    "BNB",
+    "DOGE",
+    "ADA",
+    "LTC",
+    "LINK",
+    "AVAX",
+    "DOT",
+    "TRX"
+   ],
+   "shorts": false,
+   "fee_per_side": 0.001,
+   "slippage_per_side": 0.0002,
+   "frozen_at": "2026-11-29T02:25:21+00:00",
+   "role": "en observación (no aprobada)",
+   "note": "Mejor candidato de selección de su mercado (protocolo: «otherwise»).",
+   "prospective_acceptance": {
+    "min_days": 90,
+    "min_trades": 20,
+    "band_90d": {
+     "p5": -0.3357,
+     "p50": -0.0585,
+     "p95": 0.349
+    },
+    "rule": ">= 90 días y >= 20 operaciones; rendimiento paper a 90 días >= percentil 5 de la prueba (-33.6 %); 100 % de decisiones reproducibles; 0 errores de integridad. El costo realizado por lado no es medible en este seguimiento (precios de vela): requiere ejecución en OKX DEMO."
+   }
+  },
+  {
+   "id": "f4-okx-swap-v1",
+   "label": "Rotación semanal top-3 (momentum 28 d)",
+   "family": "F4_xs_mom",
+   "params": {
+    "lookback_days": 28
+   },
+   "market": "okx_swap",
+   "assets": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "XRP",
+    "BNB",
+    "DOGE",
+    "ADA",
+    "LTC",
+    "LINK",
+    "AVAX",
+    "DOT",
+    "TRX"
+   ],
+   "shorts": true,
+   "fee_per_side": 0.0005,
+   "slippage_per_side": 0.0002,
+   "frozen_at": "2026-11-29T02:25:21+00:00",
+   "role": "en observación (no aprobada)",
+   "note": "Mejor candidato de selección de su mercado (protocolo: «otherwise»).",
+   "prospective_acceptance": {
+    "min_days": 90,
+    "min_trades": 20,
+    "band_90d": {
+     "p5": -0.3336,
+     "p50": -0.0566,
+     "p95": 0.3458
+    },
+    "rule": ">= 90 días y >= 20 operaciones; rendimiento paper a 90 días >= percentil 5 de la prueba (-33.4 %); 100 % de decisiones reproducibles; 0 errores de integridad. El costo realizado por lado no es medible en este seguimiento (precios de vela): requiere ejecución en OKX DEMO."
+   }
+  },
+  {
+   "id": "f5-mexc-carry-v1",
+   "label": "Carry de financiación (spot + perpetuo corto)",
+   "family": "F5_carry",
+   "params": {
+    "threshold_annual": 0.1
+   },
+   "market": "mexc_carry",
+   "assets": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "XRP",
+    "BNB",
+    "DOGE",
+    "ADA",
+    "LTC",
+    "LINK",
+    "AVAX",
+    "DOT",
+    "TRX"
+   ],
+   "shorts": false,
+   "fee_per_side": 0.001,
+   "slippage_per_side": 0.0004,
+   "frozen_at": "2026-11-29T02:25:21+00:00",
+   "role": "en observación (no aprobada)",
+   "note": "Mejor candidato de selección de su mercado (protocolo: «otherwise»).",
+   "prospective_acceptance": {
+    "min_days": 90,
+    "min_trades": 20,
+    "band_90d": {
+     "p5": 0.0002,
+     "p50": 0.0012,
+     "p95": 0.0026
+    },
+    "rule": ">= 90 días y >= 20 operaciones; rendimiento paper a 90 días >= percentil 5 de la prueba (+0.0 %); 100 % de decisiones reproducibles; 0 errores de integridad. El costo realizado por lado no es medible en este seguimiento (precios de vela): requiere ejecución en OKX DEMO."
+   },
+   "legs": [
+    {
+     "market": "mexc_spot",
+     "sign": 1
+    },
+    {
+     "market": "mexc_futures",
+     "sign": -1
+    }
+   ]
+  },
+  {
+   "id": "f5-okx-carry-v1",
+   "label": "Carry de financiación (spot + perpetuo corto)",
+   "family": "F5_carry",
+   "params": {
+    "threshold_annual": 0.1
+   },
+   "market": "okx_carry",
+   "assets": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "XRP",
+    "BNB",
+    "DOGE",
+    "ADA",
+    "LTC",
+    "LINK",
+    "AVAX",
+    "DOT",
+    "TRX"
+   ],
+   "shorts": false,
+   "fee_per_side": 0.0015,
+   "slippage_per_side": 0.0004,
+   "frozen_at": "2026-11-29T02:25:21+00:00",
+   "role": "en observación (no aprobada)",
+   "note": "Mejor candidato de selección de su mercado (protocolo: «otherwise»).",
+   "prospective_acceptance": {
+    "min_days": 90,
+    "min_trades": 20,
+    "band_90d": {
+     "p5": -0.0001,
+     "p50": 0.0009,
+     "p95": 0.0021
+    },
+    "rule": ">= 90 días y >= 20 operaciones; rendimiento paper a 90 días >= percentil 5 de la prueba (-0.0 %); 100 % de decisiones reproducibles; 0 errores de integridad. El costo realizado por lado no es medible en este seguimiento (precios de vela): requiere ejecución en OKX DEMO."
+   },
+   "legs": [
+    {
+     "market": "okx_spot",
+     "sign": 1
+    },
+    {
+     "market": "okx_swap",
+     "sign": -1
+    }
+   ]
+  },
+  {
+   "id": "f1-mexc-spot-v2",
+   "label": "Tendencia EMA 20/50 diaria",
+   "family": "F1_ema_lenta",
+   "params": {
+    "bar": "1d"
+   },
+   "market": "mexc_spot",
+   "assets": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "XRP",
+    "BNB",
+    "DOGE",
+    "ADA",
+    "LTC",
+    "LINK",
+    "AVAX",
+    "DOT",
+    "TRX"
+   ],
+   "shorts": false,
+   "fee_per_side": 0.0005,
+   "slippage_per_side": 0.0002,
+   "frozen_at": "2026-11-29T02:25:21+00:00",
+   "role": "viabilidad-v2 H6: solo prospectiva",
+   "note": "Hipótesis H6 (filtro de tendencia diario) registrada tras ver la prueba: solo cuenta la evidencia nueva desde la congelación.",
+   "prospective_acceptance": {
+    "min_days": 90,
+    "min_trades": 20,
+    "band_90d": null,
+    "rule": ">= 90 días y >= 20 operaciones; 100 % de decisiones reproducibles; 0 errores de integridad. El costo realizado por lado no es medible en este seguimiento (precios de vela): requiere ejecución en OKX DEMO."
+   }
+  },
+  {
+   "id": "f1-mexc-futures-v2",
+   "label": "Tendencia EMA 20/50 diaria",
+   "family": "F1_ema_lenta",
+   "params": {
+    "bar": "1d"
+   },
+   "market": "mexc_futures",
+   "assets": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "XRP",
+    "BNB",
+    "DOGE",
+    "ADA",
+    "LTC",
+    "LINK",
+    "AVAX",
+    "DOT",
+    "TRX"
+   ],
+   "shorts": true,
+   "fee_per_side": 0.0005,
+   "slippage_per_side": 0.0002,
+   "frozen_at": "2026-11-29T02:25:21+00:00",
+   "role": "viabilidad-v2 H6: solo prospectiva",
+   "note": "Hipótesis H6 (filtro de tendencia diario) registrada tras ver la prueba: solo cuenta la evidencia nueva desde la congelación.",
+   "prospective_acceptance": {
+    "min_days": 90,
+    "min_trades": 20,
+    "band_90d": null,
+    "rule": ">= 90 días y >= 20 operaciones; 100 % de decisiones reproducibles; 0 errores de integridad. El costo realizado por lado no es medible en este seguimiento (precios de vela): requiere ejecución en OKX DEMO."
+   }
+  }
+ ]
+}
