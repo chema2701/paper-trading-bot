@@ -45,6 +45,20 @@ public final class AlertMessagingService extends FirebaseMessagingService {
             return;
         }
         String id = alert.optString("id"), kind = alert.optString("kind");
+        if ("remote_access".equals(kind)) {               // custom token: used once to sign in, never stored nor logged
+            String result;
+            try {
+                if (Format.expired(alert)) throw new Exception("el acceso caducó antes de llegar; reenvíalo desde el dashboard");
+                Remote.signIn(this, store, alert);
+                result = "Ya puedes consultar el bot por internet desde la app (solo lectura).";
+            } catch (Exception e) {
+                result = "No se pudo activar: " + e.getMessage();
+            }
+            alert.remove("custom_token");
+            try { alert.put("consumed_note", true); } catch (Exception ignored) { }
+            store.note("remote", "Acceso remoto: " + result);
+            try { alert.put("title", "Dashboard remoto").put("text", result); } catch (Exception ignored) { }
+        }
         boolean expired = Format.expired(alert);
         boolean isNew = store.insert(id, kind, alert.toString(), expired);
         Log.i(TAG, "alerta recibida " + id + " (" + kind + ")" + (isNew ? "" : " repetida") + (expired ? " caducada al llegar" : ""));
@@ -69,26 +83,35 @@ public final class AlertMessagingService extends FirebaseMessagingService {
 
     static void notify(Context context, String id, JSONObject alert) {
         String kind = alert.optString("kind");
-        String channel = "opportunity".equals(kind) ? App.CH_SIGNALS : Format.isSignal(kind) ? App.CH_SIM : App.CH_SYSTEM;
+        String importance = Format.importance(alert);
+        String channel = "riesgo".equals(importance) ? App.CH_RISK : "opportunity".equals(kind) ? App.CH_SIGNALS : Format.isSignal(kind) ? App.CH_SIM : App.CH_SYSTEM;
         Intent open = new Intent(context, MainActivity.class).putExtra("alert_id", id).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pending = PendingIntent.getActivity(context, id.hashCode(), open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         boolean details = alert.optBoolean("lockscreen_details", Store.get(context).lockscreenDetails());
         Notification publicVersion = new Notification.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_notify)
-                .setContentTitle(Format.isSignal(kind) ? "Alerta del bot (simulación)" : "Alertas Paper")
+                .setContentTitle("riesgo".equals(importance) ? "Aviso de riesgo del bot (simulación)" : Format.isSignal(kind) ? "Alerta del bot (simulación)" : "Alertas Paper")
                 .setContentText("Desbloquea el teléfono para ver los detalles")
                 .build();
         Notification.Builder b = new Notification.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_notify)
-                .setColor(0xFF67D9FF)
+                .setColor(Format.accent(alert))
                 .setContentTitle(Format.title(alert))
-                .setContentText(Format.summary(alert))
-                .setStyle(new Notification.BigTextStyle().bigText(Format.summary(alert)))
+                .setContentText(Format.line(alert))
+                .setSubText(Format.kindLabel(kind))
+                .setStyle(new Notification.BigTextStyle().bigText(Format.summary(alert) + "\n" + Format.line(alert)))
                 .setContentIntent(pending)
                 .setAutoCancel(true)
                 .setCategory(Format.isSignal(kind) ? Notification.CATEGORY_MESSAGE : Notification.CATEGORY_STATUS)
                 .setVisibility(details ? Notification.VISIBILITY_PUBLIC : Notification.VISIBILITY_PRIVATE);
         if (!details) b.setPublicVersion(publicVersion);
+        if (ChartView.available(alert)) {
+            try {   // expanded notification: real MEXC closes captured when the alert was generated
+                b.setStyle(new Notification.BigPictureStyle().bigPicture(ChartView.preview(context, alert))
+                        .setBigContentTitle(Format.title(alert)).setSummaryText(Format.line(alert)));
+            } catch (Exception ignored) { }
+        }
+        b.addAction(new Notification.Action.Builder(null, "Ver análisis", pending).build());
         if ("opportunity".equals(kind)) {
             java.util.Date exp = Format.parse(alert.optString("expires_at"));
             if (exp != null) b.setTimeoutAfter(Math.max(1000, exp.getTime() - System.currentTimeMillis()));

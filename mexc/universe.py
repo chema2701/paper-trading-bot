@@ -199,9 +199,10 @@ class Universe:
                 if spendable < parsed.min_quote_market:
                     failed.append('budget')
                     reasons.append(f'Importe mínimo {parsed.min_quote_market} USDT supera el presupuesto neto de costos ({spendable:.4f})')
-                elif parsed.qty_step * ask > spendable:
+                elif max(parsed.min_qty, parsed.qty_step) * ask > spendable:
                     failed.append('budget')
-                    reasons.append(f'El paso mínimo de cantidad cuesta {parsed.qty_step * ask:.4f} USDT, más que el presupuesto neto ({spendable:.4f})')
+                    reasons.append(f'La cantidad mínima de MEXC cuesta {max(parsed.min_qty, parsed.qty_step) * ask:.4f} USDT, '
+                                   f'más que el presupuesto neto ({spendable:.4f})')
             elif parsed:
                 failed.append('fresh')
                 reasons.append('Sin precio de venta en el libro')

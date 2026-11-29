@@ -221,7 +221,7 @@ function renderPortfolio(){
  const insts=[...new Set([...P.positions.map(p=>p.inst_id),...P.closed.map(p=>p.inst_id)])],sl=$('okx-chart-inst'),key=insts.join(',');
  if(sl.dataset.key!==key){sl.dataset.key=key;sl.replaceChildren(...insts.map(i=>el('option',{value:i,text:i})));}
  const want=selected&&insts.includes(selected)?selected:(store('okx-pf-selected')&&insts.includes(store('okx-pf-selected'))?store('okx-pf-selected'):insts[0]||'');
- if(want){sl.value=want;if(want!==chartInst)select(want,false);}else{chartInst='';chartData=null;$('okx-chart').replaceChildren();$('okx-chart-note').textContent='Sin posiciones ni historial todavía: la gráfica aparece al pulsar una posición.';}
+ if(want){sl.value=want;if(want!==chartInst)select(want,false);}else{chartInst='';chartData=null;$('okx-chart').replaceChildren();globalThis.PaperAnalysis?.clear('okx');$('okx-chart-note').textContent='Sin posiciones ni historial todavía: la gráfica aparece al pulsar una posición.';}
 }
 function renderTiles(){
  const sm=P.summary,u=sm.usdt;
@@ -305,8 +305,8 @@ function drawChart(){
  const pos=P&&P.positions.find(p=>p.inst_id===d.inst_id);
  $('okx-pf-chart-title').textContent=pos?`${pos.base} · ${pos.kind==='perpetuo'?'Perpetuo':'Spot'} · ${pos.direction==='long'?'Largo':'Corto'}`:d.inst_id;
  $('okx-pf-chart-sub').textContent=pos?`${d.inst_id} · entrada ${px(pos.avg_entry)} · valoración ${px(pos.mark)} (${pos.mark_basis}) · G/P ${sg(pos.unrealized,4)} USDT`:`${d.inst_id} · sin posición abierta del bot`;
- if(bars.length<2){$('okx-chart-note').textContent=`Sin velas guardadas de ${d.inst_id} todavía: llegan cada minuto mientras la observación está activa.`;return;}
- const W=900,H=360,Lm=10,R=78,T=12,B=24,lv=d.levels||[],mark=pos&&pos.mark?Number(pos.mark):null;
+ if(bars.length<2){$('okx-chart-note').textContent=`Sin velas guardadas de ${d.inst_id} todavía: llegan cada minuto mientras la observación está activa.`;analysis(d,null,pos);return;}
+ const W=640,H=380,Lm=10,R=78,T=12,B=24,lv=d.levels||[],mark=pos&&pos.mark?Number(pos.mark):null;
  const prices=bars.flatMap(b=>[b.high,b.low]).concat(lv.flatMap(x=>[x.stop,x.take,x.entry].filter(Boolean).map(Number)),mark?[mark]:[]);
  const lo=Math.min(...prices),hi=Math.max(...prices),span=hi-lo||hi*0.001||1,X=i=>Lm+(i+0.5)*(W-Lm-R)/bars.length,Y=p=>T+(hi-p)/span*(H-T-B),w=Math.max(1,(W-Lm-R)/bars.length*0.6);
  for(let k=0;k<=4;k++){const p=lo+span*k/4;svg.append(sv('line',{x1:Lm,x2:W-R,y1:Y(p),y2:Y(p),stroke:'currentColor',opacity:.12}),sv('text',{x:W-R+6,y:Y(p)+4,'font-size':10,fill:'currentColor',opacity:.7,text:p.toPrecision(6)}));}
@@ -318,6 +318,30 @@ function drawChart(){
  for(const m of d.markers||[]){const ts=new Date(m.at).getTime();if(ts<t0||ts>t1)continue;const i=Math.min(bars.length-1,Math.floor((ts-t0)/60000)),buy=m.side==='buy';
   svg.append(sv('path',{d:buy?`M${X(i)} ${Y(Number(m.px))+4} l-6 10 h12 z`:`M${X(i)} ${Y(Number(m.px))-4} l-6 -10 h12 z`,fill:buy?'var(--up)':'var(--down)',stroke:'var(--bg)'},sv('title',{text:`${m.role==='entry'?'Entrada':m.role==='exit_native'?'Salida nativa':m.role==='exit'?'Salida':'Ejecución'} ${m.side} ${m.sz} @ ${m.px} · comisión ${m.fee}`})));}
  $('okx-chart-note').textContent=`${d.inst_id} · velas 1 m de OKX (${bars.length}, hasta ${hms(t1-60000)}) · triángulos = ejecuciones reales recibidas de OKX · líneas = entrada, stop y objetivo · marca dorada = última cotización recibida (no se extrapola).`;
+ analysis(d,{W,L:Lm,R,T,PH:H-T-B,lo,hi,X,w,t0,t1},pos);
+}
+// «Análisis del bot»: same bars, same scale and same candle positions as the chart above (see analysis.js).
+function analysis(d,g,pos){
+ const A=globalThis.PaperAnalysis,svg=$('okx-an-chart');if(!A||!svg)return;
+ const fmt=v=>px(v),bars=d.bars||[];
+ const v=(S&&S.profile&&S.profile.valid)||{},swap=d.inst_id.endsWith('-SWAP'),q=S&&S.quotes&&S.quotes[d.inst_id],fee=S&&S.fees&&S.fees[swap?'SWAP':'SPOT'];
+ const bid=q?Number(q.bid):null,ask=q?Number(q.ask):null,dec=S&&S.decisions&&S.decisions[d.inst_id],PR=A.POLICY_RULES;
+ const rate=fee&&fee.rate!=null&&!isNaN(Number(fee.rate))?Math.abs(Number(fee.rate)):null;
+ const strategy={market:`OKX DEMO ${swap?'perpetuo':'spot'}`,policyId:(S&&S.policy&&S.policy.id)||'okx-rules-v1',spreadBps:bid&&ask?(ask-bid)/((ask+bid)/2)*1e4:null,
+  params:Object.assign({},PR,{stopPct:Number(v.stop_loss_pct),takePct:Number(v.take_profit_pct),maxHold:Number(v.max_hold_minutes),allowShort:swap&&!!(v.swap&&v.swap.allow_short)}),
+  extraEntry:[['Cotización','edad ≤ 10 s para entrar',q&&q.age_s!=null?`edad ${q.age_s} s`:'sin cotización recibida',q&&q.age_s!=null?Number(q.age_s)<=10:false],['Autorización','instrumento operable con la clave de OKX DEMO (50123 lo bloquea)','']].concat(swap?[['Apalancamiento',`${t(v.swap&&v.swap.leverage)}× (perfil OKX DEMO)`,'']]:[['Dirección','spot: solo compras (largos)','']]),
+  trigger:'stop y objetivo: protección nativa en OKX si existe; si no, local con bid (largos) o ask (cortos)',
+  decision:dec?{text:dec.decision,reasons:dec.reasons||[],at:dec.at}:null,
+  costRT:rate==null?null:2*rate+2*0.0002,costNote:rate==null?'':`comisión de la cuenta ${(rate*100).toFixed(3)} % por lado (${fee.source||'OKX'}) + 2 pb por lado supuestos`};
+ const common={market:'okx',strategy,rules:$('okx-an-rules'),botEma:d.bot_ema&&d.bot_ema.points,svg,left:$('okx-chart'),legend:$('okx-an-legend'),hover:$('okx-an-hover'),note:$('okx-an-note'),sub:$('okx-an-sub'),symbol:d.inst_id,
+  policy:{id:(S&&S.policy&&S.policy.id)||'okx-rules-v1',decides:true},candleMinutes:1,oneMinute:true,fmt,axisFmt:v=>v.toPrecision(6),timeLabel:v=>when(v)};
+ if(!g){A.render('okx',Object.assign(common,{geom:{W:640,L:10,R:78,T:12,PH:344},candles:[],empty:`Datos insuficientes: sin velas guardadas de ${d.inst_id} todavía.`}));return;}
+ const levels=[];for(const x of d.levels||[])for(const[name,v,color,dash]of [['Entrada',x.entry,'var(--blue)','2 3'],['Stop',x.stop,'var(--down)','6 4'],['Objetivo',x.take,'var(--up)','6 4']])if(v)levels.push({name,value:Number(v),color,dash});
+ const markers=[];for(const m of d.markers||[]){const ts=new Date(m.at).getTime();if(ts<g.t0||ts>g.t1)continue;const i=Math.min(bars.length-1,Math.floor((ts-g.t0)/60000)),buy=m.side==='buy';
+  markers.push({x:g.X(i),price:Number(m.px),up:buy,color:buy?'var(--up)':'var(--down)',title:`${m.role==='entry'?'Entrada':m.role==='exit_native'?'Salida nativa':m.role==='exit'?'Salida':'Ejecución'} ${m.side} ${m.sz} @ ${m.px} · comisión ${m.fee}`});}
+ const xTicks=[];for(let k=0;k<=4;k++){const i=Math.min(bars.length-1,Math.round((bars.length-1)*k/4));xTicks.push({x:Math.min(g.X(i),g.W-g.R-40),label:hms(bars[i].open_time)});}
+ A.render('okx',Object.assign(common,{geom:{W:g.W,L:g.L,R:g.R,T:g.T,PH:g.PH},lo:g.lo,hi:g.hi,bw:g.w,forming:-1,levels,markers,xTicks,
+  last:pos&&pos.mark?Number(pos.mark):null,candles:bars.map((b,i)=>({t:b.open_time,o:Number(b.open),h:Number(b.high),l:Number(b.low),c:Number(b.close),v:b.volume==null?null:Number(b.volume),x:g.X(i)}))}));
 }
 
 // ---- Modelo / Cerebro / Históricos / Actividad with the OKX DEMO environment selected -------------------------
@@ -402,7 +426,7 @@ globalThis.PaperOkx={
   for(const id of ['okx-mini','okx-cap','okx-limits','okx-observed','okx-discarded','okx-decisions','okx-data','okx-quotes','okx-learning','okx-profile','okx-diffs','okx-check-steps','okx-blockers','okx-chart',
    'okx-pf-tiles','okx-pf-body','okx-pf-assets','okx-okx-positions','okx-orders','okx-fills','okx-closed','okx-pf-costs',
    'okx-check-sections','okx-gap','okx-auth-tiles','okx-auth-blocked','okx-order-classes','okx-reconcile-out','okx-model-summary','okx-model-req',
-   'okx-model-versions','okx-brain-info','okx-history-rows','okx-history-recon','okx-activity'])$(id).replaceChildren();lastRecon=null;
+   'okx-model-versions','okx-brain-info','okx-history-rows','okx-history-recon','okx-activity'])$(id).replaceChildren();globalThis.PaperAnalysis?.clear('okx');lastRecon=null;
   $('okx-result').textContent='';const f=$('okx-cred-form');if(f)f.reset();},
  _debug:()=>({view,env,timers:Object.assign({},timers),sortKey,sortDir,selected})
 };

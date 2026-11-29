@@ -18,10 +18,11 @@ import os
 import secrets
 import sqlite3
 import threading
+from collections import deque
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import crypto, fcm, signals
+from . import crypto, fcm, signals, quality
 
 MARKETS = ('spot', 'futures')
 PAIR_WINDOW = timedelta(minutes=10)
@@ -38,7 +39,11 @@ CREATE TABLE IF NOT EXISTS tracked(market TEXT NOT NULL, request_id TEXT NOT NUL
 CREATE TABLE IF NOT EXISTS log(seq INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, kind TEXT NOT NULL, detail TEXT NOT NULL);
 '''
 DEFAULT_SETTINGS = dict(enabled=False, opportunities=True, simulated=True, markets=dict(spot=True, futures=True),
-                        lockscreen_details=False)
+                        lockscreen_details=False, relevance=dict(quality.DEFAULTS))
+NOTIFIED_KINDS = ('opportunity', 'sim_entry')        # counted by the global hourly limit
+RISK_PER_HOUR = 6                                     # separate, fixed cap of risk notices
+RISK_COOLDOWN = timedelta(minutes=60)
+STALE_RISK_SECONDS = 180
 
 
 def _utc():
@@ -54,28 +59,75 @@ class AlertError(ValueError):
 
 
 WIRE_LIMIT = 2700      # plaintext bytes; AES-GCM + base64 must stay under the 4 KB FCM data limit
+ESSENTIAL = ('id', 'kind', 'test', 'market', 'symbol', 'instrument', 'action', 'action_text', 'direction', 'price', 'price_kind', 'stop',
+             'take', 'notional_usdt', 'margin_usdt', 'leverage', 'quantity', 'quantity_unit', 'expires_at', 'generated_at', 'data_at',
+             'headline', 'body', 'importance', 'time_exit_text', 'exit_text', 'realized_pnl_usdt', 'status_text', 'policy', 'lockscreen_details')
+
+
+def _size(item):
+    return len(json.dumps(item, ensure_ascii=False, separators=(',', ':')).encode())
 
 
 def wire(alert):
-    """Bytes sent to the phone. Fixed texts (disclaimer, manual note) are shortened before reasons are cut."""
-    item = dict(alert)
-    plain = json.dumps(item, ensure_ascii=False, separators=(',', ':')).encode()
-    if len(plain) > WIRE_LIMIT:
+    """Bytes sent to the phone, trimmed in a fixed order so the essential fields of the notice always survive:
+    fixed texts (the app has its own copy) -> explanatory notes -> compact checks -> fewer chart points -> shorter
+    reasons -> no chart. Every removal is flagged so the app can say what is only in the dashboard."""
+    item = json.loads(json.dumps(alert, ensure_ascii=False, default=str))
+    item.pop('custom_token_dpapi', None)
+    steps = []
+
+    def fixed():
         item.pop('disclaimer', None)
         item.pop('manual_note', None)
-        item['fixed_texts'] = 'app'          # the app shows its own copy of both texts
-        plain = json.dumps(item, ensure_ascii=False, separators=(',', ':')).encode()
-    if len(plain) > WIRE_LIMIT and item.get('reasons'):
-        first = str(item['reasons'][0])
-        size = len(first)
-        while True:
-            item['reasons'] = [first[:size] + '…']
+        item['fixed_texts'] = 'app'
+
+    def notes():
+        r = item.get('relevance')
+        if isinstance(r, dict):
+            for k in ('score_note', 'costs_note', 'note', 'selected_because'):
+                r.pop(k, None)
+            if isinstance(r.get('model'), dict):
+                r['model'] = {k: v for k, v in r['model'].items() if k in ('available', 'probability', 'threshold', 'target')}
+
+    def checks():
+        r = item.get('relevance')
+        if isinstance(r, dict) and r.get('checks'):
+            r['checks'] = [[c.get('id'), c.get('ok')] for c in r['checks'] if isinstance(c, dict)]
+            r['reasons'] = [str(x)[:160] for x in (r.get('reasons') or [])[:3]]
+            item['details_in_dashboard'] = True
+
+    def chart_points():
+        c = item.get('chart')
+        if isinstance(c, dict) and len(c.get('points') or []) > 12:
+            pts = c['points']
+            idx = sorted({round(i * (len(pts) - 1) / 11) for i in range(12)})
+            c['points'] = [pts[i] for i in idx]
+            c.pop('source', None)
+
+    def reasons():
+        if item.get('reasons'):
+            item['reasons'] = [str(item['reasons'][0])[:200] + ('…' if len(str(item['reasons'][0])) > 200 else '')]
             item['reasons_truncated'] = True
-            plain = json.dumps(item, ensure_ascii=False, separators=(',', ':')).encode()
-            if len(plain) <= WIRE_LIMIT or size <= 40:
-                break
-            size = max(40, size - max(10, (len(plain) - WIRE_LIMIT)))
-    return plain
+        for k in ('exposure_note', 'status_text'):
+            if isinstance(item.get(k), str) and len(item[k]) > 160:
+                item[k] = item[k][:160] + '…'
+
+    def no_chart():
+        if item.pop('chart', None) is not None:
+            item['chart_omitted'] = True
+        r = item.get('relevance')
+        if isinstance(r, dict):
+            r.pop('reasons', None)
+
+    for step in (fixed, notes, checks, chart_points, reasons, no_chart):
+        if _size(item) <= WIRE_LIMIT:
+            break
+        step()
+        steps.append(step.__name__)
+    if _size(item) > WIRE_LIMIT:                     # last resort: only the essential fields
+        item = {k: item[k] for k in ESSENTIAL if k in item}
+        item['details_in_dashboard'] = True
+    return json.dumps(item, ensure_ascii=False, separators=(',', ':')).encode()
 
 
 class AlertService:
@@ -100,6 +152,8 @@ class AlertService:
         self.errors = []
         self.last_observe = None
         self.last_evaluation = {}
+        self.evaluations = deque(maxlen=150)      # selection/discard reasons of recent opportunities (dashboard)
+        self.remote = None                        # alerts.remote.RemoteDashboard, optional
         # real_source(service) -> bool: only real api.mexc.com data produces normal alerts
         self.real_source = real_source or (lambda svc: str(getattr(svc, 'source', '')).startswith('api.mexc.com'))
         self.stop_event = threading.Event()
@@ -150,6 +204,12 @@ class AlertService:
     def wants_opportunities(self):
         return bool(self.settings.get('enabled') and self.settings.get('opportunities'))
 
+    def relevance(self):
+        try:
+            return quality.settings(self.settings.get('relevance'))
+        except ValueError:
+            return dict(quality.DEFAULTS)
+
     def update_settings(self, raw):
         if not isinstance(raw, dict):
             raise AlertError('Ajustes inválidos')
@@ -164,6 +224,10 @@ class AlertService:
                 if not isinstance(raw['markets'], dict) or any(not isinstance(raw['markets'].get(m, True), bool) for m in MARKETS):
                     raise AlertError('Mercados inválidos')
                 new['markets'] = {m: raw['markets'].get(m, new['markets'].get(m, True)) for m in MARKETS}
+            if 'relevance' in raw:
+                if not isinstance(raw['relevance'], dict):
+                    raise AlertError('Filtro de relevancia inválido')
+                new['relevance'] = quality.settings(dict(new.get('relevance') or {}, **raw['relevance']))
             self._save_json(self.settings_path, new)
             self._log('settings', before=self.settings, after=new)
             self.settings = new
@@ -350,6 +414,8 @@ class AlertService:
                                 (device['id'], f'revoke-{device["id"]}'))
                 self._save_json(self.devices_path, dict(devices=self.devices))
                 self._log('device_revoked', device=device['id'])
+                if self.remote is not None:
+                    self.remote.revoke(device['id'], reason='teléfono revocado')
             return self.state()
 
     def send_test(self):
@@ -392,11 +458,54 @@ class AlertService:
         self.wake.set()
         return count
 
-    def _emit(self, alert):
-        """Normal alert from the bot: test-source alerts are journaled but never pushed."""
+    def _announced(self, alert_id):
+        return self.db.execute('SELECT 1 FROM deliveries WHERE alert_id=? LIMIT 1', (alert_id,)).fetchone() is not None
+
+    def _notified_last_hour(self, now, kinds):
+        marks = ','.join('?' * len(kinds))
+        return self.db.execute(f'SELECT COUNT(DISTINCT d.alert_id) FROM deliveries d JOIN alerts a ON a.id=d.alert_id '
+                               f'WHERE a.kind IN ({marks}) AND a.test=0 AND a.created_at>?',
+                               (*kinds, (now - timedelta(hours=1)).isoformat())).fetchone()[0]
+
+    def _decide(self, alert, now):
+        """(notify, reason). Only decides whether the phone is notified; the alert is always journaled for the dashboard."""
+        cfg = self.relevance()
+        kind, imp = alert.get('kind'), quality.importance(alert)
+        if imp == 'riesgo':
+            if not cfg['risk_alerts']:
+                return False, 'avisos de riesgo desactivados'
+            if self._notified_last_hour(now, ('risk',)) >= RISK_PER_HOUR:
+                return False, f'límite de {RISK_PER_HOUR} avisos de riesgo por hora alcanzado'
+            return True, 'aviso importante de riesgo'
+        if not cfg['selective']:
+            return True, 'modo selectivo desactivado: se notifica todo'
+        if kind == 'sim_exit':
+            if self._announced(f'entry-{alert["market"]}-{alert.get("entry_request_id", "")}'):
+                return True, 'seguimiento de una entrada simulada anunciada'
+            if cfg['routine_simulated']:
+                return True, 'operaciones rutinarias activadas'
+            return False, 'salida rutinaria: su entrada no se anunció'
+        if kind == 'sim_entry':
+            relevance = alert.get('relevance') or {}
+            if not (cfg['routine_simulated'] or relevance.get('passed')):
+                return False, 'entrada rutinaria: ' + ('; '.join(relevance.get('reasons') or []) or 'sin relevancia suficiente')[:300]
+        if kind in NOTIFIED_KINDS and self._notified_last_hour(now, NOTIFIED_KINDS) >= cfg['max_notifications_per_hour']:
+            return False, f'límite global de {cfg["max_notifications_per_hour"]} notificaciones por hora alcanzado'
+        return True, 'oportunidad destacada' if kind == 'opportunity' else 'entrada destacada' if kind == 'sim_entry' else 'notificable'
+
+    def _emit(self, alert, now=None):
+        """Normal alert from the bot: journaled always; pushed only if selected. Test-source alerts are never pushed."""
+        now = now or self.clock()
+        alert.setdefault('importance', quality.importance(alert))
+        if 'headline' not in alert:
+            alert['headline'], alert['body'] = quality.headline(alert)
+        notify, reason = self._decide(alert, now)
+        alert['notify'] = dict(sent=bool(notify and not alert.get('test')), reason=reason)
         if alert.get('test'):
             alert['test_note'] = 'Datos de prueba (fuente no real): registrada, no se envía al teléfono.'
             return self._insert(alert, 'prueba (no enviada)')
+        if not notify:
+            return self._insert(alert, 'solo dashboard: ' + reason)
         devices = self._active_devices()
         inserted = self._insert(alert, 'pendiente' if devices else 'sin teléfono')
         if inserted:
@@ -413,18 +522,34 @@ class AlertService:
                 engine = service.engines.get(market)
                 if engine is None:
                     continue
-                self._book(service, market, engine, now, test, enabled and self.settings.get('simulated')
-                           and self.settings['markets'].get(market, True))
+                market_on = self.settings['markets'].get(market, True)
+                self._book(service, market, engine, now, test, enabled and self.settings.get('simulated') and market_on)
+                if enabled and market_on:
+                    try:
+                        self._risks(service, market, engine, now, test)
+                    except Exception as error:      # noqa: BLE001 - a risk notice never stops the rest
+                        self.errors = [f'Riesgo: {type(error).__name__}: {error}']
             if enabled and self.settings.get('opportunities'):
+                candidates, evaluations = [], {}
                 for market, items in (dry or {}).items():
                     if not self.settings['markets'].get(market, True):
                         continue
-                    self._opportunities(service, market, items, now, test)
+                    evaluations[market] = self._candidates(service, market, items, now, test, candidates)
+                self._announce(service, candidates, evaluations, now)
+                self.last_evaluation.update(evaluations)
             self.wake.set()
 
-    def _opportunities(self, service, market, items, now, test):
-        evaluation = dict(at=now.isoformat(), signals=0, sent=0, blocked=[], suppressed=0, stale=0)
-        risk = service.config.get(market)
+    def _note(self, now, market, item, decision, relevance=None, reason=None):
+        r = relevance or {}
+        self.evaluations.appendleft(dict(at=now.isoformat(), market=market, symbol=item['symbol'], direction=item.get('direction'),
+                                         decision=decision, reason=reason, category=r.get('category'), score=r.get('score'),
+                                         reasons=(r.get('reasons') or [])[:6], selected_because=(r.get('selected_because') or [])[:6],
+                                         move_15m_pct=r.get('move_15m_pct'), move_sigma=r.get('move_sigma'), volume_ratio=r.get('volume_ratio'),
+                                         net_rr=r.get('net_rr'), target_net_usdt=r.get('target_net_usdt'), stop_risk_usdt=r.get('stop_risk_usdt')))
+
+    def _candidates(self, service, market, items, now, test, candidates):
+        evaluation = dict(at=now.isoformat(), signals=0, sent=0, blocked=[], filtered=[], normal=0, avoid=0, suppressed=0, stale=0, capped=0)
+        config = self.relevance()
         for item in items:
             evaluation['signals'] += 1
             if item.get('blocked'):
@@ -433,21 +558,95 @@ class AlertService:
             quote_at = item.get('quote_at')
             if quote_at is None or (now - quote_at).total_seconds() > 15:
                 evaluation['stale'] += 1                      # never announce an entry on old data
+                self._note(now, market, item, 'descartada', reason='cotización con más de 15 s')
                 continue
             alert = signals.opportunity(service, item, now, test)
             if _dt(alert['expires_at']) <= now:
                 evaluation['stale'] += 1
+                self._note(now, market, item, 'descartada', reason='señal caducada')
                 continue
-            window = timedelta(minutes=int(risk.max_hold_minutes)) if risk else timedelta(minutes=15)
+            alert['relevance'] = quality.evaluate(service, alert, now, config)
+            if config['selective'] and not alert['relevance']['passed']:
+                category = alert['relevance']['category']
+                bucket = 'avoid' if category == 'evitar' else 'stale' if category == 'sin datos' else 'normal'
+                evaluation[bucket] += 1
+                evaluation['filtered'].append(dict(symbol=item['symbol'], category=category, reasons=alert['relevance']['reasons'][:4]))
+                self._note(now, market, item, 'conviene evitar' if category == 'evitar' else 'solo dashboard', alert['relevance'])
+                continue
+            candidates.append((item, alert))
+        return evaluation
+
+    def _announce(self, service, candidates, evaluations, now):
+        """Highlighted opportunities of every market, most relevant first, under the cooldown and the global hourly limit."""
+        config = self.relevance()
+        candidates.sort(key=lambda pair: pair[1]['relevance']['score'], reverse=True)
+        for item, alert in candidates:
+            market = item['market']
+            evaluation = evaluations[market]
+            risk = service.config.get(market)
+            window = timedelta(minutes=max(int(risk.max_hold_minutes) if risk else 15,
+                                           config['cooldown_minutes'] if config['selective'] else 0))
             recent = self.db.execute('SELECT 1 FROM alerts WHERE kind=? AND market=? AND symbol=? AND direction=? AND policy=? '
                                      'AND created_at>? LIMIT 1', ('opportunity', market, item['symbol'], item['direction'],
                                                                    alert['policy']['id'], (now - window).isoformat())).fetchone()
             if recent:
-                evaluation['suppressed'] += 1                 # same idea already announced inside its holding time
+                evaluation['suppressed'] += 1                 # same idea already journaled inside its cooldown (durable)
+                self._note(now, market, item, 'repetida', alert['relevance'],
+                           f'misma oportunidad registrada en los últimos {int(window.total_seconds() // 60)} min')
                 continue
-            if self._emit(alert):
-                evaluation['sent'] += 1
-        self.last_evaluation[market] = evaluation
+            alert['chart'] = quality.chart(service.collector.bars(market, item['symbol']), now)
+            if self._emit(alert, now):
+                sent = alert['notify']['sent']
+                evaluation['sent' if sent else 'capped'] += 1
+                self._note(now, market, item, 'notificada' if sent else 'solo dashboard', alert['relevance'], alert['notify']['reason'])
+
+    def _risk(self, service, market, now, test, key, symbol, title, text, cooldown=RISK_COOLDOWN, **extra):
+        recent = self.db.execute("SELECT 1 FROM alerts WHERE kind='risk' AND market=? AND json_extract(payload,'$.risk_key')=? "
+                                 'AND created_at>? LIMIT 1', (market, key, (now - cooldown).isoformat())).fetchone()
+        if recent:
+            return False
+        engine = service.engines[market]
+        rules = engine.rules.get(symbol) if symbol else None
+        alert = dict(id=f'risk-{market}-{key}-{now.strftime("%Y%m%dT%H%M")}', kind='risk', risk_key=key, test=bool(test), market=market,
+                     symbol=symbol, instrument=signals.instrument(market, symbol, rules) if symbol else ('MEXC ' + market),
+                     title=title, text=text, headline=title, body=text, importance='riesgo', generated_at=now.isoformat(),
+                     data_at=engine.last_update and engine.last_update.isoformat(), expires_at=(now + timedelta(hours=2)).isoformat(),
+                     status_text='Aviso de riesgo de la simulación (no es una señal de entrada)', source=service.source, **extra)
+        if symbol:
+            alert['chart'] = quality.chart(service.collector.bars(market, symbol), now)
+        return self._emit(alert, now)
+
+    def _risks(self, service, market, engine, now, test):
+        """Important risk notices of the simulated portfolio. Read-only; never changes positions or limits."""
+        cfg = self.relevance()
+        positions = engine.open_positions()
+        if hasattr(service, '_is_dust'):
+            positions = [p for p in positions if not service._is_dust(market, engine, p['symbol'])]
+        for blocker in engine.blockers():
+            if 'Pérdida diaria' in blocker:
+                self._risk(service, market, now, test, 'daily-loss-' + now.date().isoformat(), None, 'Límite de pérdida diaria alcanzado',
+                           f'La simulación {market} alcanzó su límite de pérdida diaria: no abrirá nuevas entradas hoy. {blocker}',
+                           cooldown=timedelta(hours=24))
+        if positions and engine.last_update is not None and (now - engine.last_update).total_seconds() > STALE_RISK_SECONDS:
+            age = int((now - engine.last_update).total_seconds() // 60)
+            self._risk(service, market, now, test, 'stale-data', None, 'Datos de mercado atrasados',
+                       f'Hay {len(positions)} posición(es) simulada(s) abierta(s) en {market} y los datos de MEXC no se actualizan desde hace '
+                       f'{age} min. La gestión de stops depende de datos recientes.', cooldown=timedelta(hours=2))
+        for p in positions:
+            sign = -1 if p.get('direction') == 'short' else 1
+            stats, problem = quality.move_stats(service.collector.bars(market, p['symbol']), now, sign)
+            if stats is None or stats['aligned'] > -1.0 or -stats['sigma'] < cfg['max_shock_sigma']:
+                continue
+            entry = signals._entry_intent(engine.book.db, p['symbol'], market, now.isoformat())
+            if not (entry and self._announced(f'entry-{market}-{entry["request_id"]}')):
+                continue                                  # only positions whose entry reached the phone
+            name = quality.base_name(dict(symbol=p['symbol']))
+            word = 'cae' if sign > 0 else 'sube'
+            self._risk(service, market, now, test, f'move-{p["symbol"]}-{p.get("direction")}', p['symbol'],
+                       f'{name}: movimiento brusco contra la posición simulada',
+                       f'{name} {word} {abs(stats["move"]):.2f} % en 15 min ({abs(stats["sigma"]):.1f} veces su variación habitual) '
+                       f'contra la posición simulada {"larga" if sign > 0 else "corta"} anunciada. Stop: {p.get("stop") or "—"}.',
+                       move_15m_pct=round(stats['move'], 4), move_sigma=round(stats['sigma'], 3), stop=p.get('stop'), take=p.get('take'))
 
     def _book(self, service, market, engine, now, test, enabled):
         """Filled simulated intents and simulated liquidations after the durable watermarks."""
@@ -466,7 +665,9 @@ class AlertService:
                 if row:
                     self.db.execute('INSERT OR IGNORE INTO tracked VALUES(?,?,?)', (market, row[0], now.isoformat()))
             for seq, at, detail in db.execute("SELECT seq,at,detail FROM events WHERE seq>? AND kind='liquidation_simulated'", (seen_e,)).fetchall():
-                self._emit(signals.liquidation_alert(service, market, engine, seq, at, json.loads(detail), now, test))
+                alert = signals.liquidation_alert(service, market, engine, seq, at, json.loads(detail), now, test)
+                alert['chart'] = quality.chart(service.collector.bars(market, alert['symbol']), now)
+                self._emit(alert, now)
         self._set_meta(key_f, top_f)
         self._set_meta(key_e, top_e)
         for market_, request_id, first_seen in self.db.execute('SELECT market,request_id,first_seen FROM tracked WHERE market=?', (market,)).fetchall():
@@ -477,7 +678,10 @@ class AlertService:
             if intent is not None:
                 alert = signals.book_alert(service, market, engine, intent, now, test)
                 if alert:
-                    self._emit(alert)
+                    alert['chart'] = quality.chart(service.collector.bars(market, alert['symbol']), now)
+                    if alert['kind'] == 'sim_entry':
+                        alert['relevance'] = quality.evaluate(service, alert, now, self.relevance())
+                    self._emit(alert, now)
             self.db.execute('DELETE FROM tracked WHERE market=? AND request_id=?', (market, request_id))
 
     # ---- delivery thread -----------------------------------------------------------------------------
@@ -516,6 +720,8 @@ class AlertService:
                 token = crypto.unprotect_text(device['token'])
                 alert = json.loads(payload)
                 alert['lockscreen_details'] = bool(self.settings.get('lockscreen_details'))
+                if alert.get('custom_token_dpapi'):           # remote access token: kept DPAPI-encrypted in the journal
+                    alert['custom_token'] = crypto.unprotect_text(alert.pop('custom_token_dpapi'))
                 plain = wire(alert)
                 nonce, sealed = crypto.seal(key, plain, ('paper-alerts/v1|' + device_id).encode())
                 data = dict(v='1', d=device_id, n=base64.b64encode(nonce).decode(), c=base64.b64encode(sealed).decode())
@@ -559,15 +765,36 @@ class AlertService:
                 payload = json.loads(r[9])
                 deliveries = [dict(device=d[0], status=d[1], attempts=d[2], error=d[3], sent_at=d[4], acked_at=d[5]) for d in
                               self.db.execute('SELECT device_id,status,attempts,last_error,sent_at,acked_at FROM deliveries WHERE alert_id=?', (r[0],))]
+                rel = payload.get('relevance') or {}
                 recent.append(dict(id=r[0], kind=r[1], market=r[2], symbol=r[3], direction=r[4], policy=r[5], test=bool(r[6]),
                                    created_at=r[7], expires_at=r[8], status=r[10], action_text=payload.get('action_text'),
-                                   title=payload.get('title'), instrument=payload.get('instrument'), deliveries=deliveries))
+                                   title=payload.get('title'), instrument=payload.get('instrument'), deliveries=deliveries,
+                                   headline=payload.get('headline'), body=payload.get('body'), importance=payload.get('importance'),
+                                   notify=payload.get('notify'), price=payload.get('price'), stop=payload.get('stop'), take=payload.get('take'),
+                                   notional_usdt=payload.get('notional_usdt'), realized_pnl_usdt=payload.get('realized_pnl_usdt'),
+                                   relevance=dict(category=rel.get('category'), score=rel.get('score'), reasons=(rel.get('reasons') or [])[:4],
+                                                  net_rr=rel.get('net_rr'), target_net_usdt=rel.get('target_net_usdt'),
+                                                  stop_risk_usdt=rel.get('stop_risk_usdt'), move_15m_pct=rel.get('move_15m_pct'),
+                                                  move_sigma=rel.get('move_sigma'), volume_ratio=rel.get('volume_ratio')) if rel else None))
             client = self.firebase_client()
             pairing = None
             if self.pairing and self.clock() - self.pairing['opened_at'] <= PAIR_WINDOW:
                 pairing = dict(code=self.pairing['code'], expires_at=(self.pairing['opened_at'] + PAIR_WINDOW).isoformat())
             account = self._account()
+            now = self.clock()
+            rel = self.relevance()
+            day = (now - timedelta(hours=24)).isoformat()
+            counts = dict(
+                notified_last_hour=self._notified_last_hour(now, NOTIFIED_KINDS), risk_last_hour=self._notified_last_hour(now, ('risk',)),
+                notified_24h=self.db.execute("SELECT COUNT(DISTINCT d.alert_id) FROM deliveries d JOIN alerts a ON a.id=d.alert_id "
+                                             "WHERE a.kind IN ('opportunity','sim_entry','sim_exit','risk') AND a.test=0 AND a.created_at>?", (day,)).fetchone()[0],
+                dashboard_only_24h=self.db.execute("SELECT COUNT(*) FROM alerts WHERE status LIKE 'solo dashboard%' AND created_at>?", (day,)).fetchone()[0],
+                by_kind_24h={k: n for k, n in self.db.execute('SELECT kind,COUNT(*) FROM alerts WHERE test=0 AND created_at>? GROUP BY kind', (day,))})
             return dict(
+                relevance=dict(values=rel, explained=quality.describe_settings(rel), score_note=quality.SCORE_NOTE, costs_note=quality.COSTS_NOTE,
+                               note='Umbrales preliminares: propuestas técnicas ajustables, no parámetros validados científicamente. '
+                                    'El filtro solo decide qué se notifica; no cambia las decisiones, órdenes ni límites del motor.'),
+                evaluations=list(self.evaluations)[:60], counts=counts, remote=self.remote.view() if self.remote else None,
                 settings=self.settings, pairing=pairing, errors=self.errors,
                 firebase=dict(client=bool(client), project_id=client and client['project_id'],
                               server_credential=account is not None, client_email=account and account['client_email'],

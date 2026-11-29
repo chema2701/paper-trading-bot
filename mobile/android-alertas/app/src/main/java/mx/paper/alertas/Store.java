@@ -35,6 +35,7 @@ public final class Store extends SQLiteOpenHelper {
 
     public static synchronized Store get(Context context) {
         if (instance == null) instance = new Store(context.getApplicationContext());
+        instance.setContext(context);
         return instance;
     }
 
@@ -130,6 +131,63 @@ public final class Store extends SQLiteOpenHelper {
     public void setTokenChanged(boolean changed) { prefs.edit().putBoolean("token_changed", changed).apply(); }
     public boolean tokenChanged() { return prefs.getBoolean("token_changed", false); }
 
+    // ---- remote dashboard (Firebase Authentication refresh token, wrapped with the Keystore key) ------------
+    private Context appContext;
+    public void setContext(Context c) { if (appContext == null) appContext = c.getApplicationContext(); }
+
+    public void saveRemote(String projectId, String document, String uid, String refreshToken, int interval) {
+        prefs.edit().putString("remote_project", projectId).putString("remote_doc", document).putString("remote_uid", uid)
+                .putString("remote_refresh", wrap(refreshToken)).putInt("remote_interval", interval)
+                .putLong("remote_since", System.currentTimeMillis()).remove("remote_revoked").apply();
+    }
+
+    public boolean remoteConfigured() { return prefs.contains("remote_refresh") && prefs.contains("remote_doc"); }
+    public String remoteProject() { return prefs.getString("remote_project", null); }
+    public String remoteDoc() { return prefs.getString("remote_doc", null); }
+    public int remoteInterval() { return prefs.getInt("remote_interval", 30); }
+    public long remoteSince() { return prefs.getLong("remote_since", 0); }
+    public String remoteRevoked() { return prefs.getString("remote_revoked", null); }
+
+    public String remoteRefresh() {
+        String r = prefs.getString("remote_refresh", null);
+        return r == null ? null : unwrap(r);
+    }
+
+    public void updateRefresh(String refreshToken) { prefs.edit().putString("remote_refresh", wrap(refreshToken)).apply(); }
+
+    public void clearRemote(String reason) {
+        prefs.edit().remove("remote_refresh").remove("remote_doc").remove("remote_uid").remove("remote_project")
+                .putString("remote_revoked", reason).apply();
+        if (appContext != null) new java.io.File(appContext.getFilesDir(), "remote-cache.bin").delete();
+    }
+
+    /** Last Firestore document (still AES-GCM ciphertext of the computer) wrapped again with the Keystore key. */
+    public void saveCache(String docJson) {
+        if (appContext == null) return;
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(new java.io.File(appContext.getFilesDir(), "remote-cache.bin"))) {
+            out.write(wrap(docJson).getBytes(StandardCharsets.UTF_8));
+        } catch (Exception ignored) { }
+    }
+
+    public String loadCache() {
+        if (appContext == null) return null;
+        java.io.File f = new java.io.File(appContext.getFilesDir(), "remote-cache.bin");
+        if (!f.exists()) return null;
+        try { return unwrap(new String(java.nio.file.Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8)); } catch (Exception e) { return null; }
+    }
+
+    /** Result of the last user action (kept visible after leaving the screen). */
+    public void note(String key, String message) {
+        prefs.edit().putString("note_" + key, message).putLong("note_at_" + key, System.currentTimeMillis()).apply();
+    }
+
+    public String note(String key) {
+        String m = prefs.getString("note_" + key, null);
+        if (m == null) return null;
+        long at = prefs.getLong("note_at_" + key, 0);
+        return m + " · " + new java.text.SimpleDateFormat("dd/MM HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date(at));
+    }
+
     // ---- alerts ----------------------------------------------------------------------------------------
     public synchronized boolean insert(String id, String kind, String json, boolean expired) {
         ContentValues v = new ContentValues();
@@ -186,6 +244,22 @@ public final class Store extends SQLiteOpenHelper {
     public synchronized void markAcked(List<String> ids) {
         SQLiteDatabase db = getWritableDatabase();
         for (String id : ids) db.execSQL("UPDATE alerts SET acked=1 WHERE id=?", new Object[]{id});
+    }
+
+    public synchronized void updatePayload(String id, String json) {
+        ContentValues v = new ContentValues();
+        v.put("payload", wrap(json));
+        getWritableDatabase().update("alerts", v, "id=?", new String[]{id});
+    }
+
+    /** Remote-access messages received by an older version keep their custom token: newest first. */
+    public synchronized List<Row> remoteAccessRows() {
+        List<Row> out = new ArrayList<>();
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT id,kind,received_at,payload,acked,expired_on_arrival FROM alerts "
+                + "WHERE kind='remote_access' ORDER BY received_at DESC", null)) {
+            while (c.moveToNext()) out.add(row(c));
+        }
+        return out;
     }
 
     public synchronized void clearAlerts() { getWritableDatabase().execSQL("DELETE FROM alerts"); }

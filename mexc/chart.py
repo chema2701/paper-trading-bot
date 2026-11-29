@@ -6,7 +6,10 @@ ledger fills; entry/stop/take levels from the open positions.
 """
 import json
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
+
+from . import policy
 
 RANGES = {'1h': (60, 1), '6h': (360, 5), '24h': (1440, 15), '7d': (10080, 60)}      # minutes, candle minutes
 
@@ -50,6 +53,39 @@ def candles(bars, minutes):
         else:
             out.append([slot, o, h, lo, c, v])
     return out
+
+
+def bot_ema(bars, ends):
+    """EMA_FAST / EMA_SLOW exactly as the rule policy computes them (policy.features) at each open time in `ends`.
+
+    `bars` are the 1-minute bars the policy reads (live journal, sorted). At bar i the policy uses the most recent run of
+    consecutive bars, needs WARMUP of them and takes the EMA of its last EMA_SLOW*2 closes seeded with the first. A value is
+    returned only when it can be reproduced from `bars` (enough history before i, or a gap inside the window); otherwise None.
+    Read-only presentation: nothing here decides or trades.
+    """
+    window = policy.EMA_SLOW * 2
+    index = {b['open_time']: i for i, b in enumerate(bars)}
+    out = []
+    for t in ends:
+        i = index.get(t)
+        if i is None:
+            out.append(None)
+            continue
+        part = bars[max(0, i - window + 1):i + 1]
+        run = policy._contiguous(part)
+        known = len(run) == window or len(run) < len(part)       # full window, or the run demonstrably starts inside it
+        if not known or len(run) < policy.WARMUP:
+            out.append(None)
+            continue
+        closes = [Decimal(str(b['close'])) for b in run][-window:]
+        out.append([float(policy._ema(closes, policy.EMA_FAST)), float(policy._ema(closes, policy.EMA_SLOW))])
+    return out
+
+
+def bot_ema_payload(points, candle_minutes):
+    return dict(policy=policy.VERSION, fast=policy.EMA_FAST, slow=policy.EMA_SLOW, warmup=policy.WARMUP, window=policy.EMA_SLOW * 2,
+                candle_minutes=candle_minutes, points=points,
+                basis='valor que calcula la política al cierre de la última barra de 1 min de cada vela (barras en vivo, las mismas que lee la política)')
 
 
 def markers(engine, symbol, since_ms):
@@ -102,7 +138,17 @@ def build(data_dir, market, symbol, rng, engine, quote, now):
     bars = minute_bars(data_dir, market, symbol, since)
     cs = candles(bars, step)
     last_bar = bars[-1]['open_time'] + 60_000 if bars else None
-    return dict(market=market, symbol=symbol, range=rng, candle_minutes=step, candles=cs,
+    # The policy reads only the live journal (never the futures backfill); read EMA_SLOW*2 extra minutes so every candle is reproducible.
+    live = {r['open_time']: r for r in _read(Path(data_dir) / market / 'bars' / symbol, since - policy.EMA_SLOW * 2 * 60_000)}
+    live = [live[k] for k in sorted(live)]
+    ends, slot_end = [], {}
+    for b in live:
+        slot_end[b['open_time'] // (step * 60_000) * (step * 60_000)] = b['open_time']
+    ends = [slot_end.get(c[0]) for c in cs]
+    ema = bot_ema(live, [e for e in ends if e is not None])
+    values = iter(ema)
+    points = [next(values) if e is not None else None for e in ends]
+    return dict(market=market, symbol=symbol, range=rng, candle_minutes=step, candles=cs, bot_ema=bot_ema_payload(points, step),
                 markers=markers(engine, symbol, since), levels=levels(engine, symbol),
                 last_bar_close_at=datetime.fromtimestamp(last_bar / 1000, timezone.utc).isoformat() if last_bar else None,
                 prices=dict(

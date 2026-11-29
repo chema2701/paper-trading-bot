@@ -77,13 +77,18 @@ class RulesTests(Base):
     def test_real_spot_rules_minimums_steps_and_types(self):
         btc = SPOT['BTCUSDT']
         self.assertEqual(btc.order_types, ('LIMIT', 'MARKET', 'LIMIT_MAKER'))
-        self.assertEqual(btc.qty_step, D('0.000001'))
+        self.assertEqual(btc.qty_step, D('0.00000001'), 'increment = baseAssetPrecision (8 decimals)')
+        self.assertEqual(btc.min_qty, D('0.000001'), 'baseSizePrecision = min order quantity (official docs)')
         with self.assertRaises(RuleError):
             btc.check('BUY', 'IMMEDIATE_OR_CANCEL', quantity='0.001', price='60000')
         with self.assertRaises(RuleError):          # below min order amount (1 USDT)
             btc.check('BUY', 'LIMIT', quantity='0.000010', price='60000')
-        with self.assertRaises(RuleError):          # not on quantity step
-            btc.check('BUY', 'LIMIT', quantity='0.0000105', price='60000')
+        with self.assertRaises(RuleError):          # more decimals than baseAssetPrecision (8)
+            btc.check('BUY', 'LIMIT', quantity='0.000100005', price='60000')
+        with self.assertRaises(RuleError):          # below the minimum quantity (amount alone would pass at this price)
+            btc.check('BUY', 'LIMIT', quantity='0.0000009', price='2000000')
+        self.assertEqual(btc.check('BUY', 'LIMIT', quantity='0.00001234', price='100000')['quantity'], D('0.00001234'),
+                         '8 decimals are accepted (they used to be rejected as "not a multiple of 0.000001")')
         with self.assertRaises(RuleError):          # too many price decimals
             btc.check('BUY', 'LIMIT', quantity='0.001', price='60000.123')
         self.assertEqual(btc.check('BUY', 'LIMIT', quantity='0.001', price='60000.12')['notional'], D('60.00012'))
@@ -134,7 +139,7 @@ class SpotTests(Base):
         result = engine.submit('req-market-buy-0001', dict(symbol='BTCUSDT', side='BUY', type='MARKET', quote_qty='30'))
         self.assertEqual(result['status'], 'filled')
         qty = D(result['payload']['quantity'])
-        self.assertEqual(qty, D('0.000499'))
+        self.assertEqual(qty, D('0.00049999'), '30 / 60001 floored to 8 decimals (baseAssetPrecision), not to the 0.000001 minimum')
         fee = qty * D('60001') * SPOT['BTCUSDT'].taker_fee
         self.assertEqual(engine.book.balance('USDT'), D('1000') - qty * D('60001') - fee)
         again = engine.submit('req-market-buy-0001', dict(symbol='BTCUSDT', side='BUY', type='MARKET', quote_qty='30'))

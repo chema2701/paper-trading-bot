@@ -114,14 +114,14 @@ async function loadChart(){
 function priceLine(label,value,basis){return el('div',{class:'mx-price'},el('span',{text:label}),el('strong',{text:value==null?'—':num(value,6)}),el('small',{text:basis||''}));}
 function drawChart(){
  const d=chartData,svg=$('mx-chart');if(!d)return;svg.replaceChildren();
- const W=900,H=400,L=6,R=70,T=10,B=24,VOL=64,PH=H-T-B-VOL-6,PW=W-L-R;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ const W=640,H=420,L=6,R=70,T=10,B=24,VOL=64,PH=H-T-B-VOL-6,PW=W-L-R;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
  const cs=d.candles;
  const pos=S.portfolio.positions.find(p=>p.symbol===d.symbol&&p.market===d.market);
  const q=d.prices,ageS=pos&&pos.quote_age_s;
  $('mx-prices').replaceChildren(priceLine('Último precio',q.last,q.last_basis),priceLine('Precio justo',q.fair,d.market==='futures'?'base de stop y take-profit; también del margen':'no existe en spot'),
   priceLine('Valoración de salida',pos?pos.valuation_price:(d.market==='futures'?q.bid:q.bid),pos?pos.valuation_basis:'bid del libro (referencia de venta)'),
   el('div',{class:'mx-price'},el('span',{text:'Actualizado'}),el('strong',{text:hm(q.quote_at),class:ageS!=null&&ageS>90?'neg':false}),el('small',{text:`cotización · barras hasta ${hm(d.last_bar_close_at)} · gráfica ${hm(d.generated_at)}`})));
- if(!cs.length){svg.append(sv('text',{x:20,y:60,fill:'currentColor','font-size':14,text:'Sin barras guardadas para este activo y rango todavía.'}));$('mx-chart-note').textContent=d.source;return;}
+ if(!cs.length){svg.append(sv('text',{x:20,y:60,fill:'currentColor','font-size':14,text:'Sin barras guardadas para este activo y rango todavía.'}));$('mx-chart-note').textContent=d.source;analysis(d,null);return;}
  const t0=cs[0][0],step=d.candle_minutes*60000,t1=cs[cs.length-1][0]+step,X=x=>L+(x-t0)/(t1-t0)*PW;
  const levels=d.levels.flatMap(l=>[l.entry,l.stop,l.take,l.liquidation]).filter(v=>v!=null);
  let lo=Math.min(...cs.map(c=>c[3])),hi=Math.max(...cs.map(c=>c[2]));const mid=(lo+hi)/2,near=v=>Math.abs(v-mid)/mid<0.15;
@@ -145,6 +145,35 @@ function drawChart(){
  $('mx-chart-title').textContent=`${d.symbol} · ${d.market==='spot'?'Spot':'Futuros'} · velas de ${d.candle_minutes} min`;
  $('mx-chart-note').textContent=`${d.source}. ▲ entradas simuladas, ▼ salidas simuladas (pasa el cursor para ver precio, cantidad, comisión y resultado). Líneas: entrada, stop y take-profit de la posición abierta; stop y take-profit se activan con el precio justo en futuros y con el bid en spot. Rango ${range}; ${d.markers.length} ejecución(es) en el rango. ${d.markers.length||d.levels.length?'':'Sin operaciones de este activo en el rango.'}`;
  for(const b of document.querySelectorAll('[data-mx-range]'))b.classList.toggle('selected',b.dataset.mxRange===range);
+ analysis(d,{W,L,R,T,PH,PW,lo,hi,X,step,bw,t0,t1});
+}
+// «Análisis del bot»: same response, same scale and same candle positions as the chart above (see analysis.js).
+function analysis(d,g){
+ const A=globalThis.PaperAnalysis,svg=$('mx-an-chart');if(!A||!svg)return;
+ const fmt=v=>num(v,Math.abs(v)<10?4:2),dec=(S&&S.markets&&S.markets[d.market]&&S.markets[d.market].decider)||{};
+ const policy=dec.policy==='neural'?{id:'mexc-rules-v1',decides:false,text:`el candidato neuronal ${t(dec.version)}`}:{id:'mexc-rules-v1',decides:true};
+ const cfg=(S&&S.config)||{},pol=(S&&S.policy)||{},fut=d.market==='futures',asset=((S&&S.assets)||[]).find(x=>x.symbol===d.symbol&&x.market===d.market);
+ const bid=asset&&asset.bid!=null?Number(asset.bid):null,ask=asset&&asset.ask!=null?Number(asset.ask):null;
+ const spreadBps=bid&&ask?(ask-bid)/((ask+bid)/2)*1e4:(asset&&asset.spread_bps!=null?Number(asset.spread_bps):null);
+ const PR=A.POLICY_RULES,strategy={market:fut?'MEXC futuros (simulación local)':'MEXC spot (simulación local)',policyId:'mexc-rules-v1',spreadBps,
+  params:{retBars:pol.return_bars??PR.retBars,rangeBars:pol.range_bars??PR.rangeBars,maxRange:Number(pol.max_range??PR.maxRange),maxSpreadBps:Number(pol.max_spread_bps??PR.maxSpreadBps),
+   cooldownMin:pol.cooldown_minutes??PR.cooldownMin,minHoldRev:pol.min_hold_for_reversal_minutes??PR.minHoldRev,stopPct:Number(cfg.stop_loss_pct),takePct:Number(cfg.take_profit_pct),
+   maxHold:Number(cfg.max_hold_minutes),allowShort:fut&&!!(cfg.futures&&cfg.futures.allow_short)},
+  extraEntry:fut?[['Apalancamiento',`${t(cfg.futures&&cfg.futures.leverage)}× (configuración de riesgo)`,'']]:[['Dirección','spot: solo compras (largos)','']],
+  trigger:fut?'stop y objetivo se activan con el precio justo':'stop y objetivo se activan con el bid',
+  decision:asset&&asset.decision?{text:asset.decision,reasons:asset.decision_reasons||[],at:asset.decision_at}:null,
+  costRT:2*0.0005+2*0.0002,costNote:'comisión taker 0,05 % por lado + 2 pb por lado supuestos de spread y deslizamiento'};
+ const common={market:'mx',strategy,rules:$('mx-an-rules'),botEma:d.bot_ema&&d.bot_ema.points,svg,left:$('mx-chart'),legend:$('mx-an-legend'),hover:$('mx-an-hover'),note:$('mx-an-note'),sub:$('mx-an-sub'),symbol:d.symbol,policy,
+  candleMinutes:d.candle_minutes,oneMinute:d.candle_minutes===1,fmt,timeLabel:v=>when(v)};
+ if(!g){A.render('mx',Object.assign(common,{geom:{W:640,L:6,R:70,T:10,PH:316},candles:[],empty:'Datos insuficientes: sin barras guardadas para este activo y rango todavía.'}));return;}
+ const cs=d.candles,closeAt=d.last_bar_close_at?Date.parse(d.last_bar_close_at):null,last=cs[cs.length-1];
+ const forming=closeAt!=null&&last[0]+g.step>closeAt?cs.length-1:-1;   // aggregated candle whose period has not ended yet
+ const levels=[];for(const l of d.levels)for(const[name,v,color,dash]of [['Entrada',l.entry,'var(--blue)','6 4'],['Stop',l.stop,'var(--danger)','6 4'],['Objetivo',l.take,'var(--green)','6 4'],['Liquidación est.',l.liquidation,'var(--amber)','2 4']])if(v!=null)levels.push({name,value:v,color,dash});
+ const markers=d.markers.filter(m=>m.t>=g.t0-g.step).map(m=>{const up=m.action==='entrada';return {x:g.X(Math.max(g.t0,m.t)),price:m.price,up,
+  color:up?(m.direction==='short'?'var(--danger)':'var(--green)'):'var(--amber)',title:`${up?'Entrada':'Salida'} ${m.direction==='long'?'larga':'corta'} · ${num(m.price,6)} · cant. ${m.qty} · ${when(m.at)}`};});
+ const xTicks=[];for(let i=0;i<=4;i++)xTicks.push({x:Math.min(g.L+g.PW*i/4,g.W-g.R-40),label:hm(g.t0+(g.t1-g.t0)*i/4)});
+ A.render('mx',Object.assign(common,{geom:{W:g.W,L:g.L,R:g.R,T:g.T,PH:g.PH},lo:g.lo,hi:g.hi,bw:g.bw,forming,levels,markers,last:d.prices.last,xTicks,
+  candles:cs.map(c=>({t:c[0],o:c[1],h:c[2],l:c[3],c:c[4],v:c[5],x:g.X(c[0]+g.step/2)}))}));
 }
 
 // ---- assets / universe --------------------------------------------------------------------------------------
@@ -288,7 +317,7 @@ globalThis.PaperTerminal={
   else if(chartData&&chartData.symbol===sel.symbol)drawChart();
  },
  brainVisible(v){visibleBrain=!!v;inspectKey='';globalThis.PaperHolo&&globalThis.PaperHolo.setVisible(visibleBrain);if(S&&v)renderBrain();},
- clear(){globalThis.PaperHolo&&globalThis.PaperHolo.clear();S=null;chartData=equity=inspectData=null;prev={};sel={market:null,symbol:null,pinned:false};chartKey=equityKey=inspectKey='';
+ clear(){globalThis.PaperHolo&&globalThis.PaperHolo.clear();globalThis.PaperAnalysis?.clear("mx");S=null;chartData=equity=inspectData=null;prev={};sel={market:null,symbol:null,pinned:false};chartKey=equityKey=inspectKey='';
   for(const id of ['mx-tiles','mx-pos-body','mx-assets','mx-status','mx-blockers','mx-chart','mx-equity-svg','mx-brain-svg','mx-prices','mx-universe-form','mx-learning-form','mx-learning-summary','mx-learning-versions','mx-universe-counts','mx-brain-roles'])$(id).replaceChildren();
   for(const id of ['mx-action-result','mx-chart-note','mx-pos-note','mx-valuation-note','mx-errors','mx-equity-note','mx-brain-note'])$(id).textContent='';}
 };
@@ -475,4 +504,300 @@ globalThis.PaperHolo={
  setVisible(v){visible=!!v;if(visible){if(ready===null)ready=init();lastT=0;kick();}},
  clear(){mem=[];neurons=[];links=[];meta={};pinned=hover=null;if(ready)showDetail(null);}
 };
+})();
+
+// «Análisis del bot»: right-hand panel of the large per-asset charts (MEXC simulation and OKX DEMO).
+// Shows which indicators the strategy really uses («Usado por la estrategia»), which were evaluated without proven
+// improvement («Candidato en evaluación»: RSI, ADX, ATR, volumen relativo) and which are only a reading aid («Solo visual»).
+// Pure presentation. It receives exactly the candles that the «Mercado» panel already drew (same server response,
+// same refresh cycle; no request of its own) and computes indicators from those candles only. It never decides,
+// never trades and never writes anything except the viewer's show/hide preferences (localStorage, optional).
+(()=>{
+const NS='http://www.w3.org/2000/svg';
+// Parameters actually used by the rule policy mexc-rules-v1 / okx-rules-v1 (mexc/policy.py): EMA_FAST, EMA_SLOW,
+// WARMUP and the 100-bar window (closes[-EMA_SLOW*2:]) seeded with its first close.
+const RULES={fast:20,slow:50,warmup:60,window:100,barMs:60000};
+const BB={n:20,k:2},RSI_N=14,ATR_N=14,ADX_N=14,RVOL_N=20;
+// mexc/policy.py constants (okx/service.py imports the same module as `rules`)
+const POLICY_RULES={retBars:15,rangeBars:30,maxRange:0.03,maxSpreadBps:5,cooldownMin:15,minHoldRev:5};
+const INSUFFICIENT='Datos insuficientes';
+
+// ---- calculations (exported for tests) ----------------------------------------------------------------------
+// Standard EMA: seeded with the simple mean of the first n values; null until n values exist.
+function ema(values,n){const out=new Array(values.length).fill(null);if(values.length<n)return out;
+ let e=0;for(let i=0;i<n;i++)e+=values[i];e/=n;out[n-1]=e;const k=2/(n+1);
+ for(let i=n;i<values.length;i++){e=values[i]*k+e*(1-k);out[i]=e;}return out;}
+// The bot's own EMA on 1-minute bars (mexc/policy.py features()): most recent run of consecutive bars, at least WARMUP of
+// them, last WINDOW closes seeded with the first one. A value is produced only when it can be reproduced exactly from the
+// bars available here (a run that may continue before the first bar received cannot be reproduced and stays null).
+function botEma(closes,times,n){const out=new Array(closes.length).fill(null),k=2/(n+1);let start=0;
+ for(let i=0;i<closes.length;i++){
+  if(i>0&&times[i]-times[i-1]!==RULES.barMs)start=i;
+  const len=i-start+1,ws=Math.max(start,i-RULES.window+1);
+  const known=start>0||i-RULES.window+1>=0;              // the bot's window lies entirely inside the data received
+  if(!known||len<RULES.warmup)continue;
+  let e=closes[ws];for(let j=ws+1;j<=i;j++)e=closes[j]*k+e*(1-k);out[i]=e;}
+ return out;}
+// Bollinger: simple mean of n closes ± k population standard deviations.
+function bollinger(values,n,k){const mid=new Array(values.length).fill(null),up=mid.slice(),dn=mid.slice();
+ for(let i=n-1;i<values.length;i++){let s=0;for(let j=i-n+1;j<=i;j++)s+=values[j];const m=s/n;let q=0;for(let j=i-n+1;j<=i;j++)q+=(values[j]-m)**2;
+  const sd=Math.sqrt(q/n);mid[i]=m;up[i]=m+k*sd;dn[i]=m-k*sd;}
+ return {mid,up,dn};}
+// RSI with Wilder smoothing; needs n+1 closes.
+function rsi(values,n){const out=new Array(values.length).fill(null);if(values.length<n+1)return out;
+ let g=0,l=0;for(let i=1;i<=n;i++){const d=values[i]-values[i-1];if(d>0)g+=d;else l-=d;}g/=n;l/=n;
+ const val=()=>l===0?(g===0?50:100):100-100/(1+g/l);out[n]=val();
+ for(let i=n+1;i<values.length;i++){const d=values[i]-values[i-1];g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n;out[i]=val();}
+ return out;}
+// ATR (Wilder): first value = mean of the first n true ranges (index n), then (ATR*(n-1)+TR)/n.
+function atr(h,l,c,n){const m=c.length,out=new Array(m).fill(null);if(m<=n)return out;
+ const tr=i=>Math.max(h[i]-l[i],Math.abs(h[i]-c[i-1]),Math.abs(l[i]-c[i-1]));
+ let v=0;for(let i=1;i<=n;i++)v+=tr(i);v/=n;out[n]=v;for(let i=n+1;i<m;i++){v=(v*(n-1)+tr(i))/n;out[i]=v;}return out;}
+// ADX (Wilder): Wilder sums of TR, +DM, -DM -> +DI/-DI -> DX; ADX = mean of the first n DX (index 2n-1), then Wilder smoothing.
+function adx(h,l,c,n){const m=c.length,a=new Array(m).fill(null),p=a.slice(),q=a.slice();if(m<=n)return {adx:a,pdi:p,mdi:q};
+ const tr=[0],pdm=[0],mdm=[0];
+ for(let i=1;i<m;i++){const up=h[i]-h[i-1],dn=l[i-1]-l[i];pdm.push(up>dn&&up>0?up:0);mdm.push(dn>up&&dn>0?dn:0);tr.push(Math.max(h[i]-l[i],Math.abs(h[i]-c[i-1]),Math.abs(l[i]-c[i-1])));}
+ let st=0,sp=0,sm=0;for(let i=1;i<=n;i++){st+=tr[i];sp+=pdm[i];sm+=mdm[i];}
+ const dx=new Array(m).fill(null);
+ for(let i=n;i<m;i++){if(i>n){st=st-st/n+tr[i];sp=sp-sp/n+pdm[i];sm=sm-sm/n+mdm[i];}if(st===0)continue;
+  const pi=100*sp/st,mi=100*sm/st;p[i]=pi;q[i]=mi;dx[i]=pi+mi===0?0:100*Math.abs(pi-mi)/(pi+mi);}
+ const first=2*n-1;if(m<=first)return {adx:a,pdi:p,mdi:q};for(let j=n;j<=first;j++)if(dx[j]==null)return {adx:a,pdi:p,mdi:q};
+ let v=0;for(let j=n;j<=first;j++)v+=dx[j];v/=n;a[first]=v;for(let i=first+1;i<m;i++){if(dx[i]==null)break;v=(v*(n-1)+dx[i])/n;a[i]=v;}
+ return {adx:a,pdi:p,mdi:q};}
+// Relative volume: volume / mean of the previous n volumes.
+function rvol(v,n){const m=v.length,out=new Array(m).fill(null);for(let i=n;i<m;i++){let s=0;for(let j=i-n;j<i;j++)s+=v[j];const b=s/n;out[i]=b>0?v[i]/b:null;}return out;}
+// Gaps: every series is computed per run of consecutive candles (step = candle length); a hole restarts the warm-up.
+function runsOf(times,step){const out=[];let a=0;for(let i=1;i<times.length;i++)if(times[i]-times[i-1]!==step){out.push([a,i]);a=i;}if(times.length)out.push([a,times.length]);return out;}
+function perRun(times,step,fn,...cols){const out=new Array(times.length).fill(null);
+ for(const[a,b]of runsOf(times,step)){const part=fn(...cols.map(col=>col.slice(a,b)));for(let i=0;i<part.length;i++)out[a+i]=part[i];}return out;}
+// Everything for one chart. Only closed candles feed the indicators; a candle still forming gets no value.
+function compute(candles,{oneMinute,forming,bot,stepMs}){
+ const closedN=forming>=0?forming:candles.length,cl=candles.slice(0,closedN),closes=cl.map(c=>c.c),times=cl.map(c=>c.t);
+ const highs=cl.map(c=>c.h),lows=cl.map(c=>c.l),vols=cl.map(c=>c.v==null?NaN:Number(c.v));
+ const step=stepMs||(oneMinute?RULES.barMs:(times.length>1?times[1]-times[0]:RULES.barMs));
+ const pad=a=>a.concat(new Array(candles.length-a.length).fill(null));
+ let e20,e50,exact,server=false;
+ if(Array.isArray(bot)&&bot.length===candles.length){      // the server's own policy values (mexc/chart.py bot_ema), one per candle
+  e20=bot.slice(0,closedN).map(p=>p&&p[0]!=null?Number(p[0]):null);e50=bot.slice(0,closedN).map(p=>p&&p[1]!=null?Number(p[1]):null);exact=true;server=true;}
+ else if(oneMinute){e20=botEma(closes,times,RULES.fast);e50=botEma(closes,times,RULES.slow);exact=true;}
+ else{e20=perRun(times,step,x=>ema(x,RULES.fast),closes);e50=perRun(times,step,x=>ema(x,RULES.slow),closes);exact=false;}
+ const bm=perRun(times,step,x=>bollinger(x,BB.n,BB.k).mid,closes),bu=perRun(times,step,x=>bollinger(x,BB.n,BB.k).up,closes),bd=perRun(times,step,x=>bollinger(x,BB.n,BB.k).dn,closes);
+ const ax=perRun(times,step,(H,L,C)=>adx(H,L,C,ADX_N).adx,highs,lows,closes),pd=perRun(times,step,(H,L,C)=>adx(H,L,C,ADX_N).pdi,highs,lows,closes),md=perRun(times,step,(H,L,C)=>adx(H,L,C,ADX_N).mdi,highs,lows,closes);
+ const at=perRun(times,step,(H,L,C)=>atr(H,L,C,ATR_N),highs,lows,closes);
+ const rv=vols.some(x=>isNaN(x))?new Array(closedN).fill(null):perRun(times,step,V=>rvol(V,RVOL_N),vols);
+ return {ema20:pad(e20),ema50:pad(e50),bbMid:pad(bm),bbUp:pad(bu),bbDn:pad(bd),rsi:pad(perRun(times,step,x=>rsi(x,RSI_N),closes)),
+  atr:pad(at),atrPct:pad(at.map((v,i)=>v==null?null:v/closes[i]*100)),adx:pad(ax),pdi:pad(pd),mdi:pad(md),rvol:pad(rv),
+  exact,server,closedN,step,gaps:runsOf(times,step).length-1};}
+
+// ---- helpers --------------------------------------------------------------------------------------------------
+function sv(tag,attrs,...kids){const n=document.createElementNS(NS,tag);for(const[k,v]of Object.entries(attrs||{})){if(k==='text')n.textContent=v;else if(v!=null)n.setAttribute(k,String(v));}for(const k of kids)if(k!=null)n.append(k);return n;}
+function el(tag,attrs,...kids){const n=document.createElement(tag);for(const[k,v]of Object.entries(attrs||{})){if(k==='text')n.textContent=v;else if(k.startsWith('on'))n.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)n.setAttribute(k,v===true?'':v);}for(const k of kids)if(k!=null)n.append(k);return n;}
+// Strategy indicators start visible; candidates and visual-only aids start hidden (the viewer can turn them on).
+const DEFAULTS={ema20:true,ema50:true,bb:false,rsi:false,adx:false,atr:false,rvol:false};
+function prefs(key){try{const v=JSON.parse(localStorage.getItem('paper-analysis-v2-'+key)||'null');if(v&&typeof v==='object')return Object.assign({},DEFAULTS,v);}catch(e){}return Object.assign({},DEFAULTS);}
+function savePrefs(key,p){try{localStorage.setItem('paper-analysis-v2-'+key,JSON.stringify(p));}catch(e){}}
+// Polyline through the non-null points; a null breaks the line (no value is invented across a gap).
+function path(xs,vals,Y){let d='',pen=false;for(let i=0;i<vals.length;i++){const v=vals[i];if(v==null||!isFinite(v)){pen=false;continue;}d+=(pen?'L':'M')+xs[i].toFixed(1)+','+Y(v).toFixed(1);pen=true;}return d;}
+function lastValue(vals,upTo){for(let i=upTo-1;i>=0;i--)if(vals[i]!=null)return {v:vals[i],i};return null;}
+function valAt(vals,n){return vals&&n>0&&vals[n-1]!=null?vals[n-1]:null;}
+// Stale data: the last closed candle ended long ago (observation stopped). Threshold: 2 candles, at least 10 min.
+function staleText(st){const o=st.opts,c=st.calc;if(!c||!c.closedN)return '';const k=o.candles[c.closedN-1],step=(o.candleMinutes||1)*60000,end=k.t+step,age=Date.now()-end;
+ if(age<=Math.max(10*60000,2*step))return '';const h=age/3600000,txt=h>=48?`${Math.round(h/24)} días`:h>=1?`${h.toFixed(1).replace('.',',')} h`:`${Math.round(age/60000)} min`;
+ return `Datos antiguos: la última vela cerrada terminó hace ${txt} (${o.timeLabel(end)}). Este mercado no está recibiendo velas nuevas; los valores describen ese momento, no el mercado actual.`;}
+const pctTxt=(v,d=2)=>v==null?'—':(v*100).toFixed(d)+' %';
+const n1=v=>v==null?'—':v.toFixed(1),n2=v=>v==null?'—':v.toFixed(2);
+
+// Result of the isolated evaluation (backtests/indicadores_v1, protocol registered 27/11/2026; MEXC futures, 13 symbols,
+// test 16/11–27/11, costs: 0.05 % fee + 2 bp spread/slippage per side). None improved the reference: all stay in observation.
+const EVAL={date:'27/11/2026',ref:{n:7279,bps:-15.1},report:'entregas-paper-v1/evaluacion-indicadores-20261127',
+ rsi:{rule:'largos con RSI 50–80, cortos 20–50',n:7266,bps:-15.1},adx:{rule:'ADX ≥ 25',n:4081,bps:-15.2},
+ atr:{rule:'stop = 2 × ATR, objetivo = 2 × stop',n:8029,bps:-14.7},rvol:{rule:'volumen relativo ≥ 1,0',n:6093,bps:-15.0}};
+const evalText=id=>{const e=EVAL[id];return `Evaluado el ${EVAL.date} como filtro «${e.rule}»: ${e.n} operaciones, ${e.bps.toFixed(1)} pb por operación frente a ${EVAL.ref.bps.toFixed(1)} pb de la estrategia actual (${EVAL.ref.n}); sin mejora demostrada. En observación: no participa en las decisiones.`;};
+const CAT={strategy:'Usado por la estrategia',candidate:'Candidato en evaluación',visual:'Solo visual'};
+const INDICATORS=[
+ {id:'ema20',label:'EMA 20',params:'20 cierres de 1 min · ventana 100 · calentamiento 60',cat:'strategy',color:'var(--an-ema20)',overlay:true},
+ {id:'ema50',label:'EMA 50',params:'50 cierres de 1 min · ventana 100 · calentamiento 60',cat:'strategy',color:'var(--an-ema50)',overlay:true},
+ {id:'rsi',label:'RSI',params:'14 · Wilder',cat:'candidate',color:'var(--an-rsi)'},
+ {id:'adx',label:'ADX · +DI · −DI',params:'14 · Wilder',cat:'candidate',color:'var(--an-adx)'},
+ {id:'atr',label:'ATR',params:'14 · Wilder · en % del precio',cat:'candidate',color:'var(--an-atr)'},
+ {id:'rvol',label:'Volumen relativo',params:'vela / media de las 20 anteriores',cat:'candidate',color:'var(--an-rvol)'},
+ {id:'bb',label:'Bollinger',params:'20 · 2σ',cat:'visual',color:'var(--an-bb)',overlay:true}];
+
+const charts={};
+// opts: {svg,left,legend,hover,note,sub,rules,geom:{W,L,R,T,PH},lo,hi,fmt,axisFmt,candles:[{t,o,h,l,c,v,x}],bw,forming,oneMinute,candleMinutes,
+//        botEma,policy:{id,decides,text},strategy:{...},levels,markers,last,xTicks,timeLabel,empty,symbol}
+function render(key,opts){
+ const st=charts[key]||(charts[key]={prefs:prefs(key)});st.opts=opts;
+ const {svg}=opts;if(!svg)return;
+ const cs=opts.candles||[];
+ st.calc=cs.length?compute(cs,{oneMinute:!!opts.oneMinute,forming:opts.forming==null?-1:opts.forming,bot:opts.botEma,stepMs:(opts.candleMinutes||1)*60000}):null;
+ draw(key);bindHover(key);
+}
+// ---- strategy rules evaluated on the last closed candle (only from data already on screen) ------------------------
+function ruleRows(st){
+ const o=st.opts,c=st.calc,S=o.strategy||{},P=S.params||{},fmt=o.fmt,cs=o.candles||[],n=c?c.closedN:0,last=n?cs[n-1]:null;
+ const e20=c&&valAt(c.ema20,n),e50=c&&valAt(c.ema50,n),close=last&&last.c;
+ let trend='—',trendOk=null;
+ if(close!=null&&e20!=null&&e50!=null){const up=close>e20&&e20>e50,dn=close<e20&&e20<e50;
+  trend=`cierre ${fmt(close)} · EMA 20 ${fmt(e20)} · EMA 50 ${fmt(e50)} → ${up?'alcista':dn?'bajista':'sin tendencia ordenada'}`;trendOk=up||(dn&&P.allowShort);}
+ else if(c)trend=INSUFFICIENT;
+ // return 15 m and 30 m range: exactly as the policy (consecutive 1-minute bars); not measurable on aggregated candles
+ let ret='—',retOk=null,rng='—',rngOk=null;
+ if(c&&o.oneMinute&&n){let rs=n-1;while(rs>0&&cs[rs].t-cs[rs-1].t===60000)rs--;const len=n-rs;
+  if(len>P.retBars){const r=cs[n-1].c/cs[n-1-P.retBars].c-1;ret=pctTxt(r,3);retOk=!P.allowShort?r>0:trend.includes('alcista')?r>0:trend.includes('bajista')?r<0:null;/* spot: only longs, so only r > 0 counts */}else ret=INSUFFICIENT;
+  if(len>=P.rangeBars){let h=-Infinity,l=Infinity;for(let i=n-P.rangeBars;i<n;i++){h=Math.max(h,cs[i].h);l=Math.min(l,cs[i].l);}const r=(h-l)/cs[n-1].c;rng=pctTxt(r,2);rngOk=r<=P.maxRange;}else rng=INSUFFICIENT;}
+ else if(c){ret=rng=`se mide en velas de 1 min (vista ${o.market==='okx'?'actual':'1 h'})`;}
+ const spread=S.spreadBps==null?'sin cotización vigente':`${S.spreadBps.toFixed(2)} pb`,spreadOk=S.spreadBps==null?null:S.spreadBps<=P.maxSpreadBps;
+ return [
+  ['Tendencia','cierre > EMA 20 > EMA 50 (largo)'+(P.allowShort?'; inverso (corto)':'; solo largos'),trend,trendOk],
+  ['Impulso',`retorno de ${P.retBars} min ${P.allowShort?'> 0 largo / < 0 corto':'> 0'}`,ret,retOk],
+  ['Mercado errático',`rango de ${P.rangeBars} min ≤ ${pctTxt(P.maxRange,0)}`,rng,rngOk],
+  ['Spread',`≤ ${P.maxSpreadBps} pb`,spread,spreadOk],
+  ['Enfriamiento',`${P.cooldownMin} min tras una salida del mismo activo`,'lo aplica el servidor',null],
+  ...(S.extraEntry||[]).map(x=>[x[0],x[1],x[2]||'lo aplica el servidor',x[3]==null?null:x[3]]),
+  ['Salidas',`stop ${pctTxt(P.stopPct,1)} · objetivo ${pctTxt(P.takePct,1)} · tiempo ${P.maxHold} min · reversión (cierre < EMA 20 y retorno 5 min < 0, tras ${P.minHoldRev} min)`,S.trigger||'',null]];
+}
+function renderRules(key){
+ const st=charts[key],o=st.opts,S=o.strategy;if(!o.rules)return;
+ if(!S||!st.calc){o.rules.replaceChildren();return;}
+ const rows=ruleRows(st),badge=v=>v==null?el('span',{class:'an-st na',text:'—'}):el('span',{class:'an-st '+(v?'ok':'no'),text:v?'cumple':'no cumple'});
+ const d=S.decision;
+ o.rules.replaceChildren(
+  el('div',{class:'an-rules-head'},el('strong',{text:`Reglas de la estrategia · ${S.market}`}),el('span',{class:'an-tag strategy',text:CAT.strategy}),
+   el('small',{text:`${S.policyId}${o.policy&&!o.policy.decides?' (no decide ahora: '+o.policy.text+')':' · decide ahora'} · valores en la última vela cerrada${st.calc.closedN?' ('+o.timeLabel(o.candles[st.calc.closedN-1].t)+')':''}`})),
+  el('div',{class:'an-rules'},...rows.map(r=>el('div',{class:'an-rule'},el('div',{class:'an-rule-h'},el('strong',{text:r[0]}),badge(r[3])),
+   el('small',{class:'an-rp',text:r[1]}),r[2]?el('span',{class:'an-rv',text:r[2]}):null))),
+  staleText(st)?el('p',{class:'an-stale',role:'status',text:staleText(st)}):null,
+  el('p',{class:'an-decision'},el('strong',{text:'Última evaluación real del bot: '}),
+   d?`${d.text}${d.reasons&&d.reasons.length?' — '+d.reasons.join(' · '):''}${d.at?' · '+o.timeLabel(d.at):''}`:'sin evaluación registrada para este activo en esta sesión.'),
+  el('p',{class:'fine an-disclaimer',text:'«Cumple / no cumple» es una lectura de las velas mostradas, no una orden ni una probabilidad de éxito: la decisión real la toma el servidor con cotizaciones vigentes y aparece arriba como última evaluación.'}));
+}
+// ---- drawing ----------------------------------------------------------------------------------------------------
+function draw(key){
+ const st=charts[key],o=st.opts,p=st.prefs,svg=o.svg,cs=o.candles||[],c=st.calc;
+ const subs=['rsi','adx','atr','rvol'].filter(k=>p[k]),GAP=14,SH=74,B=24;
+ const {W,L,R,T,PH}=o.geom,H=T+PH+subs.length*(GAP+SH)+B;
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.replaceChildren();
+ renderLegend(key);renderRules(key);
+ if(!c||cs.length<2){svg.append(sv('text',{x:20,y:60,fill:'currentColor','font-size':13,text:o.empty||`${INSUFFICIENT}: hacen falta velas guardadas de este activo para calcular indicadores.`}));
+  if(o.hover)o.hover.textContent='';svg.setAttribute('aria-label','Análisis del bot sin velas suficientes');return;}
+ const lo=o.lo,hi=o.hi,Y=v=>T+(hi-v)/(hi-lo)*PH,xs=cs.map(k=>k.x),fmt=o.fmt,clip='an-clip-'+key;
+ svg.append(sv('defs',{},sv('clipPath',{id:clip},sv('rect',{x:L,y:T,width:W-L-R,height:PH}))));
+ for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);svg.append(sv('line',{x1:L,x2:W-R,y1:y,y2:y,stroke:'currentColor',opacity:.12}),sv('text',{x:W-R+4,y:y+3,fill:'currentColor','font-size':10,opacity:.8,text:(o.axisFmt||fmt)(v)}));}
+ const g=sv('g',{'clip-path':`url(#${clip})`});svg.append(g);
+ if(p.bb){const pts=[];for(let i=0;i<cs.length;i++)if(c.bbUp[i]!=null)pts.push(i);
+  if(pts.length>1)g.append(sv('path',{d:'M'+pts.map(i=>xs[i].toFixed(1)+','+Y(c.bbUp[i]).toFixed(1)).join('L')+'L'+pts.slice().reverse().map(i=>xs[i].toFixed(1)+','+Y(c.bbDn[i]).toFixed(1)).join('L')+'Z',fill:'var(--an-bb)',opacity:.08}));
+  for(const a of [c.bbUp,c.bbDn])g.append(sv('path',{d:path(xs,a,Y),fill:'none',stroke:'var(--an-bb)','stroke-width':1,'stroke-dasharray':'1 3','stroke-linecap':'round'}));
+  g.append(sv('path',{d:path(xs,c.bbMid,Y),fill:'none',stroke:'var(--an-bb)','stroke-width':1,opacity:.6}));}
+ const bw=o.bw;
+ cs.forEach((k,i)=>{const upc=k.c>=k.o,col=upc?'var(--up)':'var(--down)',forming=i===o.forming;
+  g.append(sv('line',{x1:k.x,x2:k.x,y1:Y(k.h),y2:Y(k.l),stroke:col,'stroke-width':1,opacity:forming?.7:1}),
+   sv('rect',{x:k.x-bw/2,y:Math.min(Y(k.o),Y(k.c)),width:bw,height:Math.max(1,Math.abs(Y(k.o)-Y(k.c))),fill:forming?'none':col,stroke:forming?col:'none','stroke-dasharray':forming?'2 2':null}));});
+ if(p.ema50)g.append(sv('path',{d:path(xs,c.ema50,Y),fill:'none',stroke:'var(--an-ema50)','stroke-width':1.8,'stroke-linejoin':'round'}));
+ if(p.ema20)g.append(sv('path',{d:path(xs,c.ema20,Y),fill:'none',stroke:'var(--an-ema20)','stroke-width':1.8,'stroke-linejoin':'round'}));
+ for(const lv of o.levels||[]){if(lv.value==null||lv.value<lo||lv.value>hi)continue;const y=Y(lv.value);
+  svg.append(sv('line',{x1:L,x2:W-R,y1:y,y2:y,stroke:lv.color,'stroke-dasharray':lv.dash||'6 4','stroke-width':1.2}),
+   sv('text',{x:W-R-4,y:y-3,'text-anchor':'end',fill:lv.color,'font-size':10,text:`${lv.name} ${fmt(lv.value)}`}));}
+ if(o.last!=null&&o.last>=lo&&o.last<=hi){const y=Y(o.last);svg.append(sv('line',{x1:L,x2:W-R,y1:y,y2:y,stroke:'currentColor','stroke-width':1,opacity:.45}),
+  sv('rect',{x:W-R,y:y-8,width:R-2,height:16,fill:'var(--panel)',stroke:'currentColor',opacity:.9}),sv('text',{x:W-R+4,y:y+4,fill:'currentColor','font-size':10,text:fmt(o.last)}));}
+ for(const m of o.markers||[]){if(m.price<lo||m.price>hi)continue;const y=Y(m.price);
+  svg.append(sv('path',{d:m.up?`M${m.x},${y-9} l7,13 h-14 z`:`M${m.x},${y+9} l7,-13 h-14 z`,fill:m.color,stroke:'var(--bg)','stroke-width':1.2},sv('title',{text:m.title})));}
+ if(o.forming>=0){const k=cs[o.forming];svg.append(sv('text',{x:Math.min(k.x+4,W-R-4),y:T+11,'text-anchor':'end',fill:'currentColor','font-size':10,opacity:.85,text:'vela en formación'}));}
+ // oscillators: one sub-panel each, own scale, own label with its category
+ let top=T+PH;
+ const panel=(label,color,lo2,hi2,refs,fmtAxis)=>{top+=GAP;const y0=top,SY=v=>y0+(hi2-v)/(hi2-lo2)*SH;
+  svg.append(sv('rect',{x:L,y:y0,width:W-L-R,height:SH,fill:'currentColor',opacity:.03}));
+  for(const r of refs){if(r.v<lo2||r.v>hi2)continue;svg.append(sv('line',{x1:L,x2:W-R,y1:SY(r.v),y2:SY(r.v),stroke:r.color||'currentColor','stroke-dasharray':r.dash||'3 3',opacity:r.op||.35}));
+   if(r.label)svg.append(sv('text',{x:W-R+4,y:SY(r.v)+3,fill:r.color||'currentColor','font-size':9,opacity:.85,text:r.label}));}
+  svg.append(sv('text',{x:W-R+4,y:y0+8,fill:'currentColor','font-size':9,opacity:.7,text:fmtAxis(hi2)}),
+   sv('text',{x:L+4,y:y0+11,fill:color,'font-size':10,text:label}));
+  top+=SH;return SY;};
+ const empty=(SY,msg)=>svg.append(sv('text',{x:(L+W-R)/2,y:top-SH/2+4,'text-anchor':'middle',fill:'currentColor','font-size':11,opacity:.8,text:msg}));
+ const cand=' · candidato en evaluación';
+ for(const k of subs){
+  if(k==='rsi'){const SY=panel('RSI 14'+cand,'var(--an-rsi)',0,100,[{v:70,label:'70'},{v:50,op:.15,dash:'0'},{v:30,label:'30'}],v=>'');
+   const d=path(xs,c.rsi,SY);if(d)svg.append(sv('path',{d,fill:'none',stroke:'var(--an-rsi)','stroke-width':1.5}));else empty(SY,`${INSUFFICIENT} (RSI 14: ${RSI_N+1} velas consecutivas)`);}
+  if(k==='adx'){const SY=panel('ADX 14 · +DI · −DI'+cand,'var(--an-adx)',0,100,[{v:25,label:'25'},{v:20,label:'20',op:.2}],v=>'');
+   const d=path(xs,c.adx,SY);
+   svg.append(sv('path',{d:path(xs,c.pdi,SY),fill:'none',stroke:'var(--up)','stroke-width':1,opacity:.65}),sv('path',{d:path(xs,c.mdi,SY),fill:'none',stroke:'var(--down)','stroke-width':1,opacity:.65}));
+   if(d)svg.append(sv('path',{d,fill:'none',stroke:'var(--an-adx)','stroke-width':1.8}));else empty(SY,`${INSUFFICIENT} (ADX 14: ${2*ADX_N} velas consecutivas)`);}
+  if(k==='atr'){const vals=c.atrPct.filter(v=>v!=null),cost=o.strategy&&o.strategy.costRT!=null?o.strategy.costRT*100:null;
+   const hi2=Math.max(...vals,cost||0,1e-6)*1.15;
+   const SY=panel('ATR 14 en % del precio'+cand,'var(--an-atr)',0,hi2,cost!=null?[{v:cost,color:'var(--amber)',dash:'5 3',op:.9,label:'costo'}]:[],v=>v.toFixed(2)+'%');
+   const d=path(xs,c.atrPct,SY);if(d)svg.append(sv('path',{d,fill:'none',stroke:'var(--an-atr)','stroke-width':1.5}));else empty(SY,`${INSUFFICIENT} (ATR 14: ${ATR_N+1} velas consecutivas)`);}
+  if(k==='rvol'){const vals=c.rvol.filter(v=>v!=null).sort((a,b)=>a-b),hi2=Math.max(2,vals.length?vals[Math.floor(vals.length*.95)]*1.1:2);
+   const SY=panel('Volumen relativo 20'+cand,'var(--an-rvol)',0,hi2,[{v:1,label:'1×',op:.5}],v=>v.toFixed(1)+'×');
+   if(!vals.length)empty(SY,`${INSUFFICIENT} (volumen relativo: 21 velas consecutivas con volumen)`);
+   else cs.forEach((q,i)=>{const v=c.rvol[i];if(v==null)return;const y=SY(Math.min(v,hi2));svg.append(sv('rect',{x:q.x-bw/2,y,width:bw,height:Math.max(0.5,SY(0)-y),fill:'var(--an-rvol)',opacity:v>=1?.85:.4}));});}
+ }
+ for(const tk of o.xTicks||[])svg.append(sv('text',{x:tk.x,y:H-8,fill:'currentColor','font-size':10,opacity:.8,text:tk.label}));
+ const lastC=cs[c.closedN-1];
+ svg.setAttribute('aria-label',`Análisis del bot: ${cs.length} velas del mismo activo; EMA 20 ${valText(c.ema20,c.closedN,fmt)}, EMA 50 ${valText(c.ema50,c.closedN,fmt)}${lastC?'; última vela cerrada '+o.timeLabel(lastC.t):''}.`);
+ if(st.hoverIndex!=null)cross(key,st.hoverIndex);
+}
+function valText(vals,n,fmt){const lv=lastValue(vals,n);return lv&&lv.i===n-1?fmt(lv.v):INSUFFICIENT;}
+// ---- legend: category, parameters, value, time, reading and role in the decision -------------------------------------
+function reading(id,st){
+ const o=st.opts,c=st.calc,n=c?c.closedN:0,fmt=o.fmt,cs=o.candles||[],tf=o.oneMinute?'':` Calculado aquí sobre velas de ${o.candleMinutes} min; la evaluación usó velas de 1 min.`;
+ const v=a=>valAt(c&&c[a],n);
+ if(id==='ema20'||id==='ema50'){const x=v(id),close=n?cs[n-1].c:null;
+  return {value:x==null?INSUFFICIENT:fmt(x),read:x==null?'Sin valor reproducible en este rango.':`El cierre está ${close>x?'por encima':'por debajo'} de la ${id==='ema20'?'EMA 20':'EMA 50'}.`,
+   role:`Interviene en la entrada (tendencia: cierre > EMA 20 > EMA 50 para largos, inverso para cortos)${id==='ema20'?' y en la salida por reversión (cierre cruza la EMA 20 con retorno de 5 min en contra)':''}. `+
+    (c&&c.server?`Valor que calcula la política en el servidor${o.oneMinute?'':' al cierre de la última barra de 1 min de cada vela'}.`:c&&c.exact?'Reproduce el cálculo exacto de la política.':`Referencia sobre velas de ${o.candleMinutes} min.`)};}
+ if(id==='rsi'){const x=v('rsi');return {value:x==null?INSUFFICIENT:n1(x),read:x==null?'':x>=70?'Sobrecompra (≥ 70): impulso alcista extendido.':x<=30?'Sobreventa (≤ 30): impulso bajista extendido.':x>=50?'Impulso alcista moderado (50–70).':'Impulso bajista moderado (30–50).',role:evalText('rsi')+tf};}
+ if(id==='adx'){const x=v('adx'),pd=v('pdi'),md=v('mdi');return {value:x==null?INSUFFICIENT:`${n1(x)} · +DI ${n1(pd)} · −DI ${n1(md)}`,
+  read:x==null?'':`${x<20?'Sin tendencia clara (< 20)':x<25?'Tendencia débil (20–25)':'Tendencia con fuerza (≥ 25)'}; ${pd>md?'+DI > −DI: presión alcista':'−DI > +DI: presión bajista'}.`,role:evalText('adx')+tf};}
+ if(id==='atr'){const x=v('atr'),pc=v('atrPct'),cost=o.strategy&&o.strategy.costRT;return {value:x==null?INSUFFICIENT:`${fmt(x)} (${n2(pc)} %)`,
+  read:x==null?'':`Rango verdadero medio de una vela.${cost!=null?` Costo estimado de ida y vuelta: ${(cost*100).toFixed(2)} % (${o.strategy.costNote}); movimiento típico estimado en el tiempo máximo de ${o.strategy.params.maxHold} min ≈ ${(pc*Math.sqrt(o.strategy.params.maxHold/(o.candleMinutes||1))).toFixed(2)} % (ATR × √velas), ${pc/100*Math.sqrt(o.strategy.params.maxHold/(o.candleMinutes||1))<cost?'por debajo del':'por encima del'} costo. Es una escala de volatilidad, no una previsión.`:''}`,role:evalText('atr')+tf};}
+ if(id==='rvol'){const x=v('rvol');return {value:x==null?INSUFFICIENT:n2(x)+'×',read:x==null?'':x>=1.5?'Participación alta frente a las 20 velas previas.':x>=1?'Participación normal o algo mayor.':'Participación baja frente a las 20 velas previas.',role:evalText('rvol')+tf};}
+ if(id==='bb'){const u=v('bbUp'),d=v('bbDn');return {value:u==null?INSUFFICIENT:`${fmt(d)} – ${fmt(u)}`,read:'Banda de dispersión de los últimos 20 cierres.',role:'Solo visual: nunca se evaluó como regla y no participa en las decisiones.'};}
+ return {value:'—',read:'',role:''};
+}
+function renderLegend(key){
+ const st=charts[key],o=st.opts,p=st.prefs,c=st.calc;
+ if(o.sub)o.sub.textContent=`Mismas velas, mismo periodo y escala · ${o.candleMinutes?o.candleMinutes+' min':''}`;
+ if(!o.legend)return;
+ const when=c&&c.closedN?o.timeLabel(o.candles[c.closedN-1].t):'—';
+ const groups=['strategy','candidate','visual'].map(cat=>{
+  const items=INDICATORS.filter(i=>i.cat===cat).map(ind=>{const r=c?reading(ind.id,st):{value:INSUFFICIENT,read:'',role:''};
+   const box=el('input',{type:'checkbox',checked:p[ind.id]?true:false,'aria-label':`Mostrar ${ind.label}`,onchange:e=>{p[ind.id]=!!e.target.checked;savePrefs(key,p);draw(key);}});
+   return el('div',{class:'an-item '+cat},el('label',{class:'an-row'},box,el('span',{class:'an-swatch '+ind.id}),
+     el('span',{class:'an-name',text:ind.label}),el('strong',{class:'an-val'+(r.value===INSUFFICIENT?' an-na':''),text:r.value})),
+    el('small',{class:'an-params',text:`${ind.params} · vela cerrada ${when}`}),
+    el('details',{class:'an-more'},el('summary',{text:'Lectura y participación'}),r.read?el('p',{text:r.read}):null,el('p',{text:r.role})));});
+  return el('section',{class:'an-group'},el('h4',{},el('span',{class:'an-tag '+cat,text:CAT[cat]}),
+    el('small',{text:cat==='strategy'?'intervienen en entradas y salidas':cat==='candidate'?'calculados y evaluados; no deciden (ocultos al inicio)':'ayuda de lectura; no decide'})),el('div',{class:'an-items'},...items));});
+ const keys=el('div',{class:'an-keys'},
+  el('span',{class:'an-k'},el('i',{class:'an-k-tri'}),'Ejecuciones reales/simuladas'),
+  el('span',{class:'an-k'},el('i',{class:'an-k-dash entry'}),'Entrada'),
+  el('span',{class:'an-k'},el('i',{class:'an-k-dash stop'}),'Stop'),
+  el('span',{class:'an-k'},el('i',{class:'an-k-dash take'}),'Objetivo'),
+  o.forming>=0?el('span',{class:'an-k'},el('i',{class:'an-k-forming'}),'Vela en formación (sin indicadores)'):null,
+  c&&c.gaps?el('span',{class:'an-k',text:`${c.gaps} hueco(s) en las velas: los indicadores se reinician tras cada uno`}):null);
+ o.legend.replaceChildren(...groups,keys);
+ if(o.note&&!c)o.note.textContent='Sin velas guardadas suficientes: no se calcula ni se dibuja ningún indicador.';
+ if(o.note&&c)o.note.textContent=(staleText(st)?staleText(st)+' ':'')+`Todo se calcula en este navegador con las velas cerradas de ${o.symbol||'este activo'} que muestra «Mercado» (misma respuesta del servidor, sin consultas adicionales al exchange) y se recalcula al cambiar de activo, mercado o rango. `+
+  (c.server?'EMA 20 y EMA 50 son los valores que calcula la política en el servidor. ':c.exact?'EMA 20 y EMA 50 reproducen el cálculo exacto de la política. ':`EMA 20 y EMA 50 son una referencia sobre velas de ${o.candleMinutes} min. `)+
+  `Los candidatos se evaluaron de forma aislada (${EVAL.report}): ninguno mejoró la estrategia actual y siguen en observación. Nada de este panel es una operación ejecutada ni una probabilidad de éxito.`+
+  (o.forming>=0?' La última vela aún está en formación: se dibuja hueca y no entra en ningún cálculo.':'');
+}
+// ---- synchronised crosshair over both panels -----------------------------------------------------------------
+function nearest(cs,x){let b=0,d=Infinity;for(let i=0;i<cs.length;i++){const e=Math.abs(cs[i].x-x);if(e<d){d=e;b=i;}}return b;}
+function cross(key,i){const st=charts[key],o=st.opts,cs=o.candles||[];if(!cs[i])return;const x=cs[i].x;
+ for(const s of [o.svg,o.left]){if(!s||!s.querySelector)continue;let ln=s.querySelector('.an-cross');const vb=(s.getAttribute('viewBox')||'0 0 0 0').split(' ').map(Number);
+  if(!ln){ln=sv('line',{class:'an-cross',stroke:'currentColor','stroke-width':1,opacity:.8,'stroke-dasharray':'2 2','pointer-events':'none'});s.append(ln);}
+  ln.setAttribute('x1',x);ln.setAttribute('x2',x);ln.setAttribute('y1',0);ln.setAttribute('y2',vb[3]);}
+ if(o.hover){const c=st.calc,k=cs[i],f=o.fmt,v=a=>a&&a[i]!=null?f(a[i]):'—',p=st.prefs;
+  const extra=[p.rsi?`RSI ${c.rsi[i]==null?'—':n1(c.rsi[i])}`:'',p.adx?`ADX ${c.adx[i]==null?'—':n1(c.adx[i])}`:'',p.atr?`ATR ${c.atrPct[i]==null?'—':n2(c.atrPct[i])+' %'}`:'',p.rvol?`Vol. rel. ${c.rvol[i]==null?'—':n2(c.rvol[i])+'×'}`:''].filter(Boolean).join(' · ');
+  o.hover.textContent=`${o.timeLabel(k.t)}${i===o.forming?' (en formación)':''} · A ${f(k.o)} · Máx ${f(k.h)} · Mín ${f(k.l)} · C ${f(k.c)} · EMA 20 ${v(c.ema20)} · EMA 50 ${v(c.ema50)}${extra?' · '+extra:''}`;}}
+function uncross(key){const st=charts[key],o=st.opts;st.hoverIndex=null;for(const s of [o.svg,o.left]){const ln=s&&s.querySelector&&s.querySelector('.an-cross');if(ln)ln.remove();}if(o.hover)o.hover.textContent='Pasa el cursor por cualquiera de los dos paneles para comparar la misma vela.';}
+function bindHover(key){const st=charts[key],o=st.opts;
+ for(const s of [o.svg,o.left]){if(!s||!s.addEventListener||s.dataset.anBound===key)continue;s.dataset.anBound=key;
+  s.addEventListener('pointermove',e=>{const cur=charts[key].opts,cs=cur.candles||[];if(!cs.length||!charts[key].calc)return;const r=s.getBoundingClientRect();if(!r.width)return;
+   const x=(e.clientX-r.left)/r.width*cur.geom.W;const i=nearest(cs,x);charts[key].hoverIndex=i;cross(key,i);});
+  s.addEventListener('pointerleave',()=>uncross(key));}
+ if(o.hover&&st.hoverIndex==null)o.hover.textContent='Pasa el cursor por cualquiera de los dos paneles para comparar la misma vela.';}
+function clear(key){const st=charts[key];if(!st)return;const o=st.opts;for(const n of [o.svg,o.legend,o.rules])if(n)n.replaceChildren();if(o.note)o.note.textContent='';if(o.hover)o.hover.textContent='';st.calc=null;}
+
+globalThis.PaperAnalysis={staleText,render,clear,RULES,POLICY_RULES,INSUFFICIENT,EVAL,DEFAULTS,_calc:{ema,botEma,bollinger,rsi,atr,adx,rvol,runsOf,perRun,compute,ruleRows:st=>ruleRows(st)}};
 })();

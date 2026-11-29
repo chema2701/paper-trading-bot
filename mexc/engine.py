@@ -497,7 +497,7 @@ class SpotEngine(BaseEngine):
             if reason is None:
                 continue
             sellable = floor_step(self._available_base(symbol), self.rules[symbol].qty_step)
-            if sellable <= 0:
+            if sellable <= 0 or sellable < self.rules[symbol].min_qty:
                 continue
             count = self.book.db.execute("SELECT COUNT(*) FROM intents WHERE origin='protection' AND symbol=?", (symbol,)).fetchone()[0]
             try:
@@ -522,7 +522,7 @@ class SpotEngine(BaseEngine):
     def _gap_exit(self, position, kind, price, bar, now):
         symbol = position['symbol']
         qty = floor_step(self._available_base(symbol), self.rules[symbol].qty_step)
-        if qty <= 0:
+        if qty <= 0 or qty < self.rules[symbol].min_qty:
             return
         quote = dict(bid=price, ask=price, bid_qty=qty, ask_qty=qty)
         self._with_quote(symbol, quote, f'gap-{symbol}-{bar["open_time"]}-{kind}',

@@ -51,8 +51,8 @@ def validate_account(raw):
 
 
 class Sender:
-    def __init__(self, account, transport=_urlopen, clock=time.time, timeout=10):
-        self.account, self.transport, self.clock, self.timeout = account, transport, clock, timeout
+    def __init__(self, account, transport=_urlopen, clock=time.time, timeout=10, scope=SCOPE):
+        self.account, self.transport, self.clock, self.timeout, self.scope = account, transport, clock, timeout, scope
         self._token, self._expires = None, 0
 
     def _access_token(self, force=False):
@@ -60,7 +60,7 @@ class Sender:
         if self._token and not force and now < self._expires - 60:
             return self._token
         a = self.account
-        assertion = crypto.jwt(a['private_key'], dict(iss=a['client_email'], scope=SCOPE, aud=a['token_uri'],
+        assertion = crypto.jwt(a['private_key'], dict(iss=a['client_email'], scope=self.scope, aud=a['token_uri'],
                                                        iat=int(now), exp=int(now) + 3600), a.get('private_key_id'))
         body = urllib.parse.urlencode(dict(grant_type='urn:ietf:params:oauth:grant-type:jwt-bearer', assertion=assertion)).encode()
         request = urllib.request.Request(a['token_uri'], body, {'Content-Type': 'application/x-www-form-urlencoded'})

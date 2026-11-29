@@ -21,10 +21,16 @@ import org.json.JSONObject;
  */
 public final class PairActivity extends Activity {
     private TextView result;
+    private Button home;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        Ui.screen(this);
+        Ui.blank(this);
+    }
+
+    @Override protected void onPause() {
+        super.onPause();
+        Ui.paused();
     }
 
     @Override protected void onResume() {
@@ -34,7 +40,11 @@ public final class PairActivity extends Activity {
 
     private void show() {
         LinearLayout col = Ui.screen(this);
-        col.addView(Ui.text(this, "Vincular con la computadora", 22, Ui.TEXT, true));
+        Button back = Ui.button(this, "← Volver al inicio", 3);
+        back.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
+        back.setOnClickListener(v -> finish());
+        col.addView(back);
+        col.addView(Ui.title(this, "Vincular con la computadora"));
         col.addView(Ui.text(this, "1. Conecta este teléfono a la computadora por USB (depuración USB autorizada).\n"
                 + "2. En el dashboard: Estado → Alertas al teléfono → «Vincular teléfono (USB)».\n"
                 + "3. Escribe aquí el código de 6 dígitos que aparece.", 14, Ui.MUTED, false));
@@ -47,7 +57,10 @@ public final class PairActivity extends Activity {
         code.setTextSize(24);
         col.addView(code);
         Button go = Ui.button(this, "Vincular", true);
-        result = Ui.text(this, "", 13, Ui.AMBER, false);
+        result = Ui.text(this, "", 14, Ui.AMBER, false);
+        home = Ui.button(this, "Ir al inicio", 0);
+        home.setVisibility(android.view.View.GONE);
+        home.setOnClickListener(v -> finish());
         go.setOnClickListener(v -> {
             go.setEnabled(false);
             String value = code.getText().toString().trim();
@@ -56,13 +69,14 @@ public final class PairActivity extends Activity {
         });
         col.addView(go);
         col.addView(result);
+        col.addView(home);
     }
 
     private void pair(String code, Button go) {
         Store store = Store.get(this);
         try {
             JSONObject start = Net.post("/api/mobile/pair/start", new JSONObject().put("code", code)
-                    .put("name", "Samsung " + Build.MODEL).put("model", Build.MANUFACTURER + " " + Build.MODEL).put("app_version", "1.0"), 8000);
+                    .put("name", "Samsung " + Build.MODEL).put("model", Build.MANUFACTURER + " " + Build.MODEL).put("app_version", "2.0"), 8000);
             store.savePairingStart(start.getString("device_id"), start.getString("key"), start.getJSONObject("firebase"),
                     start.optString("server"), start.optBoolean("lockscreen_details", false));
             App.initFirebase(getApplicationContext());
@@ -73,8 +87,12 @@ public final class PairActivity extends Activity {
             store.commitPairing();
             store.setTokenChanged(false);
             runOnUiThread(() -> {
-                result.setTextColor(Ui.CYAN);
-                result.setText("Vinculado. En unos segundos debería llegar la notificación «Vinculación completada».");
+                result.setTextColor(Ui.GREEN);
+                result.setText("Vinculado correctamente. En unos segundos debería llegar la notificación «Vinculación completada». "
+                        + "Para consultar el bot por internet, activa el dashboard remoto desde la computadora.");
+                go.setVisibility(android.view.View.GONE);
+                home.setVisibility(android.view.View.VISIBLE);
+                store.note("pair", "Vinculación completada");
             });
         } catch (Exception e) {
             String msg = e.getMessage();

@@ -28,6 +28,8 @@ def on_step(value, step):
 
 
 def floor_step(value, step):
+    if step <= 0:     # MEXC publishes baseSizePrecision="0" on many spot pairs: no usable quantity step, never divide by it
+        raise RuleError('MEXC no publica un paso de cantidad utilizable para este par (baseSizePrecision=0): no operable')
     return (value / step).to_integral_value(rounding=ROUND_DOWN) * step
 
 
@@ -40,23 +42,31 @@ class SpotRules:
     trading_allowed: bool
     order_types: tuple
     side_type: int                 # 1 all, 2 buy only, 3 sell only, 4 close
-    qty_step: Decimal              # baseSizePrecision
+    qty_step: Decimal              # quantity increment = 10^-baseAssetPrecision (decimals of the base asset)
     price_decimals: int            # quotePrecision
     min_quote: Decimal             # quoteAmountPrecision ("min order amount")
     min_quote_market: Decimal
     max_quote: Decimal
     maker_fee: Decimal
     taker_fee: Decimal
+    min_qty: Decimal = D(0)        # baseSizePrecision = "min order quantity" (official docs); 0 = no minimum published
 
     @classmethod
     def parse(cls, item):
+        """Official MEXC Spot v3 docs (Exchange Information): baseSizePrecision = "min order quantity",
+        quoteAmountPrecision = "min order amount", baseAssetPrecision = "base Asset Precision" (decimals). No LOT_SIZE /
+        stepSize is documented. Public trades (26/11/2026, 72 pairs) never show more decimals than baseAssetPrecision,
+        so the quantity increment is 10^-baseAssetPrecision and baseSizePrecision is only a minimum (often "0")."""
         try:
+            decimals = item['baseAssetPrecision']
+            if decimals is None or int(decimals) < 0:
+                raise RuleError('exchangeInfo sin baseAssetPrecision válido: no se conoce la precisión de cantidad')
             return cls(item['symbol'], item['baseAsset'], item['quoteAsset'], str(item['status']) == '1',
                 bool(item['isSpotTradingAllowed']), tuple(item['orderTypes']), int(item.get('tradeSideType', 1)),
-                D(item['baseSizePrecision']), int(item['quotePrecision']), D(item['quoteAmountPrecision']),
+                D(1).scaleb(-int(decimals)), int(item['quotePrecision']), D(item['quoteAmountPrecision']),
                 D(item.get('quoteAmountPrecisionMarket', item['quoteAmountPrecision'])), D(item['maxQuoteAmount']),
-                D(item['makerCommission']), D(item['takerCommission']))
-        except (KeyError, TypeError) as error:
+                D(item['makerCommission']), D(item['takerCommission']), D(item['baseSizePrecision']))
+        except (KeyError, TypeError, ValueError) as error:
             raise RuleError(f'exchangeInfo incompleto: {error}') from None
 
     def check(self, side, kind, quantity=None, price=None, quote_qty=None, reference_price=None):
@@ -88,7 +98,9 @@ class SpotRules:
                 raise RuleError('Sin cotización para validar importe mínimo')
             notional, minimum = quantity * D(reference_price), self.min_quote_market
         if quantity <= 0 or not on_step(quantity, self.qty_step):
-            raise RuleError(f'Cantidad debe ser múltiplo de {self.qty_step}')
+            raise RuleError(f'Cantidad con más decimales de los que admite MEXC (incremento {self.qty_step})')
+        if self.min_qty > 0 and quantity < self.min_qty:
+            raise RuleError(f'Cantidad {quantity} < cantidad mínima de MEXC {self.min_qty} {self.base}')
         self._amount(notional, minimum)
         return dict(quantity=quantity, price=price, notional=notional)
 

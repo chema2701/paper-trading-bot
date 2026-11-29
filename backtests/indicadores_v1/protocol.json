@@ -1,0 +1,53 @@
+{
+ "name": "indicadores-complementarios-v1",
+ "registered_at": "2026-11-27",
+ "purpose": "Evaluar si ATR, ADX, volumen relativo o RSI mejoran mexc-rules-v1 (referencia) sin activar nada en vivo.",
+ "data": {
+  "source": "copia aislada ../entregas-paper-v1/evaluacion-indicadores-20261127/copia-datos (manifiesto con SHA-256)",
+  "primary": "MEXC futuros: velas cerradas de 1 min (relleno histórico + diario en vivo; en vivo prevalece) de todos los símbolos con datos",
+  "descriptive_only": "MEXC spot (~8 días) y OKX DEMO spot (1 día): sin historia suficiente para entrenamiento/selección/prueba; solo métricas descriptivas de la referencia, nunca para elegir"
+ },
+ "splits_utc": {
+  "train": ["2026-10-20T00:00:00", "2026-11-06T00:00:00"],
+  "selection": ["2026-11-06T02:00:00", "2026-11-16T00:00:00"],
+  "test": ["2026-11-16T02:00:00", "2026-11-27T12:00:00"],
+  "embargo_minutes": 120,
+  "rule": "una operación entra y sale dentro de su segmento (entrada solo si entrada + 15 min <= fin); los indicadores solo usan velas pasadas, incluidas las anteriores al inicio del segmento"
+ },
+ "baseline": "mexc-rules-v1 tal como está: EMA20/EMA50 (ventana 100 con semilla, calentamiento 60), retorno 15 m, rango 30 m <= 3 %, enfriamiento 15 min, stop 2 %, objetivo 4 %, tiempo máximo 15 min, reversión tras 5 min; largos y cortos (futuros)",
+ "execution_model": {
+  "decision": "al cierre de la vela i",
+  "entry": "apertura de la vela i+1 (debe ser consecutiva) más el costo de spread/deslizamiento por lado",
+  "stop_take": "con máximo/mínimo de cada vela; si ambos en la misma vela, primero el stop; si la vela abre más allá del nivel, se sale a la apertura",
+  "time_exit": "apertura de la primera vela con al menos 15 min desde la entrada",
+  "reversal": "al cierre de una vela con al menos 5 min desde la entrada; salida a la apertura siguiente",
+  "one_position_per_symbol": true,
+  "max_open_positions": 10,
+  "max_open_positions_note": "el tope global se aplica en orden cronológico descartando entradas que lo superarían; se reporta cuántas"
+ },
+ "costs": {
+  "fee_per_side": 0.0005,
+  "fee_source": "comisión taker de futuros API de MEXC (mexc/rules.py API_FUTURES_TAKER) = tasa medida en el libro simulado (mediana 0.0005)",
+  "spread_slippage_per_side": 0.0002,
+  "spread_slippage_source": "SUPUESTO conservador: el costo medido de 780 ejecuciones simuladas de futuros frente a la apertura de su minuto es -0.04 pb de media (p25 -3.7, p75 2.7)",
+  "sensitivity_spread_slippage_per_side": 0.0005,
+  "funding": "tasas registradas por símbolo (copia-datos/mexc/futures/funding); se cobra si la posición cruza una liquidación; sin tasa registrada se SUPONE 0.0001",
+  "spread_filter": "el filtro de spread <= 5 pb de la estrategia no puede aplicarse con velas (no hay cotizaciones históricas): se supone cumplido"
+ },
+ "candidates": {
+  "adx": {"rule": "además ADX14 >= umbral", "grid": [20, 25]},
+  "rvol": {"rule": "además volumen relativo 20 >= umbral", "grid": [1.0, 1.5]},
+  "rsi": {"rule": "largos con 50 <= RSI14 <= umbral; cortos con 100-umbral <= RSI14 <= 50", "grid": [70, 80]},
+  "atr_stop": {"rule": "stop = k x ATR14 (en %), objetivo = 2 x stop; resto igual", "grid": [2, 3]},
+  "adx+rvol": {"rule": "combinación con los parámetros elegidos en entrenamiento para cada uno"},
+  "adx+rsi": {"rule": "combinación con los parámetros elegidos en entrenamiento para cada uno"}
+ },
+ "train_choice": "por candidato, el valor de la rejilla con mayor expectativa neta por operación en entrenamiento con al menos 30 operaciones (empate: el primero)",
+ "selection_pass": "n >= 100, expectativa neta > 0 y límite inferior del IC 90 % (bootstrap por días, 2000 réplicas, semilla 20261127) > expectativa de la referencia en selección; pasan a prueba como máximo 2 (mayor límite inferior)",
+ "test_rule": "la prueba se examina una sola vez (se registra en test-examined.json y el script se niega a repetirla); mejora solo si n >= 100, expectativa > 0, límite inferior IC 90 % > 0, profit factor > 1 y expectativa > referencia en prueba",
+ "otherwise": "candidato en observación; no se activa ni ejecuta nada",
+ "notes": [
+  "La ventana de prueba se solapa con la prueba ya examinada del candidato neuronal de futuros (hasta 2026-11-27T10:57Z); aquí no se usa para ajustar nada.",
+  "El bot decide con barras en vivo; la evaluación usa relleno + vivo para tener historia; el disparo de stop/objetivo usa último precio de vela, no precio justo."
+ ]
+}

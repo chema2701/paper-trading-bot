@@ -137,6 +137,11 @@ def main(argv=None):
             from alerts.service import AlertService
             alerts=AlertService((directory/'alerts') if args.demo else ROOT/'runtime/alerts')
             mexc.alerts=alerts;server.alerts=alerts
+            # Remote read-only dashboard for the paired phone (encrypted copy in the owner's Firebase project; outgoing HTTPS only).
+            remote=None
+            if not args.demo:
+                from alerts.remote import RemoteDashboard
+                remote=RemoteDashboard(alerts,mexc)
             okx=None
             if not args.demo:
                 # External OKX DEMO account (OKX virtual funds). Pinned to demo; nothing trades until the owner clicks.
@@ -166,7 +171,9 @@ def main(argv=None):
                 finally:
                     try:mexc.close()
                     finally:
-                        try:alerts.close()
+                        try:
+                            if remote is not None:remote.close()
+                            alerts.close()
                         finally:service.close();service=None
     except KeyboardInterrupt:
         print('Cierre solicitado; conservar datos y reconciliar en el próximo inicio manual.')

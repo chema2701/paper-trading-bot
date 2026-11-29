@@ -147,8 +147,8 @@ function render(){
  rows('mexc-quotes',Object.entries(m.quotes||{}),([s,q])=>[s,q.bid,q.ask,market==='spot'?`${q.bid_qty} / ${q.ask_qty}`:`${q.fair} · ${q.funding_rate}`,when(q.received_at)],'Sin cotizaciones: inicia la observación MEXC',5);
  renderPositions(m);renderOrders(m);
  rows('mexc-fills',m.fills||[],f=>[when(f.at),f.symbol,f.direction==='buy'?'Compra':'Venta',f.qty,f.price,f.fee,f.liquidity,f.realized],'Sin ejecuciones simuladas',8);
- if(market==='spot'){head('mexc-rules-head',['Símbolo','Tipos','Paso cantidad','Decimales precio','Importe mínimo','Maker','Taker','En línea']);
-  rows('mexc-rules',m.rules,r=>[r.symbol,r.order_types.join(', '),r.qty_step,r.price_decimals,r.min_quote,r.maker_fee,r.taker_fee,r.online?'sí':'no'],'Reglas no descargadas',8);}
+ if(market==='spot'){head('mexc-rules-head',['Símbolo','Tipos','Incremento cantidad','Cantidad mínima','Decimales precio','Importe mínimo','Maker','Taker','En línea']);
+  rows('mexc-rules',m.rules,r=>[r.symbol,r.order_types.join(', '),r.qty_step,r.min_qty==null||Number(r.min_qty)===0?'no publicada':r.min_qty,r.price_decimals,r.min_quote,r.maker_fee,r.taker_fee,r.online?'sí':'no'],'Reglas no descargadas',9);}
  else{head('mexc-rules-head',['Contrato','Tamaño','Tick','Paso','Mín. contratos','Apal. máx. contrato','MMR','Taker simulado (detalle)','API']);
   rows('mexc-rules',m.rules,r=>[r.symbol,r.contract_size,r.price_unit,r.vol_unit,r.min_vol,r.max_leverage,r.mmr,`${r.taker_fee} (${r.detail_taker_fee})`,r.api_allowed&&r.enabled?'permitido':'no'],'Reglas no descargadas',9);}
  rows('mexc-inventory',Object.values(state.inventory),r=>[r.market,r.symbol,r.days,r.bars,when(r.last_bar)],'Diario vacío',5);

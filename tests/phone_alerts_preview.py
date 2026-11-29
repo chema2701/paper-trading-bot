@@ -48,13 +48,19 @@ alerts = AlertService(output / 'alerts', clock=clock, transport=fake, sender_thr
 alerts.update_settings(dict(enabled=True))
 alerts.save_firebase_client(json.dumps(CLIENT))
 alerts.save_account(json.dumps(SA))
-Phone(alerts).pair(alerts.open_pairing()['code'])
+phone = Phone(alerts)
+phone.pair(alerts.open_pairing()['code'])
 mexc.alerts, mexc.observing = alerts, True
+from alerts.remote import RemoteDashboard  # noqa: E402
+from test_alert_selection import FakeGoogle  # noqa: E402
+remote = RemoteDashboard(alerts, mexc, transport=FakeGoogle(), clock=clock, thread=False)   # fake Google: nothing leaves the computer
+remote.provision(phone.device_id)
 server.mexc, server.alerts = mexc, alerts
 for _ in range(3):
     clock.advance(60)
     mexc.tick()
 alerts.deliver()
+remote.publish_once()
 alerts.open_pairing()
 threading.Thread(target=server.serve_forever, daemon=True).start()
 print(server.origin, flush=True)

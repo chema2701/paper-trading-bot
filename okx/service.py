@@ -19,6 +19,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from mexc import learning as learning_mod
+from mexc import chart as chart_view
 from mexc import policy as rules
 
 from . import LABEL, instruments as ins, profile as profile_mod
@@ -1228,13 +1229,16 @@ class OkxDemoService:
 
     def chart(self, inst_id, minutes=360):
         with self.lock:
-            bars = [b for b in self.market.bars(inst_id)][-int(minutes):]
+            recent = list(self.market.bars(inst_id))            # the same bars the rule policy reads
+            bars = recent[-int(minutes):]
             fills = [f for f in self.journal.fills(inst_id=inst_id, limit=200)]
             markers = [dict(at=_iso(f['ts']), px=f['fill_px'], side=f['side'], role=f['role'] or 'sin asignar', sz=f['fill_sz'], fee=f['fee'])
                        for f in fills]
             levels = [dict(entry=p['avg_entry'], stop=p['stop'], take=p['take'], direction=p['direction'])
                       for p in (self.position_view(x) for x in self.journal.positions()) if p['inst_id'] == inst_id]
-            return dict(inst_id=inst_id, bars=bars, markers=markers, levels=levels, platform='okx', environment='demo')
+            ema = chart_view.bot_ema(recent, [b['open_time'] for b in bars])
+            return dict(inst_id=inst_id, bars=bars, markers=markers, levels=levels, platform='okx', environment='demo',
+                        bot_ema=chart_view.bot_ema_payload(ema, 1))
 
     def equity_series(self, hours=24):
         return self.journal.equity_series((self.clock() - timedelta(hours=hours)).isoformat())

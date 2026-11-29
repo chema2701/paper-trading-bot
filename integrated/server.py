@@ -387,6 +387,25 @@ class IntegratedHandler(Handler):
                 result = dict(state=alerts.revoke(body.get('device_id')))
             elif action == 'test':
                 result = dict(state=alerts.send_test())
+            elif action in ('remote_settings', 'remote_provision', 'remote_revoke', 'remote_check'):
+                # Remote, read-only dashboard of the phone (alerts.remote). Explicit owner buttons only.
+                from alerts.remote import RemoteError
+                remote = alerts.remote
+                if remote is None:
+                    raise AlertError('El dashboard remoto no está disponible en este servidor')
+                try:
+                    if action == 'remote_settings':
+                        remote.update(body.get('settings'))
+                    elif action == 'remote_provision':
+                        remote.provision(str(body.get('device_id', '')))
+                    elif action == 'remote_revoke':
+                        remote.revoke(str(body.get('device_id', '')))
+                    else:
+                        remote.publish_once()
+                        remote.lookup()
+                except RemoteError as error:
+                    raise AlertError(str(error)) from None
+                result = dict(state=alerts.state())
             else:
                 raise AlertError('Acción de alertas no disponible')
             self.respond(200, dict(ok=True, **result))

@@ -117,7 +117,7 @@ class AlertBase(AutoBase):
 
     def ready(self, service=None, pair=True):
         a = self.alerts()
-        a.update_settings(dict(enabled=True))
+        a.update_settings(dict(enabled=True, relevance=dict(selective=False)))
         a.save_firebase_client(json.dumps(CLIENT))
         a.save_account(json.dumps(ACCOUNT))
         phone = None

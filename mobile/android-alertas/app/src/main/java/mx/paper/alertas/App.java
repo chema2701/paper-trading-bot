@@ -14,7 +14,10 @@ public final class App extends Application {
     public static final String CH_SIGNALS = "oportunidades";
     public static final String CH_SIM = "simulacion";
     public static final String CH_SYSTEM = "sistema";
+    public static final String CH_RISK = "riesgo";
     public static long unlockedAt = 0;
+    /** True while an unlocked screen of the app is in the foreground (the 60 s relock counts only after leaving). */
+    public static boolean unlockedSession = false;
 
     @Override public void onCreate() {
         super.onCreate();
@@ -40,13 +43,17 @@ public final class App extends Application {
     static void channels(Context context) {
         NotificationManager nm = context.getSystemService(NotificationManager.class);
         NotificationChannel signals = new NotificationChannel(CH_SIGNALS, "Oportunidades del bot", NotificationManager.IMPORTANCE_HIGH);
-        signals.setDescription("Posibles entradas detectadas por el bot (no ejecutadas). Caducan en minutos.");
+        signals.setDescription("Oportunidades destacadas detectadas por el bot (no ejecutadas). Caducan en minutos.");
         signals.setLockscreenVisibility(android.app.Notification.VISIBILITY_PRIVATE);
         NotificationChannel sim = new NotificationChannel(CH_SIM, "Operaciones simuladas", NotificationManager.IMPORTANCE_DEFAULT);
         sim.setDescription("Entradas y salidas de posiciones SIMULADAS del libro local MEXC.");
         sim.setLockscreenVisibility(android.app.Notification.VISIBILITY_PRIVATE);
         NotificationChannel system = new NotificationChannel(CH_SYSTEM, "Pruebas y vinculación", NotificationManager.IMPORTANCE_DEFAULT);
         system.setDescription("Notificaciones de prueba, vinculación y revocación. No son señales.");
+        NotificationChannel risk = new NotificationChannel(CH_RISK, "Avisos de riesgo", NotificationManager.IMPORTANCE_HIGH);
+        risk.setDescription("Riesgos importantes de la simulación: liquidación, pérdida diaria, datos atrasados con posiciones abiertas.");
+        risk.setLockscreenVisibility(android.app.Notification.VISIBILITY_PRIVATE);
+        nm.createNotificationChannel(risk);
         nm.createNotificationChannel(signals);
         nm.createNotificationChannel(sim);
         nm.createNotificationChannel(system);

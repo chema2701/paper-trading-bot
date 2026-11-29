@@ -1,5 +1,7 @@
 # Alertas al teléfono (simulación MEXC)
 
+> **Versión 2.0 (26/11):** modo selectivo de avisos, dashboard remoto cifrado y app rediseñada: ver [app-completa.md](app-completa.md). Lo que sigue describe la base (vinculación, cifrado, entrega).
+
 App Android propia **Alertas Paper** (`mx.paper.alertas`) que recibe avisos del bot mientras la computadora observa datos reales de MEXC y simula operaciones localmente. Sin Google Play, sin Tailscale, sin Telegram ni otra app de notificaciones. Nunca hay dinero real.
 
 ## Qué se avisa
@@ -32,7 +34,7 @@ Universo: todos los símbolos que el bot observa en ese ciclo (configurados + un
 - **Credenciales del servidor** (cuenta de servicio de Firebase): se cargan desde el dashboard, se cifran con DPAPI de Windows en `runtime/alerts/` (fuera de Git) y nunca se devuelven. No están en el APK. El APK no lleva `google-services.json`: la app recibe las opciones públicas de Firebase al vincularse.
 - **Vinculación solo por cable USB**: `adb reverse tcp:8792 tcp:8792` hace que `127.0.0.1:8792` del teléfono llegue a la computadora por el cable. No se abre nada en la red local ni en Internet; el dashboard conserva su contraseña. Las rutas del teléfono rechazan peticiones de navegador (cabecera `Origin`), exigen el código de 6 dígitos (10 min, 5 intentos) o una firma HMAC con la clave del teléfono.
 - **Revocación**: botón «Revocar» del dashboard (envía un último aviso cifrado para que la app borre su clave y deja de enviar). En la app: «Desvincular este teléfono».
-- **App**: huella o credencial de bloqueo del teléfono para abrirla (se vuelve a pedir tras 60 s fuera), pantalla protegida (sin capturas ni vista en recientes), sin copias de seguridad, clave y alertas cifradas con Android Keystore. En la pantalla bloqueada solo aparece «Alerta del bot (simulación)» salvo que actives los detalles.
+- **App**: huella o credencial de bloqueo del teléfono para abrirla (se vuelve a pedir tras 60 s fuera), capturas permitidas dentro de la app y miniatura de recientes oculta (versión 2.0), sin copias de seguridad, clave y alertas cifradas con Android Keystore. En la pantalla bloqueada solo aparece «Alerta del bot (simulación)» salvo que actives los detalles.
 - **Entrega real**: «aceptada por FCM» no es entrega. La app confirma la recepción por USB (automática si el cable está conectado; botón «Sincronizar por USB»), y aparece en «Recepción confirmada».
 
 ## Pasos que debes hacer tú (una vez)
@@ -42,7 +44,7 @@ Universo: todos los símbolos que el bot observa en ese ciclo (configurados + un
 2. En la página del proyecto pulsa el icono **Android** (Agregar app) → *Nombre del paquete*: `mx.paper.alertas` → apodo `Alertas Paper` → deja vacío el SHA-1 → **Registrar app** → **Descargar google-services.json** → pulsa Siguiente/Continuar hasta terminar (no hace falta tocar Gradle).
 3. Engranaje ⚙ → **Configuración del proyecto** → pestaña **Cloud Messaging**: comprueba que «API de Firebase Cloud Messaging (V1)» dice *Habilitada* (en proyectos nuevos lo está).
 4. Pestaña **Cuentas de servicio** → **Generar nueva clave privada** → Generar clave. Se descarga un JSON: es un secreto, no lo pegues en ningún chat.
-5. Dashboard → **Estado** → *Alertas al teléfono*: en «google-services.json de la app» elige el archivo del paso 2; en «Clave de cuenta de servicio (JSON)» elige el del paso 4. Después borra el JSON de la clave de Descargas (queda cifrado en la computadora).
+5. Dashboard → **Estado** → *Alertas al teléfono*: en «google-services.json de la app» elige el archivo del paso 2 y pulsa **Cargar configuración**; en «Clave de cuenta de servicio (JSON)» elige el del paso 4 y pulsa **Cargar credencial**. La confirmación o el error aparece junto a cada archivo. Después de confirmar que la credencial se guardó cifrada, borra el JSON de la clave de Descargas (queda cifrado en la computadora).
 
 ### B. Teléfono Samsung
 1. Ajustes → Acerca del teléfono → Información de software → toca 7 veces **Número de compilación** (pide tu PIN).

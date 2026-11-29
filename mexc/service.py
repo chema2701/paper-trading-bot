@@ -241,7 +241,7 @@ class MexcService:
             return self.state()
 
     def _is_dust(self, market, engine, symbol):
-        """Spot residue that MEXC cannot sell: below the quantity step or below the minimum market amount.
+        """Spot residue that MEXC cannot sell: below the quantity increment, the minimum quantity or the minimum market amount.
         (Typical after a partial fill: the simulator fills only the best level.) It stays in the ledger and in the equity."""
         if market != 'spot' or engine is None or symbol not in engine.rules:
             return False
@@ -249,7 +249,7 @@ class MexcService:
         from .rules import floor_step
         sellable = floor_step(engine._available_base(symbol), rules.qty_step)
         quote = engine.quotes.get(symbol)
-        return sellable <= 0 or (quote is not None and sellable * quote['bid'] < rules.min_quote_market)
+        return sellable <= 0 or sellable < rules.min_qty or (quote is not None and sellable * quote['bid'] < rules.min_quote_market)
 
     def _active(self, market, engine):
         """Open positions that count against the limits and need exit management (dust excluded)."""
@@ -476,24 +476,10 @@ class MexcService:
                 engine = self._engine(market)
                 if engine is None or not quotes:
                     continue
-                previous = engine.last_update
-                engine.on_market(quotes, at)
-                if engine.review_required and previous is not None:
-                    since_ms = int(previous.timestamp() * 1000) - 60_000
-                    bars = {s: self.collector.bars(market, s, since_ms) for s in engine.quotes}
-                    engine.replay_gap(bars, previous, at)
-                self._autostart(market, engine)
-                self._forecast_all(market, quotes, at)
-                if engine.session:
-                    self._exits(market, engine, at)
-                if engine.entries:
-                    self._entries(market, engine, quotes, at)
-                elif self.alerts is not None:
-                    try:
-                        if self.alerts.wants_opportunities():
-                            dry[market] = self._dry_signals(market, engine, quotes, at)
-                    except Exception as error:      # noqa: BLE001 - alerts never stop observation or management
-                        self.alert_errors = [f'Señales: {type(error).__name__}: {error}']
+                try:
+                    self._market_cycle(market, engine, quotes, at, dry)
+                except Exception as error:      # noqa: BLE001 - a failure of one market never stops the other one
+                    self.poll_errors = self.poll_errors + [f'Ciclo MEXC {market}: {type(error).__name__}: {error}']
             self._sample_equity(at)
             if self.alerts is not None:
                 try:
@@ -501,6 +487,26 @@ class MexcService:
                     self.alert_errors = []
                 except Exception as error:          # noqa: BLE001 - a notification failure never stops the simulation
                     self.alert_errors = [f'Alertas: {type(error).__name__}: {error}']
+
+    def _market_cycle(self, market, engine, quotes, at, dry):
+        previous = engine.last_update
+        engine.on_market(quotes, at)
+        if engine.review_required and previous is not None:
+            since_ms = int(previous.timestamp() * 1000) - 60_000
+            bars = {s: self.collector.bars(market, s, since_ms) for s in engine.quotes}
+            engine.replay_gap(bars, previous, at)
+        self._autostart(market, engine)
+        self._forecast_all(market, quotes, at)
+        if engine.session:
+            self._exits(market, engine, at)
+        if engine.entries:
+            self._entries(market, engine, quotes, at)
+        elif self.alerts is not None:
+            try:
+                if self.alerts.wants_opportunities():
+                    dry[market] = self._dry_signals(market, engine, quotes, at)
+            except Exception as error:      # noqa: BLE001 - alerts never stop observation or management
+                self.alert_errors = [f'Señales: {type(error).__name__}: {error}']
 
     def _bars_of(self, market, symbol):
         return self.collector.bars(market, symbol)
@@ -671,8 +677,9 @@ class MexcService:
         spendable = budget / (1 + rules.taker_fee)
         if spendable < rules.min_quote_market:
             return f'No operable: el importe mínimo de MEXC ({rules.min_quote_market} USDT) supera el presupuesto neto de costos ({spendable:.4f}).'
-        if rules.qty_step * quote['ask'] > spendable:
-            return (f'No operable: el paso mínimo de cantidad ({rules.qty_step}) cuesta {rules.qty_step * quote["ask"]:.4f} USDT, '
+        smallest = max(rules.min_qty, rules.qty_step)
+        if smallest * quote['ask'] > spendable:
+            return (f'No operable: la cantidad mínima de MEXC ({smallest}) cuesta {smallest * quote["ask"]:.4f} USDT, '
                     f'más que el presupuesto neto de costos ({spendable:.4f}).')
         return None
 
@@ -684,6 +691,14 @@ class MexcService:
             if position['opened_at'] is None:
                 continue
             origin = self._position_policy(engine, position['symbol'])
+            if position['symbol'] not in engine.rules or position['symbol'] not in engine.quotes:
+                # Lot of a pair that is not observed now (no MEXC rules/quote): no order can be built or valued. It stays in the
+                # book untouched and is retried every cycle; one such lot must never break the cycle of the other symbols/markets.
+                self.decisions[market][position['symbol']] = dict(
+                    decision='salida aplazada', at=now.isoformat(), policy=origin.get('policy'),
+                    reasons=['Sin reglas o cotización de MEXC para este par en este ciclo (no está en el universo observado): '
+                             'la posición se conserva en el libro y se gestionará cuando haya datos.'])
+                continue
             if self._is_dust(market, engine, position['symbol']):
                 from .rules import floor_step
                 qty = engine._available_base(position['symbol'])
@@ -1091,7 +1106,7 @@ class MexcService:
 
 def _rules(market, r):
     if market == 'spot':
-        return dict(symbol=r.symbol, order_types=list(r.order_types), qty_step=str(r.qty_step), price_decimals=r.price_decimals,
+        return dict(symbol=r.symbol, order_types=list(r.order_types), qty_step=str(r.qty_step), min_qty=str(r.min_qty), price_decimals=r.price_decimals,
                     min_quote=str(r.min_quote), maker_fee=str(r.maker_fee), taker_fee=str(r.taker_fee), online=r.online)
     return dict(symbol=r.symbol, contract_size=str(r.contract_size), price_unit=str(r.price_unit), vol_unit=str(r.vol_unit),
                 min_vol=str(r.min_vol), max_leverage=r.max_leverage, mmr=str(r.mmr), maker_fee=str(r.maker_fee),

@@ -50,14 +50,32 @@ def _last_close(bars_of, symbol):
     return (D(bars[-1]['close']), bars[-1]['open_time'] + 60_000) if bars else (None, None)
 
 
+def lot_entry_fee(db, symbol, opened):
+    """Entry fee still contained in the cost of the open spot lot (display only: nominal, entry price, fees paid).
+
+    The engine keeps the lot at AVERAGE cost (cost = Σ buys qty·price + fee, each sale removes average·qty), so the fee
+    part follows the same rule: a buy adds its fee, a sale removes fee_part/held·qty. Replaying only the fills since the
+    lot opened gives the exact share. (Summing every buy fee since opening over-counted closed round trips of lots that
+    never went back to zero, e.g. residues, producing negative nominals and entry prices.) Balances are not touched."""
+    held, part = D(0), D(0)
+    for direction, qty, fee in db.execute('SELECT direction,qty,fee FROM fills WHERE symbol=? AND at>=? ORDER BY venue_seq',
+                                          (symbol, opened or '')).fetchall():
+        qty, fee = D(qty), D(fee)
+        if direction == 'buy':
+            held, part = held + qty, part + fee
+        elif held > 0:
+            part -= part / held * min(qty, held)
+            held -= min(qty, held)
+    return max(part, ZERO)
+
+
 def spot_positions(engine, now, stale_seconds, bars_of=None):
     rows = []
     for symbol, qty, cost, stop, take, opened in engine.book.db.execute('SELECT symbol,qty,cost,stop,take,opened_at FROM lots').fetchall():
         qty, cost = D(qty), D(cost)
         if qty <= 0:
             continue
-        fee_in = D(engine.book.db.execute("SELECT COALESCE(SUM(CAST(fee AS REAL)),0) FROM fills WHERE symbol=? AND direction='buy' AND at>=?",
-                                          (symbol, opened or '')).fetchone()[0])
+        fee_in = lot_entry_fee(engine.book.db, symbol, opened)
         nominal = cost - fee_in
         quote = engine.quotes.get(symbol)
         age = _age(quote, now) if quote else None
@@ -140,8 +158,7 @@ def _offline(market, path):
                 qty, cost = D(qty), D(cost)
                 if qty <= 0:
                     continue
-                fee_in = D(db.execute("SELECT COALESCE(SUM(CAST(fee AS REAL)),0) FROM fills WHERE symbol=? AND direction='buy' AND at>=?",
-                                      (symbol, opened or '')).fetchone()[0])
+                fee_in = lot_entry_fee(db, symbol, opened)
                 rows.append(dict(base, market='spot', symbol=symbol, direction='long', opened_at=opened, qty=str(qty), nominal=_f(cost - fee_in),
                                  entry_price=_f((cost - fee_in) / qty, 8), margin=None, leverage=None, stop=stop, take=take, funding_paid=None,
                                  fees_paid=_f(fee_in, 8), pct_base='sobre el costo total pagado (nominal + comisión de entrada)', cost=_f(cost), _cost=cost))
